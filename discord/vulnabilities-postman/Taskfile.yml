@@ -1,0 +1,48 @@
+version: "3"
+
+tasks:
+  dev:
+    desc: Run the bot locally and restart on Rust or env changes
+    deps:
+      - watch:check
+    cmds:
+      - |
+        if [ -f .env ]; then
+          cargo watch -w src -w Cargo.toml -w Cargo.lock -w .env -x run
+        else
+          cargo watch -w src -w Cargo.toml -w Cargo.lock -x run
+        fi
+
+  watch:check:
+    desc: Verify cargo-watch is installed
+    internal: true
+    cmds:
+      - cargo watch --version >/dev/null
+
+  test:
+    desc: Run the test suite
+    cmds:
+      - cargo test
+
+  fmt:
+    desc: Check Rust formatting
+    cmds:
+      - cargo fmt -- --check
+
+  clippy:
+    desc: Run clippy with warnings as errors
+    cmds:
+      - cargo clippy --all-targets --all-features -- -D warnings
+
+  build:
+    desc: Build the bot
+    cmds:
+      - cargo build
+
+  check:
+    desc: Run format, tests, clippy, and build
+    cmds:
+      - task: fmt
+      - task: test
+      - task: clippy
+      - task: build
