@@ -1,0 +1,15 @@
+services:
+  vulnerabilities-postman:
+    image: 'ghcr.io/coollabsio/vulnerabilities-postman:latest'
+    pull_policy: always
+    environment:
+      - DISCORD_TOKEN=${DISCORD_TOKEN}
+      - DISCORD_GUILD_ID=${DISCORD_GUILD_ID}
+      - DISCORD_INTERNAL_REVIEW_CHANNEL_ID=${DISCORD_INTERNAL_REVIEW_CHANNEL_ID}
+      - DISCORD_ADVISORIES_CHANNEL_ID=${DISCORD_ADVISORIES_CHANNEL_ID}
+      - DISCORD_ADVISORIES_ROLE_ID=${DISCORD_ADVISORIES_ROLE_ID}
+      - NVD_API_KEY=${NVD_API_KEY}
+      - GITHUB_TOKEN=${GITHUB_TOKEN}
+      - LOG_LEVEL=${LOG_LEVEL:-info}
+    volumes:
+      - 'vulnerabilities-postman:/data'
