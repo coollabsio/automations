@@ -1,4 +1,4 @@
-# vulnerabilities Postman
+# Vulnerabilities Postman
 
 A single-binary Rust Discord bot for collecting public vulnerability information, filtering it for relevance, posting review-ready Discord messages, and learning from server feedback locally.
 
