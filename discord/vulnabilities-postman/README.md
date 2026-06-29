@@ -1,8 +1,14 @@
 # Vulnabilities Postman
 
-Vulnabilities Postman is a single-binary Rust Discord bot for collecting public vulnerability information, filtering it for relevance, posting review-ready Discord messages, and learning from server feedback locally.
+A single-binary Rust Discord bot for collecting public vulnerability information, filtering it for relevance, posting review-ready Discord messages, and learning from server feedback locally.
+
+<img src="/discord/vulnabilities-postman/.github/assets/vulnerability-review.webp"/>
+
+<img src="/discord/vulnabilities-postman/.github/assets/vulnerability-notification.webp"/>
 
 It does not call an LLM, embedding API, or external ML service. The only learning component is a small local model stored in SQLite.
+
+---
 
 ## What It Does
 
@@ -15,6 +21,8 @@ It does not call an LLM, embedding API, or external ML service. The only learnin
 - Reposts approved items to a public advisories channel without feedback buttons.
 - Optionally pings a configured Discord role above public advisories-channel messages.
 - Stores advisories, events, posts, feedback, source state, and model weights in SQLite.
+
+---
 
 ## Quick Start
 
@@ -31,6 +39,8 @@ task dev
 `task dev` uses `cargo watch` and restarts the bot when Rust source, Cargo files, or `.env` changes.
 
 If `DISCORD_TOKEN` is not set, the binary runs a one-shot source ingestion pass and exits without connecting to Discord.
+
+---
 
 ## Environment Variables
 
@@ -60,6 +70,8 @@ ENVIRONMENT=dev
 LOG_LEVEL=error
 ```
 
+---
+
 ## Discord Flow
 
 Internal review messages are posted to `DISCORD_INTERNAL_REVIEW_CHANNEL_ID`. They include:
@@ -80,12 +92,16 @@ Internal review message accent colors show feedback state:
 
 Public advisories-channel messages keep severity/impact colors.
 
+---
+
 ## Slash Commands
 
 - `/ping` shows Discord API latency and bot uptime.
 - `/scan` runs an immediate source scan and posts currently eligible items to internal review.
 
 `/scan` is deferred so Discord does not time out while sources are fetched. The response reports scanned source items, how many were posted to internal review, and how many eligible items remain for later scans.
+
+---
 
 ## Source Windows
 
@@ -95,6 +111,8 @@ Public advisories-channel messages keep severity/impact colors.
 - Trusted incident feeds: only entries published/updated in the last 2 days are accepted.
 
 Each posting pass is capped at 5 internal-review messages, with a 5-second delay between messages except after the final message.
+
+---
 
 ## Relevance Policy
 
@@ -112,7 +130,7 @@ Default focus is self-hosted applications and infrastructure such as Confluence,
 
 Normal high-impact vulnerabilities usually need corroboration from at least two distinct source domains before they appear in internal review. Single-source exceptions are limited to known-exploited major-surface vulnerabilities and trusted major-surface supply-chain incident reports.
 
-For policy editing guidance, see [docs/relevance-policy.md](docs/relevance-policy.md).
+---
 
 ## Local ML And Feedback
 
@@ -127,6 +145,8 @@ The model is a feature-hashed logistic regression:
 - Feedback history is stored in `feedback`, `feedback_events`, and event activity tables.
 
 The model learns what this Discord server considers relevant. It does not learn whether a vulnerability is real, severe, or exploitable.
+
+---
 
 ## Storage And Containers
 
@@ -148,6 +168,8 @@ docker run \
   vulnabilities-postman
 ```
 
+---
+
 ## Runtime Logs
 
 Logs use phase labels so normal idle behavior is easy to recognize:
@@ -160,6 +182,8 @@ Logs use phase labels so normal idle behavior is easy to recognize:
 ```
 
 `eligible_to_post=0` is not an error. It means the bot scanned sources and found nothing that passed the relevance gates.
+
+---
 
 ## Development
 
@@ -176,7 +200,9 @@ Useful tasks:
 
 For a codebase map and contributor guide, see [docs/architecture.md](docs/architecture.md).
 
-## Safety Notes
+---
+
+## Notes
 
 - The bot never calls an LLM, embedding model, or external AI service.
 - Discord messages use Components v2 payloads.
