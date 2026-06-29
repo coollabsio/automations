@@ -1,1 +1,13 @@
-# automations
+# Coollabs Automations
+
+This repository contains the source code for small software and automation tools created and used by Coollabs.
+
+Each app may include its own license. If an app does not include one, the repository root [Apache License 2.0](LICENSE) applies.
+
+## Discord
+
+- [Vulnabilities Postman](discord/vulnabilities-postman): Discord bot used by the Coollabs team to collect public vulnerability information, filter it for relevance, and post review-ready advisories to Discord.
+
+## GitHub
+
+- Coming soon.
