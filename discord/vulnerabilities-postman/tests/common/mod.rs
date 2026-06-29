@@ -3,7 +3,7 @@
 pub use rusqlite::Connection;
 pub use serde_json::json;
 pub use std::{fs, path::PathBuf};
-pub use vulnabilities_postman::{
+pub use vulnerabilities_postman::{
     advisory::{Advisory, SourceKind},
     config::Config,
     db::{Database, EventActivity},

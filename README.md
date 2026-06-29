@@ -6,7 +6,7 @@ Each app may include its own license. If an app does not include one, the reposi
 
 ## Discord
 
-- [Vulnabilities Postman](discord/vulnabilities-postman): Discord bot used by the Coollabs team to collect public vulnerability information, filter it for relevance, and post review-ready advisories to Discord.
+- [vulnerabilities Postman](discord/vulnerabilities-postman): Discord bot used by the Coollabs team to collect public vulnerability information, filter it for relevance, and post review-ready advisories to Discord.
 
 ## GitHub
 

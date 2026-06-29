@@ -282,8 +282,8 @@ pub fn discord_identify_payload(token: &str) -> Value {
             "intents": 0,
             "properties": {
                 "os": std::env::consts::OS,
-                "browser": "vulnabilities-postman",
-                "device": "vulnabilities-postman"
+                "browser": "vulnerabilities-postman",
+                "device": "vulnerabilities-postman"
             },
             "presence": {
                 "status": "online",

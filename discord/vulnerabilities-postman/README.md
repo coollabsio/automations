@@ -1,10 +1,10 @@
-# Vulnabilities Postman
+# vulnerabilities Postman
 
 A single-binary Rust Discord bot for collecting public vulnerability information, filtering it for relevance, posting review-ready Discord messages, and learning from server feedback locally.
 
-<img src="/discord/vulnabilities-postman/.github/assets/vulnerability-review.webp"/>
+<img src="/discord/vulnerabilities-postman/.github/assets/vulnerability-review.webp"/>
 
-<img src="/discord/vulnabilities-postman/.github/assets/vulnerability-notification.webp"/>
+<img src="/discord/vulnerabilities-postman/.github/assets/vulnerability-notification.webp"/>
 
 It does not call an LLM, embedding API, or external ML service. The only learning component is a small local model stored in SQLite.
 
@@ -165,7 +165,7 @@ docker run \
   -v /srv/vulnbot/relevance-policy.json:/app/config/relevance-policy.json:ro \
   -e ENVIRONMENT=prod \
   -w /app \
-  vulnabilities-postman
+  vulnerabilities-postman
 ```
 
 ---

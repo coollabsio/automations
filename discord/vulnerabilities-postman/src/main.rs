@@ -1,5 +1,5 @@
 use anyhow::Context;
-use vulnabilities_postman::{config::Config, db::Database};
+use vulnerabilities_postman::{config::Config, db::Database};
 
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
@@ -11,5 +11,5 @@ async fn main() -> anyhow::Result<()> {
     let database = Database::open(&config.database_path).context("open SQLite database")?;
     database.migrate().context("run SQLite migrations")?;
 
-    vulnabilities_postman::discord::gateway::run(config, database).await
+    vulnerabilities_postman::discord::gateway::run(config, database).await
 }

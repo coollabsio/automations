@@ -48,7 +48,7 @@ impl SourceHttpClient {
         let mut request = self
             .client
             .get(url)
-            .header(USER_AGENT, "vulnabilities-postman/0.1");
+            .header(USER_AGENT, "vulnerabilities-postman/0.1");
         if let Some(token) = bearer {
             request = request.bearer_auth(token);
         }
