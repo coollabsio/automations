@@ -8,6 +8,7 @@ Each app may include its own license. If an app does not include one, the reposi
 
 ## Discord
 
+- [Coolbot](https://github.com/coollabsio/coolbot): Utility Discord bot used in the coolLabs community server for support triage and other community automations.
 - [Vulnerabilities Postman](discord/vulnerabilities-postman): Discord bot used by the Coollabs team to collect public vulnerability information, filter it for relevance, and post review-ready advisories to Discord.
 
 ---
