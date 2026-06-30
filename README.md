@@ -14,4 +14,4 @@ Each app may include its own license. If an app does not include one, the reposi
 
 ## GitHub
 
-- Coming soon.
+- [MergeCop](github/mergecop): GitHub App used by the Coollabs team in the [Coolify repository](https://github.com/coollabsio/coolify) to review service-template pull requests, request changes for common mistakes, and optionally flag likely duplicate issues.
