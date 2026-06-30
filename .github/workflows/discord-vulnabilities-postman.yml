@@ -5,7 +5,7 @@ on:
     branches:
       - main
     paths:
-      - ".github/workflows/build-vulnerabilities-postman.yml"
+      - ".github/workflows/discord-vulnerabilities-postman.yml"
       - "discord/vulnerabilities-postman/**"
   workflow_dispatch:
 
@@ -14,7 +14,7 @@ permissions:
   packages: write
 
 concurrency:
-  group: build-vulnerabilities-postman-${{ github.ref }}
+  group: discord-vulnerabilities-postman-${{ github.ref }}
   cancel-in-progress: true
 
 env:
