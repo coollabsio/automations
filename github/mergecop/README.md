@@ -8,13 +8,13 @@ It does not call an LLM, embedding API, or external ML service. The only learnin
 
 ## Screenshots
 
-<img src="/github/merge-cop/.github/assets/request-changes.webp"/>
+<img src="/github/mergecop/.github/assets/request-changes.webp"/>
 
-<img src="/github/merge-cop/.github/assets/handoff.webp"/>
+<img src="/github/mergecop/.github/assets/handoff.webp"/>
 
-<img src="/github/merge-cop/.github/assets/mergecop-ignore.webp"/>
+<img src="/github/mergecop/.github/assets/mergecop-ignore.webp"/>
 
-<img src="/github/merge-cop/.github/assets/autoclose.webp"/>
+<img src="/github/mergecop/.github/assets/autoclose.webp"/>
 
 ---
 
