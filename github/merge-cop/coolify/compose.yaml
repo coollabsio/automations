@@ -1,0 +1,18 @@
+services:
+  mergecop:
+    image: 'ghcr.io/coollabsio/mergecop:latest'
+    pull_policy: always
+    environment:
+      - SERVICE_URL_MERGECOP_8080
+      - GITHUB_APP_ID=${GITHUB_APP_ID:?}
+      - GITHUB_WEBHOOK_SECRET=${GITHUB_WEBHOOK_SECRET:?}
+      - 'SERVICE_MAINTAINERS=${SERVICE_MAINTAINERS:-ShadowArcanist}'
+      - RUST_LOG=${RUST_LOG:-info}
+      - 'PR_GATE_CHECK=${PR_GATE_CHECK:-pr-quality}'
+      - 'GITHUB_APP_PRIVATE_KEY_PATH=${GITHUB_APP_PRIVATE_KEY_PATH:-/run/secrets/mergecop.pem}'
+      - PR_REVIEWER_ENABLED=${PR_REVIEWER_ENABLED:-true}
+      - ALLOWED_TARGET_BRANCH=${ALLOWED_TARGET_BRANCH:-next}
+      - MAINTAINER_ASSOCIATIONS=${MAINTAINER_ASSOCIATIONS:-OWNER,MEMBER}
+    volumes:
+      - '/path/to/github/privatekey/mergecop.pem:/run/secrets/mergecop.pem:ro'
+      - 'mergecop:/data'

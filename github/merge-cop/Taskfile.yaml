@@ -1,0 +1,60 @@
+version: "3"
+
+# Load project-specific deployment config (ShadowArcanist stuff)
+dotenv:
+  - deployment.conf
+
+vars:
+  # Absolute path to the global deployment pipeline (ShadowArcanist stuff)
+  DEPLOY_PIPELINE_DIR: "{{.HOME}}/developer/admin/deployment-pipeline"
+
+tasks:
+  run:
+    desc: Run the webhook server locally (local SQLite, no /data mount needed)
+    cmds:
+      - DB_PATH=./mergecop.db cargo run {{.CLI_ARGS}}
+
+  smee:
+    desc: Forward GitHub webhooks to the local server (set SMEE_URL in deployment.conf)
+    cmds:
+      - '[ -n "{{.SMEE_URL}}" ] || { echo "Set SMEE_URL (e.g. https://smee.io/your-channel)"; exit 1; }'
+      - npx smee-client --url {{.SMEE_URL}} --target http://localhost:8080/webhook
+
+  test:
+    desc: Run the Rust test suite
+    cmds:
+      - cargo test {{.CLI_ARGS}}
+
+  fmt:
+    desc: Format the code
+    cmds:
+      - cargo fmt
+
+  fmt:check:
+    desc: Check formatting without writing changes
+    cmds:
+      - cargo fmt --check
+
+  clippy:
+    desc: Lint with clippy, warnings denied
+    cmds:
+      - cargo clippy --all-targets -- -D warnings
+
+  build:
+    desc: Build the optimized release binary
+    cmds:
+      - cargo build --release
+
+  check:
+    desc: Run formatting, lint, and tests (pre-push gate)
+    cmds:
+      - task: fmt:check
+      - task: clippy
+      - task: test
+
+  deploy: # (ShadowArcanist stuff)
+    desc: Deploy this project using the global CI/CD pipeline
+    silent: true
+    cmds:
+      - '[ -f "{{.DEPLOY_PIPELINE_DIR}}/Taskfile.yml" ] || { echo "Global Taskfile not found"; exit 1; }'
+      - task -d {{.DEPLOY_PIPELINE_DIR}} deploy PROJECT_DIR="{{.PWD}}"
