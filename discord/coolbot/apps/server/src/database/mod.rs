@@ -1,4 +1,5 @@
 pub mod closures;
+pub mod suggestions;
 
 use std::{fs, path::Path, time::Duration};
 
