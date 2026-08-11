@@ -15,7 +15,7 @@ use crate::{
     database::suggestions,
 };
 
-const SUGGESTION_COOLDOWN_SECONDS: i64 = 6 * 60 * 60;
+const SUGGESTION_COOLDOWN_SECONDS: i64 = 15 * 60;
 
 pub async fn handle_message(ctx: &Context, message: &Message, state: &Arc<State>) -> Result<()> {
     if message.author.bot
