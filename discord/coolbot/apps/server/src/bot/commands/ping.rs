@@ -48,14 +48,10 @@ pub async fn run(ctx: &SerenityContext, command: &CommandInteraction, state: &St
     let embed = CreateEmbed::new()
         .title("I’m Alive!")
         .color(0x2A_B8A6)
-        .field("Gateway latency", format!("`{gateway_latency}`"), true)
-        .field("Discord REST latency", format!("`{rest_latency} ms`"), true)
-        .field("Client latency", format!("`{client_latency} ms`"), true)
-        .field("Uptime", format!("`{uptime}`"), true)
-        .field("Session age", format!("`{session_age}`"), true)
-        .field("Gateway reconnects", format!("`{reconnects}`"), true)
-        .field("Version", format!("`v{}`", env!("CARGO_PKG_VERSION")), true)
-        .field("Environment", format!("`{environment}`"), true);
+        .description(format!(
+            "- Gateway latency: `{gateway_latency}`\n- Discord REST latency: `{rest_latency} ms`\n- Client latency: `{client_latency} ms`\n- Uptime: `{uptime}`\n- Session age: `{session_age}`\n- Gateway reconnects: `{reconnects}`\n- Version: `v{}`\n- Environment: `{environment}`",
+            env!("CARGO_PKG_VERSION")
+        ));
     let status_button = CreateButton::new_link(STATUS_PAGE_URL).label("View status page");
 
     command
