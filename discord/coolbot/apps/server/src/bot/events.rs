@@ -44,7 +44,7 @@ impl EventHandler for Handler {
             warn!("Command synchronization is disabled by configuration");
         }
 
-        if let Err(error) = startup::send(&ctx, &ready, &self.state).await {
+        if let Err(error) = startup::send(&ctx, &self.state).await {
             error!(%error, "Startup log failed");
         }
     }
