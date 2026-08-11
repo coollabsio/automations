@@ -6,7 +6,10 @@ use std::{
 use anyhow::{Context, Result};
 use serenity::{
     all::{CommandInteraction, Context as SerenityContext},
-    builder::{CreateEmbed, CreateInteractionResponse, CreateInteractionResponseMessage},
+    builder::{
+        CreateActionRow, CreateButton, CreateEmbed, CreateInteractionResponse,
+        CreateInteractionResponseMessage,
+    },
 };
 
 use crate::bot::State;
@@ -52,18 +55,16 @@ pub async fn run(ctx: &SerenityContext, command: &CommandInteraction, state: &St
         .field("Session age", format!("`{session_age}`"), true)
         .field("Gateway reconnects", format!("`{reconnects}`"), true)
         .field("Version", format!("`v{}`", env!("CARGO_PKG_VERSION")), true)
-        .field("Environment", format!("`{environment}`"), true)
-        .field(
-            "Status page",
-            format!("[View status]({STATUS_PAGE_URL})"),
-            true,
-        );
+        .field("Environment", format!("`{environment}`"), true);
+    let status_button = CreateButton::new_link(STATUS_PAGE_URL).label("View status page");
 
     command
         .create_response(
             &ctx.http,
             CreateInteractionResponse::Message(
-                CreateInteractionResponseMessage::new().embed(embed),
+                CreateInteractionResponseMessage::new()
+                    .embed(embed)
+                    .components(vec![CreateActionRow::Buttons(vec![status_button])]),
             ),
         )
         .await
