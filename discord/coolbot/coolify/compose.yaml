@@ -1,0 +1,9 @@
+services:
+  coolbot:
+    image: 'ghcr.io/coollabsio/coolbot:latest'
+    pull_policy: always
+    environment:
+      - DISCORD_TOKEN=${DISCORD_TOKEN:?}
+      - LOG_LEVEL=${LOG_LEVEL:-info}
+    volumes:
+      - 'coolbot:/data'
