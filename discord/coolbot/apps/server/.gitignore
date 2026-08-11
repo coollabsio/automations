@@ -1,6 +1,8 @@
 # Rust
 
 target/
+
+# Local SQLite data
 data/
 # IDEs & Editors
 
