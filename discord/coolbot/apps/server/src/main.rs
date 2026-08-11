@@ -1,3 +1,4 @@
+mod bot;
 mod config;
 mod database;
 mod logging;
@@ -12,8 +13,10 @@ async fn main() -> Result<()> {
     logging::init();
 
     let settings = Settings::load()?;
-    let _database = database::connect(&settings.config.database.path).await?;
+    let database = database::connect(&settings.config.database.path).await?;
 
     info!(environment = %settings.environment, "Coolbot foundation initialized");
-    Ok(())
+    let result = bot::run(settings).await;
+    database.close().await;
+    result
 }

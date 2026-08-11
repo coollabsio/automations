@@ -1,0 +1,74 @@
+mod ping;
+
+use anyhow::{Context, Result};
+use serenity::{
+    all::{Command, CommandInteraction, CommandType, Context as SerenityContext, GuildId},
+    builder::CreateCommand,
+};
+use tracing::info;
+
+use crate::bot::State;
+
+struct CommandSpec {
+    name: &'static str,
+    description: &'static str,
+}
+
+const COMMANDS: &[CommandSpec] = &[CommandSpec {
+    name: "ping",
+    description: "Check the bot's status",
+}];
+
+pub async fn handle(
+    ctx: &SerenityContext,
+    command: &CommandInteraction,
+    state: &State,
+) -> Result<()> {
+    if command.guild_id != Some(state.guild_id) {
+        return Ok(());
+    }
+
+    match command.data.name.as_str() {
+        "ping" => ping::run(ctx, command, state).await,
+        _ => Ok(()),
+    }
+}
+
+pub async fn sync(http: &serenity::http::Http, guild_id: GuildId) -> Result<()> {
+    let registered = guild_id
+        .get_commands(http)
+        .await
+        .context("failed to fetch registered guild commands")?;
+
+    if commands_match(&registered) {
+        info!(
+            count = registered.len(),
+            "Discord commands are already current"
+        );
+        return Ok(());
+    }
+
+    let commands = COMMANDS
+        .iter()
+        .map(|command| CreateCommand::new(command.name).description(command.description))
+        .collect();
+    let updated = guild_id
+        .set_commands(http, commands)
+        .await
+        .context("failed to update guild commands")?;
+    info!(count = updated.len(), "Updated Discord guild commands");
+    Ok(())
+}
+
+fn commands_match(registered: &[Command]) -> bool {
+    registered.len() == COMMANDS.len()
+        && COMMANDS.iter().all(|desired| {
+            registered.iter().any(|existing| {
+                existing.kind == CommandType::ChatInput
+                    && existing.name == desired.name
+                    && existing.description == desired.description
+                    && existing.options.is_empty()
+                    && !existing.nsfw
+            })
+        })
+}
