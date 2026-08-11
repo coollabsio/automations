@@ -20,14 +20,12 @@ pub async fn send(ctx: &Context, ready: &Ready, state: &State) -> Result<()> {
         .as_secs();
     let embed = CreateEmbed::new()
         .title("Coolbot connected")
-        .description(format!(
-            "**Bot:** {}\n**Guild:** {}\n**Environment:** {}\n**Version:** {}\n**Started:** <t:{timestamp}:R>",
-            ready.user.name,
-            guild.name,
-            state.environment,
-            env!("CARGO_PKG_VERSION")
-        ))
-        .color(0x6B_AA45);
+        .color(0x2A_B8A6)
+        .field("Bot", &ready.user.name, true)
+        .field("Guild", &guild.name, true)
+        .field("Environment", format!("`{}`", state.environment), true)
+        .field("Version", format!("`v{}`", env!("CARGO_PKG_VERSION")), true)
+        .field("Started", format!("<t:{timestamp}:R>"), true);
 
     state
         .config
