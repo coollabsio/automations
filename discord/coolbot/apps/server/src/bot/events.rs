@@ -6,7 +6,9 @@ use serenity::{
 };
 use tracing::{error, info, warn};
 
-use crate::bot::{Handler, commands, presence, startup, support_post, tag_automation};
+use crate::bot::{
+    Handler, commands, presence, solved_workflow, startup, support_post, tag_automation,
+};
 
 #[async_trait]
 impl EventHandler for Handler {
@@ -36,6 +38,7 @@ impl EventHandler for Handler {
         }
 
         info!(user = %ready.user.name, guild_id = %self.state.guild_id, "Discord bot is ready");
+        solved_workflow::start_closure_worker(ctx.clone(), Arc::clone(&self.state));
 
         if self.state.config.commands.sync {
             if let Err(error) = commands::sync(&ctx.http, self.state.guild_id).await {
@@ -77,6 +80,16 @@ impl EventHandler for Handler {
                         &ctx,
                         &self.state,
                         format!("Support post selection failed: {error:#}"),
+                    )
+                    .await;
+                }
+                if let Err(error) = solved_workflow::component(&ctx, &component, &self.state).await
+                {
+                    error!(%error, "Solved workflow interaction failed");
+                    support_post::report_error(
+                        &ctx,
+                        &self.state,
+                        format!("Solved workflow interaction failed: {error:#}"),
                     )
                     .await;
                 }

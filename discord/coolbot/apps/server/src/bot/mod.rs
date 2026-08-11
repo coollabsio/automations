@@ -1,6 +1,8 @@
 mod commands;
 mod events;
+mod post_owner;
 mod presence;
+mod solved_workflow;
 mod startup;
 mod support_note;
 mod support_post;
@@ -21,15 +23,18 @@ use serenity::{
     all::{GatewayIntents, GuildId, MessageId, UserId},
     gateway::ShardManager,
 };
+use sqlx::SqlitePool;
 use tracing::info;
 
 use crate::config::{Config, Environment, Settings};
 
 pub struct State {
     config: Config,
+    database: SqlitePool,
     environment: Environment,
     guild_id: GuildId,
     initialized: AtomicBool,
+    closure_worker_started: AtomicBool,
     presence_reconciler_started: AtomicBool,
     started_at: Instant,
     reconnects: AtomicU64,
@@ -44,12 +49,14 @@ pub struct Handler {
     state: Arc<State>,
 }
 
-pub async fn run(settings: Settings) -> Result<()> {
+pub async fn run(settings: Settings, database: SqlitePool) -> Result<()> {
     let state = Arc::new(State {
+        database,
         guild_id: settings.config.discord.guild_id()?,
         config: settings.config,
         environment: settings.environment,
         initialized: AtomicBool::new(false),
+        closure_worker_started: AtomicBool::new(false),
         presence_reconciler_started: AtomicBool::new(false),
         started_at: Instant::now(),
         reconnects: AtomicU64::new(0),

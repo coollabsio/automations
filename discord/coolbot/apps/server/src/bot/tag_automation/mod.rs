@@ -7,7 +7,7 @@ use serenity::all::{
 };
 
 use crate::{
-    bot::{State, support_note},
+    bot::{State, post_owner, support_note},
     config::ForumConfig,
 };
 
@@ -98,7 +98,7 @@ async fn update_reply_tags(
         return Ok(());
     }
 
-    let owner = post_owner(ctx, thread, bot_id).await?;
+    let owner = post_owner::resolve(ctx, thread, bot_id).await?;
     let automation = &forum.tag_automation;
     let unanswered = automation.unanswered_tag_id()?;
     let not_solved = automation.not_solved_tag_id()?;
@@ -127,22 +127,6 @@ async fn update_reply_tags(
         .await?;
     }
     Ok(())
-}
-
-async fn post_owner(ctx: &Context, thread: &GuildChannel, bot_id: UserId) -> Result<UserId> {
-    let starter = thread
-        .id
-        .message(&ctx.http, thread.id.get())
-        .await
-        .context("failed to load support post starter message")?;
-    if starter.author.id == bot_id {
-        return starter
-            .mentions
-            .first()
-            .map(|user| user.id)
-            .context("bot-created support post does not mention its owner");
-    }
-    Ok(starter.author.id)
 }
 
 async fn apply_tags(

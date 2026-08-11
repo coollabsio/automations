@@ -16,7 +16,7 @@ async fn main() -> Result<()> {
     let database = database::connect(&settings.config.database.path).await?;
 
     info!(environment = %settings.environment, "Coolbot foundation initialized");
-    let result = bot::run(settings).await;
+    let result = bot::run(settings, database.clone()).await;
     database.close().await;
     result
 }
