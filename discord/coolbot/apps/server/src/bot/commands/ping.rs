@@ -1,10 +1,8 @@
 use std::time::Instant;
 
 use anyhow::{Context, Result};
-use serenity::{
-    all::{CommandInteraction, Context as SerenityContext},
-    builder::{CreateInteractionResponse, CreateInteractionResponseMessage},
-};
+use serde_json::json;
+use serenity::all::{CommandInteraction, Context as SerenityContext};
 
 use crate::bot::State;
 
@@ -16,24 +14,53 @@ pub async fn run(ctx: &SerenityContext, command: &CommandInteraction, state: &St
         .context("failed to measure Discord API latency")?;
     let response_time = started.elapsed().as_millis();
     let uptime = state.started_at.elapsed().as_secs();
-    let content = format!(
-        "**Status:** Healthy\n**Response time:** {}ms\n**Uptime:** {}\n**Environment:** {}",
-        response_time,
-        format_duration(uptime),
-        state.environment
+    let environment = state.environment.to_string();
+    let payload = json!({
+        "type": 4,
+        "data": {
+            "flags": 64 | 32768,
+            "components": [{
+                "type": 17,
+                "accent_color": 0x2AB8A6,
+                "components": [
+                    {
+                        "type": 10,
+                        "content": format!(
+                            "### ◉ COOLBOT SIGNAL\n-# PRIVATE DIAGNOSTIC  •  {} MODE",
+                            environment.to_uppercase()
+                        )
+                    },
+                    { "type": 14, "divider": true, "spacing": 2 },
+                    {
+                        "type": 10,
+                        "content": format!(
+                            "## Operational\n**Discord API**  `{response_time} ms`\n**Session age**  `{}`\n**Environment**  `{environment}`",
+                            format_duration(uptime)
+                        )
+                    },
+                    { "type": 14, "divider": true, "spacing": 1 },
+                    {
+                        "type": 10,
+                        "content": "`✓` Gateway link active   `✓` Commands responsive"
+                    }
+                ]
+            }]
+        }
+    });
+    let url = format!(
+        "https://discord.com/api/v10/interactions/{}/{}/callback",
+        command.id, command.token
     );
 
-    command
-        .create_response(
-            &ctx.http,
-            CreateInteractionResponse::Message(
-                CreateInteractionResponseMessage::new()
-                    .content(content)
-                    .ephemeral(true),
-            ),
-        )
+    state
+        .http_client
+        .post(url)
+        .json(&payload)
+        .send()
         .await
-        .context("failed to respond to /ping")?;
+        .context("failed to send /ping response")?
+        .error_for_status()
+        .context("Discord rejected the /ping response")?;
     Ok(())
 }
 

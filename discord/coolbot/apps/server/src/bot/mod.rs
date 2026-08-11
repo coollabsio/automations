@@ -24,6 +24,7 @@ pub struct State {
     initialized: AtomicBool,
     presence_reconciler_started: AtomicBool,
     started_at: Instant,
+    http_client: reqwest::Client,
 }
 
 pub struct Handler {
@@ -38,6 +39,7 @@ pub async fn run(settings: Settings) -> Result<()> {
         initialized: AtomicBool::new(false),
         presence_reconciler_started: AtomicBool::new(false),
         started_at: Instant::now(),
+        http_client: reqwest::Client::new(),
     });
     let handler = Handler {
         state: Arc::clone(&state),
