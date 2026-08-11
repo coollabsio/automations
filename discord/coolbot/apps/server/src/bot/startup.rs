@@ -16,9 +16,11 @@ pub async fn send(ctx: &Context, state: &State) -> Result<()> {
     let embed = CreateEmbed::new()
         .title("Coolbot connected")
         .color(0x2A_B8A6)
-        .field("Environment", format!("`{}`", state.environment), true)
-        .field("Version", format!("`v{}`", env!("CARGO_PKG_VERSION")), true)
-        .field("Started", format!("<t:{timestamp}:R>"), true);
+        .description(format!(
+            "- Environment: `{}`\n- Version: `v{}`\n- Started: <t:{timestamp}:R>",
+            state.environment,
+            env!("CARGO_PKG_VERSION")
+        ));
 
     state
         .config
