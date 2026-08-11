@@ -1,3 +1,4 @@
+mod lifecycle;
 mod ping;
 
 use anyhow::{Context, Result};
@@ -14,10 +15,24 @@ struct CommandSpec {
     description: &'static str,
 }
 
-const COMMANDS: &[CommandSpec] = &[CommandSpec {
-    name: "ping",
-    description: "Check the bot's status",
-}];
+const COMMANDS: &[CommandSpec] = &[
+    CommandSpec {
+        name: "ping",
+        description: "Check the bot's status",
+    },
+    CommandSpec {
+        name: "lock-post",
+        description: "Lock the current post",
+    },
+    CommandSpec {
+        name: "close-post",
+        description: "Close the current post",
+    },
+    CommandSpec {
+        name: "lock-close",
+        description: "Lock and close the current post",
+    },
+];
 
 pub async fn handle(
     ctx: &SerenityContext,
@@ -30,6 +45,9 @@ pub async fn handle(
 
     match command.data.name.as_str() {
         "ping" => ping::run(ctx, command, state).await,
+        "lock-post" => lifecycle::run(ctx, command, state, lifecycle::Action::Lock).await,
+        "close-post" => lifecycle::run(ctx, command, state, lifecycle::Action::Close).await,
+        "lock-close" => lifecycle::run(ctx, command, state, lifecycle::Action::LockAndClose).await,
         _ => Ok(()),
     }
 }
