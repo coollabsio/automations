@@ -1,0 +1,22 @@
+{
+  "discord": {
+    "guild_id": "459365938081431553"
+  },
+  "presence": {
+    "status": "online",
+    "activity": {
+      "type": "watching",
+      "text": "coolLabs"
+    },
+    "reconcile_minutes": 15
+  },
+  "logging": {
+    "startup_thread_id": "1342841518238732309"
+  },
+  "commands": {
+    "sync": true
+  },
+  "database": {
+    "path": "data/coolbot.db"
+  }
+}
