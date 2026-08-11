@@ -1,16 +1,17 @@
 use std::sync::{Arc, atomic::Ordering};
 
 use serenity::{
-    all::{Context, EventHandler, Interaction, Ready},
+    all::{Context, EventHandler, Interaction, Message, Ready},
     async_trait,
 };
 use tracing::{error, info, warn};
 
-use crate::bot::{Handler, commands, presence, startup};
+use crate::bot::{Handler, commands, presence, startup, support_post};
 
 #[async_trait]
 impl EventHandler for Handler {
     async fn ready(&self, ctx: Context, ready: Ready) {
+        let _ = self.state.user_id.set(ready.user.id);
         presence::apply(&ctx, &self.state);
         presence::start_reconciler(ctx.clone(), Arc::clone(&self.state));
 
@@ -61,12 +62,38 @@ impl EventHandler for Handler {
     }
 
     async fn interaction_create(&self, ctx: Context, interaction: Interaction) {
-        let Interaction::Command(command) = interaction else {
-            return;
-        };
+        match interaction {
+            Interaction::Command(command) => {
+                if let Err(error) = commands::handle(&ctx, &command, &self.state).await {
+                    error!(command = %command.data.name, %error, "Command execution failed");
+                }
+            }
+            Interaction::Component(component) => {
+                if let Err(error) =
+                    support_post::handle_selection(&ctx, &component, &self.state).await
+                {
+                    error!(%error, "Support post selection failed");
+                    support_post::report_error(
+                        &ctx,
+                        &self.state,
+                        format!("Support post selection failed: {error:#}"),
+                    )
+                    .await;
+                }
+            }
+            _ => {}
+        }
+    }
 
-        if let Err(error) = commands::handle(&ctx, &command, &self.state).await {
-            error!(command = %command.data.name, %error, "Command execution failed");
+    async fn message(&self, ctx: Context, message: Message) {
+        if let Err(error) = support_post::handle_message(&ctx, &message, &self.state).await {
+            error!(message_id = %message.id, %error, "Support post trigger failed");
+            support_post::report_error(
+                &ctx,
+                &self.state,
+                format!("Support post trigger {} failed: {error:#}", message.id),
+            )
+            .await;
         }
     }
 }

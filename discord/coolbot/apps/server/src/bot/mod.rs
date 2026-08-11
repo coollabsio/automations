@@ -2,6 +2,7 @@ mod commands;
 mod events;
 mod presence;
 mod startup;
+mod support_post;
 
 use std::{
     sync::{
@@ -14,7 +15,7 @@ use std::{
 use anyhow::{Context, Result};
 use serenity::{
     Client,
-    all::{GatewayIntents, GuildId},
+    all::{GatewayIntents, GuildId, UserId},
     gateway::ShardManager,
 };
 use tracing::info;
@@ -31,6 +32,7 @@ pub struct State {
     reconnects: AtomicU64,
     shard_manager: OnceLock<Arc<ShardManager>>,
     session_started_at: RwLock<Instant>,
+    user_id: OnceLock<UserId>,
 }
 
 pub struct Handler {
@@ -48,11 +50,14 @@ pub async fn run(settings: Settings) -> Result<()> {
         reconnects: AtomicU64::new(0),
         shard_manager: OnceLock::new(),
         session_started_at: RwLock::new(Instant::now()),
+        user_id: OnceLock::new(),
     });
     let handler = Handler {
         state: Arc::clone(&state),
     };
-    let mut client = Client::builder(&settings.bot_token, GatewayIntents::GUILDS)
+    let intents =
+        GatewayIntents::GUILDS | GatewayIntents::GUILD_MESSAGES | GatewayIntents::MESSAGE_CONTENT;
+    let mut client = Client::builder(&settings.bot_token, intents)
         .event_handler(handler)
         .await
         .context("failed to create Discord client")?;

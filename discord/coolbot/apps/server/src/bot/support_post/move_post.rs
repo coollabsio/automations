@@ -1,0 +1,264 @@
+use std::sync::Arc;
+
+use anyhow::{Context as _, Result, bail};
+use serenity::all::{
+    ChannelId, CreateAllowedMentions, CreateAttachment, CreateEmbed, CreateForumPost,
+    CreateMessage, GetMessages, Mentionable, Message,
+};
+use tracing::warn;
+
+use crate::bot::State;
+
+pub async fn run(
+    ctx: &serenity::all::Context,
+    state: &Arc<State>,
+    trigger: &Message,
+    destination: ChannelId,
+) -> Result<()> {
+    let replied = super::resolve_reference(ctx, trigger)
+        .await?
+        .context("replied message no longer exists")?;
+    let messages = collect_messages(ctx, trigger, &replied).await?;
+    let content = messages
+        .iter()
+        .filter_map(|message| {
+            let content = message.content.trim();
+            (!content.is_empty()).then_some(content)
+        })
+        .collect::<Vec<_>>()
+        .join("\n\n");
+    let attachments = download_attachments(&messages).await?;
+    let attachment_count = attachments.len();
+    let title = post_title(&replied);
+    let intro = format!(
+        "{} needs assistance.\n\n**Original message**\n{}",
+        replied.author.mention(),
+        if content.is_empty() {
+            "_The original messages only contained attachments._"
+        } else {
+            &content
+        }
+    );
+    let mut chunks = split_message(&intro).into_iter();
+    let first = chunks
+        .next()
+        .unwrap_or_else(|| "Support request".to_string());
+    let thread = destination
+        .create_forum_post(
+            &ctx.http,
+            CreateForumPost::new(
+                title,
+                CreateMessage::new()
+                    .content(first)
+                    .allowed_mentions(CreateAllowedMentions::new().users([replied.author.id])),
+            ),
+        )
+        .await
+        .context("failed to create destination forum post")?;
+
+    let copy_result = copy_remainder(ctx, thread.id, chunks.collect(), attachments).await;
+    if let Err(error) = copy_result {
+        if let Err(cleanup_error) = thread.id.delete(&ctx.http).await {
+            return Err(error).context(format!(
+                "partial post {} could not be removed: {cleanup_error}",
+                thread.id
+            ));
+        }
+        return Err(error).context("partial destination was removed");
+    }
+
+    let jump = format!(
+        "https://discord.com/channels/{}/{}/{}",
+        state.guild_id, thread.id, thread.id
+    );
+    let dm_result = replied
+        .author
+        .direct_message(
+            &ctx.http,
+            CreateMessage::new().embed(
+                CreateEmbed::new()
+                    .title("Your support post is ready")
+                    .description(format!(
+                        "Your messages were moved to the appropriate support forum.\n\n[Continue the conversation]({jump})"
+                    ))
+                    .color(0x57F287),
+            ),
+        )
+        .await;
+    if let Err(error) = &dm_result {
+        super::report_error(
+            ctx,
+            state,
+            format!(
+                "Support post {} was created, but user {} could not be notified by DM: {error}",
+                thread.id, replied.author.id
+            ),
+        )
+        .await;
+    }
+
+    send_success_log(
+        ctx,
+        state,
+        trigger,
+        &replied,
+        content.chars().count(),
+        attachment_count,
+        &jump,
+        dm_result.is_ok(),
+    )
+    .await;
+
+    for message in &messages {
+        if let Err(error) = message.delete(&ctx.http).await {
+            warn!(message_id = %message.id, %error, "Failed to delete copied source message");
+        }
+    }
+    if let Err(error) = trigger.delete(&ctx.http).await {
+        warn!(message_id = %trigger.id, %error, "Failed to delete support post trigger");
+    }
+
+    Ok(())
+}
+
+async fn collect_messages(
+    ctx: &serenity::all::Context,
+    trigger: &Message,
+    replied: &Message,
+) -> Result<Vec<Message>> {
+    let mut messages = vec![replied.clone()];
+    let mut cursor = trigger.id;
+    loop {
+        let page = trigger
+            .channel_id
+            .messages(&ctx.http, GetMessages::new().before(cursor).limit(100))
+            .await
+            .context("failed to read source channel history")?;
+        if page.is_empty() {
+            bail!("replied message was not found in source channel history");
+        }
+        let reached_start = page.iter().any(|message| message.id <= replied.id);
+        messages.extend(
+            page.iter()
+                .filter(|message| {
+                    message.id > replied.id
+                        && message.id < trigger.id
+                        && message.author.id == replied.author.id
+                })
+                .cloned(),
+        );
+        if reached_start {
+            break;
+        }
+        cursor = page
+            .iter()
+            .map(|message| message.id)
+            .min()
+            .context("source history page was empty")?;
+    }
+    messages.sort_by_key(|message| message.id);
+    messages.dedup_by_key(|message| message.id);
+    Ok(messages)
+}
+
+async fn download_attachments(messages: &[Message]) -> Result<Vec<CreateAttachment>> {
+    let mut files = Vec::new();
+    for attachment in messages
+        .iter()
+        .flat_map(|message| message.attachments.iter())
+    {
+        let data = attachment
+            .download()
+            .await
+            .with_context(|| format!("failed to download attachment {}", attachment.filename))?;
+        files.push(CreateAttachment::bytes(data, attachment.filename.clone()));
+    }
+    Ok(files)
+}
+
+async fn copy_remainder(
+    ctx: &serenity::all::Context,
+    thread_id: ChannelId,
+    chunks: Vec<String>,
+    attachments: Vec<CreateAttachment>,
+) -> Result<()> {
+    for chunk in chunks {
+        thread_id
+            .send_message(&ctx.http, CreateMessage::new().content(chunk))
+            .await
+            .context("failed to copy message content")?;
+    }
+    for batch in attachments.chunks(10) {
+        thread_id
+            .send_message(&ctx.http, CreateMessage::new().files(batch.iter().cloned()))
+            .await
+            .context("failed to copy attachments")?;
+    }
+    Ok(())
+}
+
+#[allow(clippy::too_many_arguments)]
+async fn send_success_log(
+    ctx: &serenity::all::Context,
+    state: &State,
+    trigger: &Message,
+    replied: &Message,
+    characters: usize,
+    attachments: usize,
+    jump: &str,
+    dm_sent: bool,
+) {
+    let Ok(channel_id) = state.config.logging.post_create_thread_id() else {
+        return;
+    };
+    let description = format!(
+        "- Owner: `{}`\n- Moved by: `{}`\n- Characters: `{characters}`\n- Attachments: `{attachments}`\n- User DM: `{}`\n- Location: {jump}",
+        replied.author.id,
+        trigger.author.id,
+        if dm_sent { "sent" } else { "failed" }
+    );
+    if let Err(error) = channel_id
+        .send_message(
+            &ctx.http,
+            CreateMessage::new().embed(
+                CreateEmbed::new()
+                    .title("Support post created")
+                    .description(description)
+                    .color(0x57F287),
+            ),
+        )
+        .await
+    {
+        warn!(%error, "Failed to send support post creation log");
+    }
+}
+
+fn post_title(message: &Message) -> String {
+    let source = if message.content.trim().is_empty() {
+        format!("Support request from {}", message.author.name)
+    } else {
+        message.content.trim().to_string()
+    };
+    let title: String = source.chars().take(100).collect();
+    if title.chars().count() < 2 {
+        "Support request".to_string()
+    } else {
+        title
+    }
+}
+
+fn split_message(content: &str) -> Vec<String> {
+    let mut chunks = Vec::new();
+    let mut current = String::new();
+    for character in content.chars() {
+        if current.len() + character.len_utf8() > 1_900 {
+            chunks.push(current);
+            current = String::new();
+        }
+        current.push(character);
+    }
+    if !current.is_empty() {
+        chunks.push(current);
+    }
+    chunks
+}
