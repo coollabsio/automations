@@ -15,7 +15,7 @@ tasks:
     env:
       APP_ENV: dev
     cmds:
-      - cargo run
+      - cargo watch -x run
 
   deploy: # (ShadowArcanist stuff)
     desc: Deploy this project using the global CI/CD pipeline
