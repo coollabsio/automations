@@ -3,6 +3,12 @@ use serenity::all::{
     ChannelId, CreateAllowedMentions, CreateAttachment, CreateMessage, GetMessages, Message, UserId,
 };
 
+pub struct Payload {
+    pub first: String,
+    pub remaining: Vec<String>,
+    pub attachments: Vec<CreateAttachment>,
+}
+
 pub async fn owner_messages(
     ctx: &serenity::all::Context,
     thread_id: ChannelId,
@@ -42,41 +48,51 @@ pub async fn owner_messages(
     Ok(messages)
 }
 
-pub async fn messages(
-    ctx: &serenity::all::Context,
-    destination: ChannelId,
-    source_messages: &[Message],
-) -> Result<()> {
-    for message in source_messages {
-        copy_message(ctx, destination, message).await?;
+pub async fn prepare(owner: UserId, messages: &[Message]) -> Result<Payload> {
+    let content = messages
+        .iter()
+        .filter_map(|message| {
+            let content = message.content.trim();
+            (!content.is_empty()).then_some(content)
+        })
+        .collect::<Vec<_>>()
+        .join("\n\n");
+    let prefix =
+        format!("<@{owner}> needs assistance from the Community!\n\n__**Original Message:**__");
+    let combined = if content.is_empty() {
+        prefix
+    } else {
+        format!("{prefix}\n{content}")
+    };
+    let mut chunks = split(&combined, 2_000).into_iter();
+    let first = chunks.next().context("destination post content is empty")?;
+
+    let mut attachments = Vec::new();
+    for attachment in messages
+        .iter()
+        .flat_map(|message| message.attachments.iter())
+    {
+        let data = attachment
+            .download()
+            .await
+            .with_context(|| format!("failed to download attachment {}", attachment.filename))?;
+        attachments.push(CreateAttachment::bytes(data, attachment.filename.clone()));
     }
-    Ok(())
+
+    Ok(Payload {
+        first,
+        remaining: chunks.collect(),
+        attachments,
+    })
 }
 
-async fn copy_message(
+pub async fn send_remainder(
     ctx: &serenity::all::Context,
     destination: ChannelId,
-    source: &Message,
+    remaining: Vec<String>,
+    attachments: &[CreateAttachment],
 ) -> Result<()> {
-    let header = format!(
-        "-# Originally sent <t:{}:f>",
-        source.timestamp.unix_timestamp()
-    );
-    let chunks = split_with_header(&header, source.content.trim());
-    let attachments = download_attachments(source).await?;
-    let mut chunks = chunks.into_iter();
-    let first = chunks.next().unwrap_or(header);
-    destination
-        .send_message(
-            &ctx.http,
-            CreateMessage::new()
-                .content(first)
-                .files(attachments)
-                .allowed_mentions(CreateAllowedMentions::new()),
-        )
-        .await
-        .context("failed to copy support post message")?;
-    for chunk in chunks {
+    for chunk in remaining {
         destination
             .send_message(
                 &ctx.http,
@@ -85,33 +101,20 @@ async fn copy_message(
                     .allowed_mentions(CreateAllowedMentions::new()),
             )
             .await
-            .context("failed to copy long support post message")?;
+            .context("failed to copy long support post content")?;
+    }
+    for batch in attachments.chunks(10) {
+        destination
+            .send_message(
+                &ctx.http,
+                CreateMessage::new()
+                    .files(batch.iter().cloned())
+                    .allowed_mentions(CreateAllowedMentions::new()),
+            )
+            .await
+            .context("failed to copy support post attachments")?;
     }
     Ok(())
-}
-
-async fn download_attachments(message: &Message) -> Result<Vec<CreateAttachment>> {
-    let mut files = Vec::with_capacity(message.attachments.len());
-    for attachment in &message.attachments {
-        let data = attachment
-            .download()
-            .await
-            .with_context(|| format!("failed to download attachment {}", attachment.filename))?;
-        files.push(CreateAttachment::bytes(data, attachment.filename.clone()));
-    }
-    Ok(files)
-}
-
-fn split_with_header(header: &str, content: &str) -> Vec<String> {
-    if content.is_empty() {
-        return vec![header.to_string()];
-    }
-    let first_limit = 2_000usize.saturating_sub(header.chars().count() + 1);
-    let mut parts = split(content, first_limit.max(1));
-    let first = parts.remove(0);
-    let mut result = vec![format!("{header}\n{first}")];
-    result.extend(parts);
-    result
 }
 
 fn split(content: &str, limit: usize) -> Vec<String> {

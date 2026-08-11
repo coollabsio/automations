@@ -1,8 +1,13 @@
-use serenity::all::{CreateAllowedMentions, CreateEmbed, CreateMessage, UserId};
+use serenity::all::{CreateAllowedMentions, CreateAttachment, CreateEmbed, CreateMessage, UserId};
 
-pub fn destination_starter(owner: UserId) -> CreateMessage {
+pub fn destination_starter(
+    owner: UserId,
+    content: String,
+    attachments: Vec<CreateAttachment>,
+) -> CreateMessage {
     CreateMessage::new()
-        .content(format!("<@{owner}> needs assistance from the community!"))
+        .content(content)
+        .files(attachments)
         .allowed_mentions(CreateAllowedMentions::new().users([owner]))
 }
 

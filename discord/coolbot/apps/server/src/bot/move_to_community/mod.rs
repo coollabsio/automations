@@ -63,6 +63,10 @@ async fn command_inner(ctx: &Context, command: &CommandInteraction, state: &Stat
     if messages.is_empty() {
         anyhow::bail!("support post has no messages from its owner");
     }
+    let mut payload = copy::prepare(owner, &messages).await?;
+    let extra_attachments = payload
+        .attachments
+        .split_off(payload.attachments.len().min(10));
 
     let destination_forum = destination_config.channel_id()?;
     let created = destination_forum
@@ -70,14 +74,14 @@ async fn command_inner(ctx: &Context, command: &CommandInteraction, state: &Stat
             &ctx.http,
             CreateForumPost::new(
                 thread.name.clone(),
-                presentation::destination_starter(owner),
+                presentation::destination_starter(owner, payload.first, payload.attachments),
             ),
         )
         .await
         .context("failed to create Community Support post")?;
     let destination = created.id;
     let copied = async {
-        copy::messages(ctx, destination, &messages).await?;
+        copy::send_remainder(ctx, destination, payload.remaining, &extra_attachments).await?;
         destination
             .send_message(&ctx.http, presentation::guidance())
             .await
