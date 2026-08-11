@@ -4,8 +4,10 @@ use std::{
 };
 
 use anyhow::{Context, Result};
-use serde_json::json;
-use serenity::all::{CommandInteraction, Context as SerenityContext};
+use serenity::{
+    all::{CommandInteraction, Context as SerenityContext},
+    builder::{CreateEmbed, CreateInteractionResponse, CreateInteractionResponseMessage},
+};
 
 use crate::bot::State;
 
@@ -40,57 +42,32 @@ pub async fn run(ctx: &SerenityContext, command: &CommandInteraction, state: &St
     let reconnects = state.reconnects.load(Ordering::Relaxed);
     let environment = state.environment.to_string();
 
-    let payload = json!({
-        "type": 4,
-        "data": {
-            "flags": 32768,
-            "components": [{
-                "type": 17,
-                "accent_color": 0x2AB8A6,
-                "components": [
-                    {
-                        "type": 10,
-                        "content": format!(
-                            "### ● COOLBOT SIGNAL\n-# {} · PRIVATE DIAGNOSTIC",
-                            environment.to_uppercase()
-                        )
-                    },
-                    { "type": 14, "divider": true, "spacing": 1 },
-                    {
-                        "type": 10,
-                        "content": format!(
-                            "**Gateway latency**  `{gateway_latency}`\n**Discord REST latency**  `{rest_latency} ms`\n**Client latency**  `{client_latency} ms`\n**Uptime**  `{uptime}`\n**Session age**  `{session_age}`\n**Gateway reconnects**  `{reconnects}`\n**Version**  `v{}`",
-                            env!("CARGO_PKG_VERSION")
-                        )
-                    },
-                    { "type": 14, "divider": true, "spacing": 1 },
-                    {
-                        "type": 1,
-                        "components": [{
-                            "type": 2,
-                            "style": 5,
-                            "label": "View status page",
-                            "url": STATUS_PAGE_URL
-                        }]
-                    }
-                ]
-            }]
-        }
-    });
-    let url = format!(
-        "https://discord.com/api/v10/interactions/{}/{}/callback",
-        command.id, command.token
-    );
+    let embed = CreateEmbed::new()
+        .title("I’m Alive!")
+        .color(0x2A_B8A6)
+        .field("Gateway latency", format!("`{gateway_latency}`"), true)
+        .field("Discord REST latency", format!("`{rest_latency} ms`"), true)
+        .field("Client latency", format!("`{client_latency} ms`"), true)
+        .field("Uptime", format!("`{uptime}`"), true)
+        .field("Session age", format!("`{session_age}`"), true)
+        .field("Gateway reconnects", format!("`{reconnects}`"), true)
+        .field("Version", format!("`v{}`", env!("CARGO_PKG_VERSION")), true)
+        .field("Environment", format!("`{environment}`"), true)
+        .field(
+            "Status page",
+            format!("[View status]({STATUS_PAGE_URL})"),
+            true,
+        );
 
-    state
-        .http_client
-        .post(url)
-        .json(&payload)
-        .send()
+    command
+        .create_response(
+            &ctx.http,
+            CreateInteractionResponse::Message(
+                CreateInteractionResponseMessage::new().embed(embed),
+            ),
+        )
         .await
-        .context("failed to send /ping response")?
-        .error_for_status()
-        .context("Discord rejected the /ping response")?;
+        .context("failed to send /ping response")?;
     Ok(())
 }
 
