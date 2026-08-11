@@ -253,7 +253,7 @@ async fn restore_tags(
     Ok(())
 }
 
-fn solved_tags(existing: &[ForumTagId], forum: &ForumConfig) -> Result<Vec<ForumTagId>> {
+pub(crate) fn solved_tags(existing: &[ForumTagId], forum: &ForumConfig) -> Result<Vec<ForumTagId>> {
     let removable = forum.remove_when_solved_tag_ids()?;
     let solved = forum.solved_tag_id()?;
     let mut tags: Vec<_> = existing
@@ -315,7 +315,7 @@ async fn authorized(
         .get()
         .copied()
         .context("bot user ID is unavailable")?;
-    if post_owner::resolve(ctx, thread, bot_id).await? == user_id {
+    if post_owner::resolve(ctx, &state.database, thread, bot_id).await? == user_id {
         return Ok(true);
     }
     let role_id = state.config.authorization.authorized_role_id()?;

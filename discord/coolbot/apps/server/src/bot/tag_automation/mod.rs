@@ -45,9 +45,9 @@ pub async fn handle_message(ctx: &Context, message: &Message, state: &Arc<State>
     }
 
     if message.id.get() == thread.id.get() {
-        initialize_post(ctx, message, &thread, forum, bot_id).await?;
+        initialize_post(ctx, state, message, &thread, forum, bot_id).await?;
     } else if !message.author.bot {
-        update_reply_tags(ctx, message, &thread, forum, bot_id).await?;
+        update_reply_tags(ctx, state, message, &thread, forum, bot_id).await?;
     }
 
     Ok(())
@@ -55,11 +55,13 @@ pub async fn handle_message(ctx: &Context, message: &Message, state: &Arc<State>
 
 async fn initialize_post(
     ctx: &Context,
+    state: &State,
     starter: &Message,
     thread: &GuildChannel,
     forum: &ForumConfig,
     bot_id: UserId,
 ) -> Result<()> {
+    post_owner::remember_starter(&state.database, thread.id, starter, bot_id).await?;
     let solved = forum.solved_tag_id()?;
     if !thread.applied_tags.contains(&solved) {
         let automation = &forum.tag_automation;
@@ -88,6 +90,7 @@ async fn initialize_post(
 
 async fn update_reply_tags(
     ctx: &Context,
+    state: &State,
     message: &Message,
     thread: &GuildChannel,
     forum: &ForumConfig,
@@ -98,7 +101,7 @@ async fn update_reply_tags(
         return Ok(());
     }
 
-    let owner = post_owner::resolve(ctx, thread, bot_id).await?;
+    let owner = post_owner::resolve(ctx, &state.database, thread, bot_id).await?;
     let automation = &forum.tag_automation;
     let unanswered = automation.unanswered_tag_id()?;
     let not_solved = automation.not_solved_tag_id()?;

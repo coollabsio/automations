@@ -41,7 +41,7 @@ pub async fn handle_message(ctx: &Context, message: &Message, state: &Arc<State>
         .get()
         .copied()
         .context("bot user ID is unavailable")?;
-    let owner = post_owner::resolve(ctx, &thread, bot_id).await?;
+    let owner = post_owner::resolve(ctx, &state.database, &thread, bot_id).await?;
     if message.author.id != owner {
         return Ok(());
     }
@@ -122,7 +122,7 @@ async fn command_inner(ctx: &Context, command: &CommandInteraction, state: &Stat
         .get()
         .copied()
         .context("bot user ID is unavailable")?;
-    let owner = post_owner::resolve(ctx, &thread, bot_id).await?;
+    let owner = post_owner::resolve(ctx, &state.database, &thread, bot_id).await?;
     let recent = thread
         .id
         .messages(&ctx.http, GetMessages::new().limit(5))
