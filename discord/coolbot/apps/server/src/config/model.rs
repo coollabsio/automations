@@ -73,6 +73,7 @@ pub enum ActivityType {
 pub struct LoggingConfig {
     startup_thread_id: String,
     post_create_thread_id: String,
+    info_thread_id: String,
     error_thread_id: String,
 }
 
@@ -87,6 +88,10 @@ impl LoggingConfig {
 
     pub fn post_create_thread_id(&self) -> Result<ChannelId> {
         parse_id(&self.post_create_thread_id, "logging.post_create_thread_id").map(ChannelId::new)
+    }
+
+    pub fn info_thread_id(&self) -> Result<ChannelId> {
+        parse_id(&self.info_thread_id, "logging.info_thread_id").map(ChannelId::new)
     }
 }
 
@@ -155,6 +160,7 @@ impl Config {
         self.discord.guild_id()?;
         self.logging.startup_thread_id()?;
         self.logging.post_create_thread_id()?;
+        self.logging.info_thread_id()?;
         self.logging.error_thread_id()?;
         self.authorization.authorized_role_id()?;
 

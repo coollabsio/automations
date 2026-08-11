@@ -84,7 +84,7 @@ pub async fn run(
         )
         .await;
     if let Err(error) = &source_notification {
-        super::logging::report_source_notification_error(
+        super::logging::report_source_notification_notice(
             ctx,
             state,
             &jump,
@@ -109,7 +109,7 @@ pub async fn run(
         )
         .await;
     if let Err(error) = &dm_result {
-        super::logging::report_dm_error(ctx, state, &jump, replied.author.id, error).await;
+        super::logging::report_dm_notice(ctx, state, &jump, replied.author.id, error).await;
     }
 
     if let Err(error) = send_success_log(

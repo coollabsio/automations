@@ -26,14 +26,14 @@ pub(crate) async fn report_error(ctx: &Context, state: &State, detail: String) {
     }
 }
 
-pub(super) async fn report_dm_error(
+pub(super) async fn report_dm_notice(
     ctx: &Context,
     state: &State,
     post_url: &str,
     user_id: UserId,
     error: &serenity::Error,
 ) {
-    let Ok(channel_id) = state.config.logging.error_thread_id() else {
+    let Ok(channel_id) = state.config.logging.info_thread_id() else {
         return;
     };
     let code = discord_error_code(error);
@@ -51,19 +51,19 @@ pub(super) async fn report_dm_error(
             &ctx.http,
             CreateMessage::new().embed(
                 CreateEmbed::new()
-                    .title("Support post error")
+                    .title("Support post notice")
                     .description(description)
-                    .color(0xED4245),
+                    .color(0xFEE75C),
             ),
         )
         .await
     {
-        warn!(%log_error, "Failed to send support post DM error log");
+        warn!(%log_error, "Failed to send support post DM notice");
     }
     warn!(%error, user_id = %user_id, %post_url, "Support post user DM failed");
 }
 
-pub(super) async fn report_source_notification_error(
+pub(super) async fn report_source_notification_notice(
     ctx: &Context,
     state: &State,
     post_url: &str,
@@ -71,7 +71,7 @@ pub(super) async fn report_source_notification_error(
     channel_id: serenity::all::ChannelId,
     error: &serenity::Error,
 ) {
-    let Ok(log_channel_id) = state.config.logging.error_thread_id() else {
+    let Ok(log_channel_id) = state.config.logging.info_thread_id() else {
         return;
     };
     let code = discord_error_code(error);
@@ -84,14 +84,14 @@ pub(super) async fn report_source_notification_error(
             &ctx.http,
             CreateMessage::new().embed(
                 CreateEmbed::new()
-                    .title("Support post error")
+                    .title("Support post notice")
                     .description(description)
-                    .color(0xED4245),
+                    .color(0xFEE75C),
             ),
         )
         .await
     {
-        warn!(%log_error, "Failed to send source notification error log");
+        warn!(%log_error, "Failed to send source notification notice");
     }
     warn!(%error, user_id = %user_id, %channel_id, %post_url, "Support post source notification failed");
 }
