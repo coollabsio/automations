@@ -1,6 +1,7 @@
 mod commands;
 mod events;
 mod post_owner;
+mod post_recovery;
 mod presence;
 mod solved_workflow;
 mod startup;
@@ -37,6 +38,7 @@ pub struct State {
     initialized: AtomicBool,
     closure_worker_started: AtomicBool,
     presence_reconciler_started: AtomicBool,
+    recovery_worker_started: AtomicBool,
     started_at: Instant,
     reconnects: AtomicU64,
     shard_manager: OnceLock<Arc<ShardManager>>,
@@ -59,6 +61,7 @@ pub async fn run(settings: Settings, database: SqlitePool) -> Result<()> {
         initialized: AtomicBool::new(false),
         closure_worker_started: AtomicBool::new(false),
         presence_reconciler_started: AtomicBool::new(false),
+        recovery_worker_started: AtomicBool::new(false),
         started_at: Instant::now(),
         reconnects: AtomicU64::new(0),
         shard_manager: OnceLock::new(),
@@ -70,8 +73,10 @@ pub async fn run(settings: Settings, database: SqlitePool) -> Result<()> {
     let handler = Handler {
         state: Arc::clone(&state),
     };
-    let intents =
-        GatewayIntents::GUILDS | GatewayIntents::GUILD_MESSAGES | GatewayIntents::MESSAGE_CONTENT;
+    let intents = GatewayIntents::GUILDS
+        | GatewayIntents::GUILD_MEMBERS
+        | GatewayIntents::GUILD_MESSAGES
+        | GatewayIntents::MESSAGE_CONTENT;
     let mut client = Client::builder(&settings.bot_token, intents)
         .event_handler(handler)
         .await

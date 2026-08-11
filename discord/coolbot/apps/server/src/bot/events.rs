@@ -1,14 +1,16 @@
 use std::sync::{Arc, atomic::Ordering};
 
 use serenity::{
-    all::{Context, EventHandler, Interaction, Message, Ready},
+    all::{
+        ChannelId, Context, EventHandler, GuildId, Interaction, Message, MessageId, Ready, User,
+    },
     async_trait,
 };
 use tracing::{error, info, warn};
 
 use crate::bot::{
-    Handler, commands, presence, solved_workflow, startup, suggest_solved, support_post,
-    tag_automation,
+    Handler, commands, post_recovery, presence, solved_workflow, startup, suggest_solved,
+    support_post, tag_automation,
 };
 
 #[async_trait]
@@ -40,6 +42,7 @@ impl EventHandler for Handler {
 
         info!(user = %ready.user.name, guild_id = %self.state.guild_id, "Discord bot is ready");
         solved_workflow::start_closure_worker(ctx.clone(), Arc::clone(&self.state));
+        post_recovery::start(ctx.clone(), Arc::clone(&self.state));
 
         if self.state.config.commands.sync {
             if let Err(error) = commands::sync(&ctx.http, self.state.guild_id).await {
@@ -94,6 +97,15 @@ impl EventHandler for Handler {
                     )
                     .await;
                 }
+                if let Err(error) = post_recovery::component(&ctx, &component, &self.state).await {
+                    error!(%error, "Post recovery interaction failed");
+                    support_post::report_error(
+                        &ctx,
+                        &self.state,
+                        format!("Post recovery interaction failed: {error:#}"),
+                    )
+                    .await;
+                }
             }
             _ => {}
         }
@@ -129,6 +141,69 @@ impl EventHandler for Handler {
                 format!(
                     "Solved suggestion failed for message {}: {error:#}",
                     message.id
+                ),
+            )
+            .await;
+        }
+    }
+
+    async fn message_delete(
+        &self,
+        ctx: Context,
+        channel_id: ChannelId,
+        deleted_message_id: MessageId,
+        guild_id: Option<GuildId>,
+    ) {
+        if let Err(error) = post_recovery::starter_deleted(
+            &ctx,
+            &self.state,
+            channel_id,
+            deleted_message_id,
+            guild_id,
+        )
+        .await
+        {
+            error!(%error, "Deleted starter message recovery failed");
+            support_post::report_error(
+                &ctx,
+                &self.state,
+                format!("Deleted starter message recovery failed for post {channel_id}: {error:#}"),
+            )
+            .await;
+        }
+    }
+
+    async fn message_delete_bulk(
+        &self,
+        ctx: Context,
+        channel_id: ChannelId,
+        deleted_message_ids: Vec<MessageId>,
+        guild_id: Option<GuildId>,
+    ) {
+        if deleted_message_ids
+            .iter()
+            .any(|id| id.get() == channel_id.get())
+        {
+            self.message_delete(ctx, channel_id, MessageId::new(channel_id.get()), guild_id)
+                .await;
+        }
+    }
+
+    async fn guild_member_removal(
+        &self,
+        ctx: Context,
+        guild_id: GuildId,
+        user: User,
+        _: Option<serenity::all::Member>,
+    ) {
+        if let Err(error) = post_recovery::owner_left(&ctx, &self.state, guild_id, &user).await {
+            error!(user_id = %user.id, %error, "Departed owner post recovery failed");
+            support_post::report_error(
+                &ctx,
+                &self.state,
+                format!(
+                    "Departed owner recovery failed for user {}: {error:#}",
+                    user.id
                 ),
             )
             .await;
