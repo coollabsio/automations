@@ -1,3 +1,5 @@
+mod action;
+
 use anyhow::{Context, Result};
 use serenity::{
     all::{
@@ -8,54 +10,10 @@ use serenity::{
 };
 
 use crate::{bot::State, config::ForumConfig};
+pub use action::Action;
 
 const GREEN: u32 = 0x57_F287;
 const RED: u32 = 0xED_4245;
-
-#[derive(Clone, Copy)]
-pub enum Action {
-    Lock,
-    Close,
-    LockAndClose,
-}
-
-impl Action {
-    fn locks(self) -> bool {
-        matches!(self, Self::Lock | Self::LockAndClose)
-    }
-
-    fn archives(self) -> bool {
-        matches!(self, Self::Close | Self::LockAndClose)
-    }
-
-    fn marks_solved(self) -> bool {
-        self.archives()
-    }
-
-    fn audit_message(self, user_mention: &str) -> String {
-        match self {
-            Self::Lock => format!("{user_mention} locked this post."),
-            Self::Close => format!("{user_mention} closed this post."),
-            Self::LockAndClose => format!("{user_mention} locked and closed this post."),
-        }
-    }
-
-    fn success_message(self) -> &'static str {
-        match self {
-            Self::Lock => "The post has been successfully locked.",
-            Self::Close => "The post has been successfully closed.",
-            Self::LockAndClose => "The post has been successfully locked and closed.",
-        }
-    }
-
-    fn already_complete_message(self) -> &'static str {
-        match self {
-            Self::Lock => "This post is already locked.",
-            Self::Close => "This post is already closed.",
-            Self::LockAndClose => "This post is already locked and closed.",
-        }
-    }
-}
 
 pub async fn run(
     ctx: &SerenityContext,
