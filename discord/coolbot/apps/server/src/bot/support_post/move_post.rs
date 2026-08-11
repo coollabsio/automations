@@ -7,9 +7,7 @@ use serenity::all::{
 };
 use tracing::warn;
 
-use crate::bot::State;
-
-const SUPPORT_NOTE: &str = "Please remember that everyone in this community helps others voluntarily.\n\nDo not ping anyone (including Admins, Mods, Community Experts, or Developers) for attention, and avoid posting your question or request in any other channel.\n\nFailure to follow these guidelines may result in temporary exclusion from the community.\n\nWhile you wait, you can refer to our [documentation](https://coolify.io/docs/) for potential solutions to your issue.";
+use crate::bot::{State, support_note};
 
 pub async fn run(
     ctx: &serenity::all::Context,
@@ -233,15 +231,7 @@ async fn copy_remainder(
             .context("failed to copy attachments")?;
     }
     thread_id
-        .send_message(
-            &ctx.http,
-            CreateMessage::new().embed(
-                CreateEmbed::new()
-                    .title("Note")
-                    .description(SUPPORT_NOTE)
-                    .color(0xFEE75C),
-            ),
-        )
+        .send_message(&ctx.http, CreateMessage::new().embed(support_note::embed()))
         .await
         .context("failed to send support guidelines")?;
     Ok(())

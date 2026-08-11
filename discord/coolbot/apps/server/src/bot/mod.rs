@@ -2,7 +2,9 @@ mod commands;
 mod events;
 mod presence;
 mod startup;
+mod support_note;
 mod support_post;
+mod tag_automation;
 
 use std::{
     collections::HashSet,
@@ -34,6 +36,7 @@ pub struct State {
     shard_manager: OnceLock<Arc<ShardManager>>,
     session_started_at: RwLock<Instant>,
     support_moves: Mutex<HashSet<MessageId>>,
+    tag_automation_lock: tokio::sync::Mutex<()>,
     user_id: OnceLock<UserId>,
 }
 
@@ -53,6 +56,7 @@ pub async fn run(settings: Settings) -> Result<()> {
         shard_manager: OnceLock::new(),
         session_started_at: RwLock::new(Instant::now()),
         support_moves: Mutex::new(HashSet::new()),
+        tag_automation_lock: tokio::sync::Mutex::new(()),
         user_id: OnceLock::new(),
     });
     let handler = Handler {

@@ -6,7 +6,7 @@ use serenity::{
 };
 use tracing::{error, info, warn};
 
-use crate::bot::{Handler, commands, presence, startup, support_post};
+use crate::bot::{Handler, commands, presence, startup, support_post, tag_automation};
 
 #[async_trait]
 impl EventHandler for Handler {
@@ -92,6 +92,18 @@ impl EventHandler for Handler {
                 &ctx,
                 &self.state,
                 format!("Support post trigger {} failed: {error:#}", message.id),
+            )
+            .await;
+        }
+        if let Err(error) = tag_automation::handle_message(&ctx, &message, &self.state).await {
+            error!(message_id = %message.id, %error, "Support post tag automation failed");
+            support_post::report_error(
+                &ctx,
+                &self.state,
+                format!(
+                    "Support post tag automation failed for message {}: {error:#}",
+                    message.id
+                ),
             )
             .await;
         }
