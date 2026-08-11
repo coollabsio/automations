@@ -186,7 +186,19 @@ pub async fn handle_selection(
     }
 
     if let Err(error) = component
-        .create_response(&ctx.http, CreateInteractionResponse::Acknowledge)
+        .create_response(
+            &ctx.http,
+            CreateInteractionResponse::UpdateMessage(
+                CreateInteractionResponseMessage::new()
+                    .embed(
+                        CreateEmbed::new()
+                            .title("Creating support post")
+                            .description("Collecting the conversation and copying its attachments…")
+                            .color(0x5865F2),
+                    )
+                    .components(Vec::new()),
+            ),
+        )
         .await
     {
         state
@@ -196,8 +208,6 @@ pub async fn handle_selection(
             .remove(&trigger.id);
         return Err(error.into());
     }
-    let _ = component.message.delete(&ctx.http).await;
-
     let state_for_cleanup = Arc::clone(state);
     tokio::spawn(async move {
         tokio::time::sleep(Duration::from_secs(600)).await;
@@ -209,6 +219,7 @@ pub async fn handle_selection(
     });
 
     let result = move_post::run(ctx, state, &trigger, destination).await;
+    let _ = component.message.delete(&ctx.http).await;
     if let Err(error) = &result {
         report_error(
             ctx,

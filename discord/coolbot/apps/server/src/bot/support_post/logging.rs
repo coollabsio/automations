@@ -37,7 +37,7 @@ pub(super) async fn report_dm_error(
         return;
     };
     let code = discord_error_code(error);
-    let reason = if code == Some(50_007) {
+    let reason = if matches!(code, Some(50_007 | 50_278)) {
         "User has server DMs disabled or otherwise cannot receive DMs from the bot."
     } else {
         "Discord rejected the direct message. Check the application logs for the raw error."
@@ -61,6 +61,39 @@ pub(super) async fn report_dm_error(
         warn!(%log_error, "Failed to send support post DM error log");
     }
     warn!(%error, user_id = %user_id, %post_url, "Support post user DM failed");
+}
+
+pub(super) async fn report_source_notification_error(
+    ctx: &Context,
+    state: &State,
+    post_url: &str,
+    user_id: UserId,
+    channel_id: serenity::all::ChannelId,
+    error: &serenity::Error,
+) {
+    let Ok(log_channel_id) = state.config.logging.error_thread_id() else {
+        return;
+    };
+    let code = discord_error_code(error);
+    let description = format!(
+        "- Post: [Open support post]({post_url})\n- User: `{user_id}`\n- Stage: `Source notification`\n- Channel: `{channel_id}`\n- Reason: `The bot could not send the post link in the source channel.`\n- Discord code: `{}`",
+        code.map_or_else(|| "unknown".to_string(), |code| code.to_string())
+    );
+    if let Err(log_error) = log_channel_id
+        .send_message(
+            &ctx.http,
+            CreateMessage::new().embed(
+                CreateEmbed::new()
+                    .title("Support post error")
+                    .description(description)
+                    .color(0xED4245),
+            ),
+        )
+        .await
+    {
+        warn!(%log_error, "Failed to send source notification error log");
+    }
+    warn!(%error, user_id = %user_id, %channel_id, %post_url, "Support post source notification failed");
 }
 
 fn discord_error_code(error: &serenity::Error) -> Option<isize> {

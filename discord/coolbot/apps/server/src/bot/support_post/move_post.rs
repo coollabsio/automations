@@ -32,29 +32,31 @@ pub async fn run(
     let attachments = download_attachments(&messages).await?;
     let attachment_count = attachments.len();
     let title = post_title(&replied);
-    let original = if content.is_empty() {
-        "_The original messages only contained attachments._"
-    } else {
-        &content
-    };
-    let mut chunks = split_embed_description(original).into_iter();
+    let mut initial = format!("{} needs assistance!", replied.author.mention());
+    if !content.is_empty() {
+        initial.push_str(&format!("\n\n__**Original Message:**__\n{content}"));
+    }
+    if attachment_count > 0 {
+        initial.push_str(&format!("\n\nAttached **{attachment_count}** files"));
+    }
+    let mut chunks = split_message(&initial).into_iter();
     let first = chunks
         .next()
-        .unwrap_or_else(|| "_No message content._".to_string());
+        .unwrap_or_else(|| "Support request".to_string());
     let thread = destination
         .create_forum_post(
             &ctx.http,
             CreateForumPost::new(
                 title,
                 CreateMessage::new()
-                    .embed(original_message_embed(&replied, first))
-                    .allowed_mentions(CreateAllowedMentions::new()),
+                    .content(first)
+                    .allowed_mentions(CreateAllowedMentions::new().users([replied.author.id])),
             ),
         )
         .await
         .context("failed to create destination forum post")?;
 
-    let copy_result = copy_remainder(ctx, thread.id, &replied, chunks.collect(), attachments).await;
+    let copy_result = copy_remainder(ctx, thread.id, chunks.collect(), attachments).await;
     if let Err(error) = copy_result {
         if let Err(cleanup_error) = thread.id.delete(&ctx.http).await {
             return Err(error).context(format!(
@@ -69,6 +71,29 @@ pub async fn run(
         "https://discord.com/channels/{}/{}/{}",
         state.guild_id, thread.id, thread.id
     );
+    let source_notification = trigger
+        .channel_id
+        .send_message(
+            &ctx.http,
+            CreateMessage::new()
+                .content(format!(
+                    "Hey {}! We’ve moved your message to the support channel so it’s easier for everyone to assist. You can continue the conversation here: {jump}\n-# Friendly reminder: Using the support channels for questions (even quick yes/no ones) helps us get you answers faster and keeps things organized!",
+                    replied.author.mention()
+                ))
+                .allowed_mentions(CreateAllowedMentions::new().users([replied.author.id])),
+        )
+        .await;
+    if let Err(error) = &source_notification {
+        super::logging::report_source_notification_error(
+            ctx,
+            state,
+            &jump,
+            replied.author.id,
+            trigger.channel_id,
+            error,
+        )
+        .await;
+    }
     let dm_result = replied
         .author
         .direct_message(
@@ -187,7 +212,6 @@ async fn download_attachments(messages: &[Message]) -> Result<Vec<CreateAttachme
 async fn copy_remainder(
     ctx: &serenity::all::Context,
     thread_id: ChannelId,
-    author: &Message,
     chunks: Vec<String>,
     attachments: Vec<CreateAttachment>,
 ) -> Result<()> {
@@ -196,9 +220,7 @@ async fn copy_remainder(
             .send_message(
                 &ctx.http,
                 CreateMessage::new()
-                    .embed(
-                        original_message_embed(author, chunk).title("Original message · continued"),
-                    )
+                    .content(chunk)
                     .allowed_mentions(CreateAllowedMentions::new()),
             )
             .await
@@ -223,14 +245,6 @@ async fn copy_remainder(
         .await
         .context("failed to send support guidelines")?;
     Ok(())
-}
-
-fn original_message_embed(author: &Message, description: String) -> CreateEmbed {
-    CreateEmbed::new()
-        .title("Original message")
-        .description(description)
-        .field("Author", author.author.mention().to_string(), false)
-        .color(0x5865F2)
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -295,11 +309,11 @@ fn truncate_utf16(value: &str, max_units: usize) -> String {
         .collect()
 }
 
-fn split_embed_description(content: &str) -> Vec<String> {
+fn split_message(content: &str) -> Vec<String> {
     let mut chunks = Vec::new();
     let mut current = String::new();
     for character in content.chars() {
-        if current.len() + character.len_utf8() > 3_900 {
+        if current.len() + character.len_utf8() > 1_900 {
             chunks.push(current);
             current = String::new();
         }
