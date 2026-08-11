@@ -1,4 +1,7 @@
+mod logging;
 mod move_post;
+
+pub(crate) use logging::report_error;
 
 use std::sync::Arc;
 use std::time::Duration;
@@ -259,27 +262,6 @@ async fn resolve_reference(ctx: &Context, message: &Message) -> Result<Option<Me
     Ok(Some(
         message.channel_id.message(&ctx.http, message_id).await?,
     ))
-}
-
-pub(super) async fn report_error(ctx: &Context, state: &State, detail: String) {
-    let Ok(channel_id) = state.config.logging.error_thread_id() else {
-        return;
-    };
-    let description = truncate(&detail, 4_000);
-    if let Err(error) = channel_id
-        .send_message(
-            &ctx.http,
-            CreateMessage::new().embed(
-                CreateEmbed::new()
-                    .title("Support post error")
-                    .description(description)
-                    .color(0xED4245),
-            ),
-        )
-        .await
-    {
-        warn!(%error, "Failed to send support post error log");
-    }
 }
 
 fn is_exact_mention(content: &str, bot_id: u64) -> bool {

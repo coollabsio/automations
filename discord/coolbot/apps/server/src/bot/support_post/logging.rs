@@ -1,0 +1,77 @@
+use serenity::{
+    all::{Context, CreateEmbed, CreateMessage, UserId},
+    http::HttpError,
+};
+use tracing::warn;
+
+use crate::bot::State;
+
+pub(crate) async fn report_error(ctx: &Context, state: &State, detail: String) {
+    let Ok(channel_id) = state.config.logging.error_thread_id() else {
+        return;
+    };
+    if let Err(error) = channel_id
+        .send_message(
+            &ctx.http,
+            CreateMessage::new().embed(
+                CreateEmbed::new()
+                    .title("Support post error")
+                    .description(truncate(&detail, 4_000))
+                    .color(0xED4245),
+            ),
+        )
+        .await
+    {
+        warn!(%error, "Failed to send support post error log");
+    }
+}
+
+pub(super) async fn report_dm_error(
+    ctx: &Context,
+    state: &State,
+    post_url: &str,
+    user_id: UserId,
+    error: &serenity::Error,
+) {
+    let Ok(channel_id) = state.config.logging.error_thread_id() else {
+        return;
+    };
+    let code = discord_error_code(error);
+    let reason = if code == Some(50_007) {
+        "User has server DMs disabled or otherwise cannot receive DMs from the bot."
+    } else {
+        "Discord rejected the direct message. Check the application logs for the raw error."
+    };
+    let description = format!(
+        "- Post: [Open support post]({post_url})\n- User: `{user_id}`\n- Stage: `User notification`\n- Reason: `{reason}`\n- Discord code: `{}`",
+        code.map_or_else(|| "unknown".to_string(), |code| code.to_string())
+    );
+    if let Err(log_error) = channel_id
+        .send_message(
+            &ctx.http,
+            CreateMessage::new().embed(
+                CreateEmbed::new()
+                    .title("Support post error")
+                    .description(description)
+                    .color(0xED4245),
+            ),
+        )
+        .await
+    {
+        warn!(%log_error, "Failed to send support post DM error log");
+    }
+    warn!(%error, user_id = %user_id, %post_url, "Support post user DM failed");
+}
+
+fn discord_error_code(error: &serenity::Error) -> Option<isize> {
+    match error {
+        serenity::Error::Http(HttpError::UnsuccessfulRequest(response)) => {
+            Some(response.error.code)
+        }
+        _ => None,
+    }
+}
+
+fn truncate(value: &str, max_chars: usize) -> String {
+    value.chars().take(max_chars).collect()
+}
