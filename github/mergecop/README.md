@@ -1,5 +1,9 @@
 # MergeCop
 
+> [!NOTE]  
+> MergeCop is not currently active or in use across the CoolLabs repositories. This repository contains the code for MergeCop, but the project is currently inactive.
+
+
 A single-binary Rust GitHub App for reviewing pull requests against service-template rules and, optionally, flagging likely-duplicate issues — all statically, with feedback stored locally in SQLite.
 
 It does not call an LLM, embedding API, or external ML service. The only learning-adjacent component is a small local Model2Vec model used for issue similarity, and even that is optional and off by default.
