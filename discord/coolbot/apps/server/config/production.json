@@ -12,6 +12,7 @@
   },
   "logging": {
     "startup_thread_id": "1342841518238732309",
+    "post_create_thread_id": "1376115984192241776",
     "error_thread_id": "1536724106467090514"
   },
   "commands": {

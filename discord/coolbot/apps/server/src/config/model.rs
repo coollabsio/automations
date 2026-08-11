@@ -1,4 +1,4 @@
-use std::{collections::HashMap, path::PathBuf};
+use std::{collections::BTreeMap, path::PathBuf};
 
 use anyhow::{Context, Result, bail};
 use serde::Deserialize;
@@ -12,7 +12,7 @@ pub struct Config {
     pub commands: CommandConfig,
     pub database: DatabaseConfig,
     pub authorization: AuthorizationConfig,
-    pub products: HashMap<String, ProductConfig>,
+    pub products: BTreeMap<String, ProductConfig>,
 }
 
 #[derive(Clone, Debug, Deserialize)]
@@ -72,6 +72,7 @@ pub enum ActivityType {
 #[derive(Clone, Debug, Deserialize)]
 pub struct LoggingConfig {
     startup_thread_id: String,
+    post_create_thread_id: String,
     error_thread_id: String,
 }
 
@@ -82,6 +83,10 @@ impl LoggingConfig {
 
     pub fn error_thread_id(&self) -> Result<ChannelId> {
         parse_id(&self.error_thread_id, "logging.error_thread_id").map(ChannelId::new)
+    }
+
+    pub fn post_create_thread_id(&self) -> Result<ChannelId> {
+        parse_id(&self.post_create_thread_id, "logging.post_create_thread_id").map(ChannelId::new)
     }
 }
 
@@ -108,7 +113,7 @@ impl AuthorizationConfig {
 
 #[derive(Clone, Debug, Deserialize)]
 pub struct ProductConfig {
-    pub forums: HashMap<String, ForumConfig>,
+    pub forums: BTreeMap<String, ForumConfig>,
 }
 
 #[derive(Clone, Debug, Deserialize)]
@@ -149,6 +154,7 @@ impl Config {
     pub fn validate(&self) -> Result<()> {
         self.discord.guild_id()?;
         self.logging.startup_thread_id()?;
+        self.logging.post_create_thread_id()?;
         self.logging.error_thread_id()?;
         self.authorization.authorized_role_id()?;
 
@@ -160,6 +166,14 @@ impl Config {
         }
         if self.products.is_empty() {
             bail!("products must contain at least one product");
+        }
+        let forum_count = self
+            .products
+            .values()
+            .map(|product| product.forums.len())
+            .sum::<usize>();
+        if forum_count > 25 {
+            bail!("products may contain at most 25 forums for the destination selector");
         }
         for (product_name, product) in &self.products {
             if product.forums.is_empty() {
@@ -184,6 +198,35 @@ impl Config {
             .flat_map(|product| product.forums.values())
             .find(|forum| forum.channel_id().is_ok_and(|id| id == channel_id))
     }
+
+    pub fn forum_choices(&self) -> Result<Vec<(String, ChannelId)>> {
+        self.products
+            .iter()
+            .flat_map(|(product, config)| {
+                config.forums.iter().map(move |(forum, config)| {
+                    Ok((
+                        format!("{} — {}", display_name(product), display_name(forum)),
+                        config.channel_id()?,
+                    ))
+                })
+            })
+            .collect()
+    }
+}
+
+fn display_name(value: &str) -> String {
+    value
+        .split(['_', '-'])
+        .filter(|part| !part.is_empty())
+        .map(|part| {
+            let mut chars = part.chars();
+            chars
+                .next()
+                .map(|first| first.to_uppercase().collect::<String>() + chars.as_str())
+                .unwrap_or_default()
+        })
+        .collect::<Vec<_>>()
+        .join(" ")
 }
 
 fn parse_id(value: &str, field: &str) -> Result<u64> {
