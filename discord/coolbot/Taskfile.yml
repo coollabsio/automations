@@ -9,6 +9,14 @@ vars:
   DEPLOY_PIPELINE_DIR: "{{.HOME}}/developer/admin/deployment-pipeline"
 
 tasks:
+  dev:
+    desc: Run the Discord bot in development mode
+    dir: apps/server
+    env:
+      APP_ENV: dev
+    cmds:
+      - cargo run
+
   deploy: # (ShadowArcanist stuff)
     desc: Deploy this project using the global CI/CD pipeline
     silent: true 
