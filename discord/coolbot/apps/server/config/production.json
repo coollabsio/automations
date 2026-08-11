@@ -18,5 +18,31 @@
   },
   "database": {
     "path": "data/coolbot.db"
+  },
+  "authorization": {
+    "authorized_role_id": "1334113037933613118"
+  },
+  "products": {
+    "coolify": {
+      "forums": {
+        "support": {
+          "channel_id": "1334110280921251902",
+          "solved_tag_id": "1334118980725506158",
+          "remove_when_solved_tag_ids": [
+            "1334119023331246182",
+            "1334119143947108404",
+            "1334119553588002817",
+            "1334119085155418122"
+          ],
+          "ignored_post_ids": []
+        },
+        "community_support": {
+          "channel_id": "1376071136982339634",
+          "solved_tag_id": "1376071242414817350",
+          "remove_when_solved_tag_ids": [],
+          "ignored_post_ids": []
+        }
+      }
+    }
   }
 }

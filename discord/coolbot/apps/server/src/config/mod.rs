@@ -6,7 +6,7 @@ use std::{env, fs};
 use anyhow::{Context, Result};
 
 pub use environment::Environment;
-pub use model::{ActivityType, Config};
+pub use model::{ActivityType, Config, ForumConfig};
 
 pub struct Settings {
     pub environment: Environment,

@@ -1,8 +1,8 @@
-use std::path::PathBuf;
+use std::{collections::HashMap, path::PathBuf};
 
 use anyhow::{Context, Result, bail};
 use serde::Deserialize;
-use serenity::all::{ChannelId, GuildId, OnlineStatus};
+use serenity::all::{ChannelId, ForumTagId, GuildId, OnlineStatus, RoleId};
 
 #[derive(Clone, Debug, Deserialize)]
 pub struct Config {
@@ -11,6 +11,8 @@ pub struct Config {
     pub logging: LoggingConfig,
     pub commands: CommandConfig,
     pub database: DatabaseConfig,
+    pub authorization: AuthorizationConfig,
+    pub products: HashMap<String, ProductConfig>,
 }
 
 #[derive(Clone, Debug, Deserialize)]
@@ -88,10 +90,61 @@ pub struct DatabaseConfig {
     pub path: PathBuf,
 }
 
+#[derive(Clone, Debug, Deserialize)]
+pub struct AuthorizationConfig {
+    authorized_role_id: String,
+}
+
+impl AuthorizationConfig {
+    pub fn authorized_role_id(&self) -> Result<RoleId> {
+        parse_id(&self.authorized_role_id, "authorization.authorized_role_id").map(RoleId::new)
+    }
+}
+
+#[derive(Clone, Debug, Deserialize)]
+pub struct ProductConfig {
+    pub forums: HashMap<String, ForumConfig>,
+}
+
+#[derive(Clone, Debug, Deserialize)]
+pub struct ForumConfig {
+    channel_id: String,
+    solved_tag_id: String,
+    remove_when_solved_tag_ids: Vec<String>,
+    ignored_post_ids: Vec<String>,
+}
+
+impl ForumConfig {
+    pub fn channel_id(&self) -> Result<ChannelId> {
+        parse_id(&self.channel_id, "products.*.forums.*.channel_id").map(ChannelId::new)
+    }
+
+    pub fn solved_tag_id(&self) -> Result<ForumTagId> {
+        parse_id(&self.solved_tag_id, "products.*.forums.*.solved_tag_id").map(ForumTagId::new)
+    }
+
+    pub fn remove_when_solved_tag_ids(&self) -> Result<Vec<ForumTagId>> {
+        self.remove_when_solved_tag_ids
+            .iter()
+            .map(|id| {
+                parse_id(id, "products.*.forums.*.remove_when_solved_tag_ids").map(ForumTagId::new)
+            })
+            .collect()
+    }
+
+    pub fn ignores_post(&self, post_id: ChannelId) -> bool {
+        self.ignored_post_ids
+            .iter()
+            .filter_map(|id| id.parse::<u64>().ok())
+            .any(|id| id == post_id.get())
+    }
+}
+
 impl Config {
     pub fn validate(&self) -> Result<()> {
         self.discord.guild_id()?;
         self.logging.startup_thread_id()?;
+        self.authorization.authorized_role_id()?;
 
         if self.presence.activity.text.trim().is_empty() {
             bail!("presence.activity.text cannot be empty");
@@ -99,8 +152,31 @@ impl Config {
         if self.presence.reconcile_minutes == 0 {
             bail!("presence.reconcile_minutes must be greater than zero");
         }
+        if self.products.is_empty() {
+            bail!("products must contain at least one product");
+        }
+        for (product_name, product) in &self.products {
+            if product.forums.is_empty() {
+                bail!("products.{product_name}.forums must contain at least one forum");
+            }
+            for forum in product.forums.values() {
+                forum.channel_id()?;
+                forum.solved_tag_id()?;
+                forum.remove_when_solved_tag_ids()?;
+                for post_id in &forum.ignored_post_ids {
+                    parse_id(post_id, "products.*.forums.*.ignored_post_ids")?;
+                }
+            }
+        }
 
         Ok(())
+    }
+
+    pub fn forum_for_channel(&self, channel_id: ChannelId) -> Option<&ForumConfig> {
+        self.products
+            .values()
+            .flat_map(|product| product.forums.values())
+            .find(|forum| forum.channel_id().is_ok_and(|id| id == channel_id))
     }
 }
 
