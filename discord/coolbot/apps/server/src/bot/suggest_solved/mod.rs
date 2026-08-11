@@ -15,23 +15,25 @@ use crate::{
     database::suggestions,
 };
 
+const SUGGESTION_COOLDOWN_SECONDS: i64 = 6 * 60 * 60;
+
 pub async fn handle_message(ctx: &Context, message: &Message, state: &Arc<State>) -> Result<()> {
     if message.author.bot
         || message.guild_id != Some(state.guild_id)
         || message.content.trim().is_empty()
-        || !keywords::suggests_success(&message.content)
     {
+        return Ok(());
+    }
+    let suggests_success = keywords::suggests_success(&message.content);
+    let suggests_failure = keywords::suggests_failure(&message.content);
+    if !suggests_success && !suggests_failure {
         return Ok(());
     }
 
     let Some((thread, forum)) = configured_thread(ctx, message.channel_id, state).await? else {
         return Ok(());
     };
-    if message.id.get() == thread.id.get()
-        || forum.ignores_post(thread.id)
-        || inactive(&thread)
-        || thread.applied_tags.contains(&forum.solved_tag_id()?)
-    {
+    if message.id.get() == thread.id.get() || forum.ignores_post(thread.id) {
         return Ok(());
     }
     let bot_id = state
@@ -40,7 +42,17 @@ pub async fn handle_message(ctx: &Context, message: &Message, state: &Arc<State>
         .copied()
         .context("bot user ID is unavailable")?;
     let owner = post_owner::resolve(ctx, &thread, bot_id).await?;
-    if message.author.id != owner || !suggestions::claim(&state.database, thread.id).await? {
+    if message.author.id != owner {
+        return Ok(());
+    }
+    if suggests_failure {
+        suggestions::release(&state.database, thread.id).await?;
+        return Ok(());
+    }
+    if inactive(&thread)
+        || thread.applied_tags.contains(&forum.solved_tag_id()?)
+        || !suggestions::claim(&state.database, thread.id, SUGGESTION_COOLDOWN_SECONDS).await?
+    {
         return Ok(());
     }
 

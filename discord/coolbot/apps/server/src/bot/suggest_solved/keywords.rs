@@ -50,8 +50,15 @@ const NEGATIVE: &[&str] = &[
 
 pub fn suggests_success(content: &str) -> bool {
     let normalized = normalize(content);
-    !NEGATIVE.iter().any(|term| contains(&normalized, term))
-        && POSITIVE.iter().any(|term| contains(&normalized, term))
+    !has_negative(&normalized) && POSITIVE.iter().any(|term| contains(&normalized, term))
+}
+
+pub fn suggests_failure(content: &str) -> bool {
+    has_negative(&normalize(content))
+}
+
+fn has_negative(content: &str) -> bool {
+    NEGATIVE.iter().any(|term| contains(content, term))
 }
 
 fn normalize(content: &str) -> String {

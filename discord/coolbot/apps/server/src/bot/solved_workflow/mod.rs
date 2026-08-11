@@ -229,6 +229,7 @@ async fn mark_not_solved(
         .await
         .context("failed to apply not-solved post tags")?;
     closures::cancel(&state.database, thread.id).await?;
+    crate::database::suggestions::release(&state.database, thread.id).await?;
     Ok(())
 }
 
