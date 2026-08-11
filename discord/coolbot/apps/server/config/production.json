@@ -37,12 +37,26 @@
             "1334119553588002817",
             "1334119085155418122"
           ],
+          "tag_automation": {
+            "unanswered_tag_id": "1334119553588002817",
+            "not_solved_tag_id": "1334119023331246182",
+            "waiting_for_reply_tag_id": "1334119085155418122"
+          },
           "ignored_post_ids": []
         },
         "community_support": {
           "channel_id": "1376071136982339634",
           "solved_tag_id": "1376071242414817350",
-          "remove_when_solved_tag_ids": [],
+          "remove_when_solved_tag_ids": [
+            "1376091856571731988",
+            "1376091864960073738",
+            "1536765721504125018"
+          ],
+          "tag_automation": {
+            "unanswered_tag_id": "1376091856571731988",
+            "not_solved_tag_id": "1376091864960073738",
+            "waiting_for_reply_tag_id": "1536765721504125018"
+          },
           "ignored_post_ids": []
         }
       }

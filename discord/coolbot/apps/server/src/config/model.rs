@@ -126,7 +126,41 @@ pub struct ForumConfig {
     channel_id: String,
     solved_tag_id: String,
     remove_when_solved_tag_ids: Vec<String>,
+    pub tag_automation: TagAutomationConfig,
     ignored_post_ids: Vec<String>,
+}
+
+#[derive(Clone, Debug, Deserialize)]
+pub struct TagAutomationConfig {
+    unanswered_tag_id: String,
+    not_solved_tag_id: String,
+    waiting_for_reply_tag_id: String,
+}
+
+impl TagAutomationConfig {
+    pub fn unanswered_tag_id(&self) -> Result<ForumTagId> {
+        parse_id(
+            &self.unanswered_tag_id,
+            "products.*.forums.*.tag_automation.unanswered_tag_id",
+        )
+        .map(ForumTagId::new)
+    }
+
+    pub fn not_solved_tag_id(&self) -> Result<ForumTagId> {
+        parse_id(
+            &self.not_solved_tag_id,
+            "products.*.forums.*.tag_automation.not_solved_tag_id",
+        )
+        .map(ForumTagId::new)
+    }
+
+    pub fn waiting_for_reply_tag_id(&self) -> Result<ForumTagId> {
+        parse_id(
+            &self.waiting_for_reply_tag_id,
+            "products.*.forums.*.tag_automation.waiting_for_reply_tag_id",
+        )
+        .map(ForumTagId::new)
+    }
 }
 
 impl ForumConfig {
@@ -189,6 +223,9 @@ impl Config {
                 forum.channel_id()?;
                 forum.solved_tag_id()?;
                 forum.remove_when_solved_tag_ids()?;
+                forum.tag_automation.unanswered_tag_id()?;
+                forum.tag_automation.not_solved_tag_id()?;
+                forum.tag_automation.waiting_for_reply_tag_id()?;
                 for post_id in &forum.ignored_post_ids {
                     parse_id(post_id, "products.*.forums.*.ignored_post_ids")?;
                 }
