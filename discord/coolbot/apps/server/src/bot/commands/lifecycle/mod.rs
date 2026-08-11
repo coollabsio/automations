@@ -13,6 +13,7 @@ use crate::{bot::State, config::ForumConfig};
 pub use action::Action;
 
 const GREEN: u32 = 0x57_F287;
+const ORANGE: u32 = 0xFE_E75C;
 const RED: u32 = 0xED_4245;
 
 pub async fn run(
@@ -115,7 +116,11 @@ async fn execute(
         command
             .edit_response(
                 &ctx.http,
-                EditInteractionResponse::new().content(action.already_complete_message()),
+                EditInteractionResponse::new().embed(
+                    CreateEmbed::new()
+                        .description(action.already_complete_message())
+                        .color(ORANGE),
+                ),
             )
             .await
             .context("failed to acknowledge completed lifecycle action")?;
