@@ -1,4 +1,5 @@
 pub mod closures;
+pub mod incomplete_posts;
 pub mod post_owners;
 pub mod recovery;
 pub mod suggestions;
