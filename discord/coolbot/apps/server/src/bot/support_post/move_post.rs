@@ -97,7 +97,7 @@ pub async fn run(
         .await;
     }
 
-    send_success_log(
+    if let Err(error) = send_success_log(
         ctx,
         state,
         trigger,
@@ -107,15 +107,33 @@ pub async fn run(
         &jump,
         dm_result.is_ok(),
     )
-    .await;
+    .await
+    {
+        super::report_error(ctx, state, error.to_string()).await;
+    }
 
+    let mut cleanup_errors = Vec::new();
     for message in &messages {
         if let Err(error) = message.delete(&ctx.http).await {
             warn!(message_id = %message.id, %error, "Failed to delete copied source message");
+            cleanup_errors.push(format!("source message {}: {error}", message.id));
         }
     }
     if let Err(error) = trigger.delete(&ctx.http).await {
         warn!(message_id = %trigger.id, %error, "Failed to delete support post trigger");
+        cleanup_errors.push(format!("trigger {}: {error}", trigger.id));
+    }
+    if !cleanup_errors.is_empty() {
+        super::report_error(
+            ctx,
+            state,
+            format!(
+                "Support post {} was created, but source cleanup was incomplete:\n{}",
+                thread.id,
+                cleanup_errors.join("\n")
+            ),
+        )
+        .await;
     }
 
     Ok(())
@@ -184,7 +202,12 @@ async fn copy_remainder(
 ) -> Result<()> {
     for chunk in chunks {
         thread_id
-            .send_message(&ctx.http, CreateMessage::new().content(chunk))
+            .send_message(
+                &ctx.http,
+                CreateMessage::new()
+                    .content(chunk)
+                    .allowed_mentions(CreateAllowedMentions::new()),
+            )
             .await
             .context("failed to copy message content")?;
     }
@@ -207,17 +230,15 @@ async fn send_success_log(
     attachments: usize,
     jump: &str,
     dm_sent: bool,
-) {
-    let Ok(channel_id) = state.config.logging.post_create_thread_id() else {
-        return;
-    };
+) -> Result<()> {
+    let channel_id = state.config.logging.post_create_thread_id()?;
     let description = format!(
         "- Owner: `{}`\n- Moved by: `{}`\n- Characters: `{characters}`\n- Attachments: `{attachments}`\n- User DM: `{}`\n- Location: {jump}",
         replied.author.id,
         trigger.author.id,
         if dm_sent { "sent" } else { "failed" }
     );
-    if let Err(error) = channel_id
+    channel_id
         .send_message(
             &ctx.http,
             CreateMessage::new().embed(
@@ -228,9 +249,8 @@ async fn send_success_log(
             ),
         )
         .await
-    {
-        warn!(%error, "Failed to send support post creation log");
-    }
+        .context("support post was created, but its success log could not be sent")?;
+    Ok(())
 }
 
 fn post_title(message: &Message) -> String {
@@ -239,12 +259,27 @@ fn post_title(message: &Message) -> String {
     } else {
         message.content.trim().to_string()
     };
-    let title: String = source.chars().take(100).collect();
+    let title = truncate_utf16(&source, 100);
     if title.chars().count() < 2 {
         "Support request".to_string()
     } else {
         title
     }
+}
+
+fn truncate_utf16(value: &str, max_units: usize) -> String {
+    let mut units = 0;
+    value
+        .chars()
+        .take_while(|character| {
+            let next = units + character.len_utf16();
+            if next > max_units {
+                return false;
+            }
+            units = next;
+            true
+        })
+        .collect()
 }
 
 fn split_message(content: &str) -> Vec<String> {

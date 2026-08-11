@@ -1,6 +1,7 @@
 mod move_post;
 
 use std::sync::Arc;
+use std::time::Duration;
 
 use anyhow::{Context as _, Result};
 use serenity::all::{
@@ -22,6 +23,8 @@ pub async fn handle_message(ctx: &Context, message: &Message, state: &Arc<State>
     if message.author.bot
         || message.guild_id != Some(state.guild_id)
         || !message.attachments.is_empty()
+        || !message.sticker_items.is_empty()
+        || message.poll.is_some()
         || !is_exact_mention(&message.content, bot_id.get())
     {
         return Ok(());
@@ -87,7 +90,7 @@ pub async fn handle_message(ctx: &Context, message: &Message, state: &Arc<State>
         CreateSelectMenuKind::String { options },
     )
     .placeholder("Choose a product support forum");
-    message
+    let prompt = message
         .channel_id
         .send_message(
             &ctx.http,
@@ -104,6 +107,11 @@ pub async fn handle_message(ctx: &Context, message: &Message, state: &Arc<State>
         )
         .await
         .context("failed to send support forum selector")?;
+    let http = Arc::clone(&ctx.http);
+    tokio::spawn(async move {
+        tokio::time::sleep(Duration::from_secs(60)).await;
+        let _ = prompt.delete(&http).await;
+    });
 
     Ok(())
 }
@@ -155,12 +163,50 @@ pub async fn handle_selection(
         return Ok(());
     }
 
-    component
+    let started = state
+        .support_moves
+        .lock()
+        .expect("support moves lock poisoned")
+        .insert(trigger.id);
+    if !started {
+        component
+            .create_response(
+                &ctx.http,
+                CreateInteractionResponse::Message(
+                    CreateInteractionResponseMessage::new()
+                        .content("This support post is already being created.")
+                        .ephemeral(true),
+                ),
+            )
+            .await?;
+        return Ok(());
+    }
+
+    if let Err(error) = component
         .create_response(&ctx.http, CreateInteractionResponse::Acknowledge)
-        .await?;
+        .await
+    {
+        state
+            .support_moves
+            .lock()
+            .expect("support moves lock poisoned")
+            .remove(&trigger.id);
+        return Err(error.into());
+    }
     let _ = component.message.delete(&ctx.http).await;
 
-    if let Err(error) = move_post::run(ctx, state, &trigger, destination).await {
+    let state_for_cleanup = Arc::clone(state);
+    tokio::spawn(async move {
+        tokio::time::sleep(Duration::from_secs(600)).await;
+        state_for_cleanup
+            .support_moves
+            .lock()
+            .expect("support moves lock poisoned")
+            .remove(&trigger_id);
+    });
+
+    let result = move_post::run(ctx, state, &trigger, destination).await;
+    if let Err(error) = &result {
         report_error(
             ctx,
             state,
@@ -174,7 +220,10 @@ pub async fn handle_selection(
             .create_followup(
                 &ctx.http,
                 serenity::all::CreateInteractionResponseFollowup::new()
-                    .content("I could not create the support post. The original messages were left untouched. Please try again.")
+                    .content(format!(
+                        "I could not create the support post. The original messages were left untouched. Please try again.\n\n-# Details: {}",
+                        truncate(&format!("{error:#}"), 1_200)
+                    ))
                     .ephemeral(true),
             )
             .await?;

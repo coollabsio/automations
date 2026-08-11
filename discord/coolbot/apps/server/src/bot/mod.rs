@@ -5,8 +5,9 @@ mod startup;
 mod support_post;
 
 use std::{
+    collections::HashSet,
     sync::{
-        Arc, OnceLock, RwLock,
+        Arc, Mutex, OnceLock, RwLock,
         atomic::{AtomicBool, AtomicU64},
     },
     time::Instant,
@@ -15,7 +16,7 @@ use std::{
 use anyhow::{Context, Result};
 use serenity::{
     Client,
-    all::{GatewayIntents, GuildId, UserId},
+    all::{GatewayIntents, GuildId, MessageId, UserId},
     gateway::ShardManager,
 };
 use tracing::info;
@@ -32,6 +33,7 @@ pub struct State {
     reconnects: AtomicU64,
     shard_manager: OnceLock<Arc<ShardManager>>,
     session_started_at: RwLock<Instant>,
+    support_moves: Mutex<HashSet<MessageId>>,
     user_id: OnceLock<UserId>,
 }
 
@@ -50,6 +52,7 @@ pub async fn run(settings: Settings) -> Result<()> {
         reconnects: AtomicU64::new(0),
         shard_manager: OnceLock::new(),
         session_started_at: RwLock::new(Instant::now()),
+        support_moves: Mutex::new(HashSet::new()),
         user_id: OnceLock::new(),
     });
     let handler = Handler {
