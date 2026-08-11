@@ -44,6 +44,10 @@ const COMMANDS: &[CommandSpec] = &[
         name: "incomplete-post",
         description: "Request missing information from the post owner",
     },
+    CommandSpec {
+        name: "move-to-community-support",
+        description: "Move a Coolify post to Community Support",
+    },
 ];
 
 pub async fn handle(
@@ -65,6 +69,9 @@ pub async fn handle(
             crate::bot::suggest_solved::command(ctx, command, state).await
         }
         "incomplete-post" => crate::bot::incomplete_post::command(ctx, command, state).await,
+        "move-to-community-support" => {
+            crate::bot::move_to_community::command(ctx, command, state).await
+        }
         _ => Ok(()),
     }
 }

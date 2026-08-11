@@ -1,6 +1,7 @@
 mod commands;
 mod events;
 mod incomplete_post;
+mod move_to_community;
 mod post_owner;
 mod post_recovery;
 mod presence;
