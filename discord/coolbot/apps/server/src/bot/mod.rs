@@ -1,5 +1,6 @@
 mod commands;
 mod events;
+mod incomplete_post;
 mod post_owner;
 mod post_recovery;
 mod presence;
@@ -36,6 +37,7 @@ pub struct State {
     environment: Environment,
     guild_id: GuildId,
     initialized: AtomicBool,
+    incomplete_worker_started: AtomicBool,
     closure_worker_started: AtomicBool,
     presence_reconciler_started: AtomicBool,
     recovery_worker_started: AtomicBool,
@@ -59,6 +61,7 @@ pub async fn run(settings: Settings, database: SqlitePool) -> Result<()> {
         config: settings.config,
         environment: settings.environment,
         initialized: AtomicBool::new(false),
+        incomplete_worker_started: AtomicBool::new(false),
         closure_worker_started: AtomicBool::new(false),
         presence_reconciler_started: AtomicBool::new(false),
         recovery_worker_started: AtomicBool::new(false),

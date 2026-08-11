@@ -40,6 +40,10 @@ const COMMANDS: &[CommandSpec] = &[
         name: "suggest-to-solve-the-post",
         description: "Suggest that the post owner marks the post as solved",
     },
+    CommandSpec {
+        name: "incomplete-post",
+        description: "Request missing information from the post owner",
+    },
 ];
 
 pub async fn handle(
@@ -60,6 +64,7 @@ pub async fn handle(
         "suggest-to-solve-the-post" => {
             crate::bot::suggest_solved::command(ctx, command, state).await
         }
+        "incomplete-post" => crate::bot::incomplete_post::command(ctx, command, state).await,
         _ => Ok(()),
     }
 }

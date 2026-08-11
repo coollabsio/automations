@@ -9,8 +9,8 @@ use serenity::{
 use tracing::{error, info, warn};
 
 use crate::bot::{
-    Handler, commands, post_recovery, presence, solved_workflow, startup, suggest_solved,
-    support_post, tag_automation,
+    Handler, commands, incomplete_post, post_recovery, presence, solved_workflow, startup,
+    suggest_solved, support_post, tag_automation,
 };
 
 #[async_trait]
@@ -42,6 +42,7 @@ impl EventHandler for Handler {
 
         info!(user = %ready.user.name, guild_id = %self.state.guild_id, "Discord bot is ready");
         solved_workflow::start_closure_worker(ctx.clone(), Arc::clone(&self.state));
+        incomplete_post::start(ctx.clone(), Arc::clone(&self.state));
         post_recovery::start(ctx.clone(), Arc::clone(&self.state));
 
         if self.state.config.commands.sync {
@@ -106,6 +107,16 @@ impl EventHandler for Handler {
                     )
                     .await;
                 }
+                if let Err(error) = incomplete_post::component(&ctx, &component, &self.state).await
+                {
+                    error!(%error, "Incomplete post interaction failed");
+                    support_post::report_error(
+                        &ctx,
+                        &self.state,
+                        format!("Incomplete post interaction failed: {error:#}"),
+                    )
+                    .await;
+                }
             }
             _ => {}
         }
@@ -140,6 +151,18 @@ impl EventHandler for Handler {
                 &self.state,
                 format!(
                     "Solved suggestion failed for message {}: {error:#}",
+                    message.id
+                ),
+            )
+            .await;
+        }
+        if let Err(error) = incomplete_post::handle_message(&ctx, &message, &self.state).await {
+            error!(message_id = %message.id, %error, "Incomplete post response failed");
+            support_post::report_error(
+                &ctx,
+                &self.state,
+                format!(
+                    "Incomplete post response failed for message {}: {error:#}",
                     message.id
                 ),
             )
