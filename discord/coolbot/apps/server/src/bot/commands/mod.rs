@@ -35,6 +35,8 @@ pub async fn handle(
 }
 
 pub async fn sync(http: &serenity::http::Http, guild_id: GuildId) -> Result<()> {
+    remove_global_commands(http).await?;
+
     let registered = guild_id
         .get_commands(http)
         .await
@@ -57,6 +59,24 @@ pub async fn sync(http: &serenity::http::Http, guild_id: GuildId) -> Result<()> 
         .await
         .context("failed to update guild commands")?;
     info!(count = updated.len(), "Updated Discord guild commands");
+    Ok(())
+}
+
+async fn remove_global_commands(http: &serenity::http::Http) -> Result<()> {
+    let global = Command::get_global_commands(http)
+        .await
+        .context("failed to fetch registered global commands")?;
+    if global.is_empty() {
+        return Ok(());
+    }
+
+    Command::set_global_commands(http, Vec::new())
+        .await
+        .context("failed to remove global commands")?;
+    info!(
+        count = global.len(),
+        "Removed legacy global Discord commands"
+    );
     Ok(())
 }
 
