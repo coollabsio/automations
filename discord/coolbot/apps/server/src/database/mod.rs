@@ -1,3 +1,5 @@
+pub mod closures;
+
 use std::{fs, path::Path, time::Duration};
 
 use anyhow::{Context, Result};
