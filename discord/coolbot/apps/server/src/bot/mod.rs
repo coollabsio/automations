@@ -4,7 +4,10 @@ mod presence;
 mod startup;
 
 use std::{
-    sync::{Arc, atomic::AtomicBool},
+    sync::{
+        Arc, OnceLock,
+        atomic::{AtomicBool, AtomicU64},
+    },
     time::Instant,
 };
 
@@ -12,6 +15,7 @@ use anyhow::{Context, Result};
 use serenity::{
     Client,
     all::{GatewayIntents, GuildId},
+    gateway::ShardManager,
 };
 use tracing::info;
 
@@ -25,6 +29,8 @@ pub struct State {
     presence_reconciler_started: AtomicBool,
     started_at: Instant,
     http_client: reqwest::Client,
+    reconnects: AtomicU64,
+    shard_manager: OnceLock<Arc<ShardManager>>,
 }
 
 pub struct Handler {
@@ -40,6 +46,8 @@ pub async fn run(settings: Settings) -> Result<()> {
         presence_reconciler_started: AtomicBool::new(false),
         started_at: Instant::now(),
         http_client: reqwest::Client::new(),
+        reconnects: AtomicU64::new(0),
+        shard_manager: OnceLock::new(),
     });
     let handler = Handler {
         state: Arc::clone(&state),
@@ -48,6 +56,10 @@ pub async fn run(settings: Settings) -> Result<()> {
         .event_handler(handler)
         .await
         .context("failed to create Discord client")?;
+    state
+        .shard_manager
+        .set(Arc::clone(&client.shard_manager))
+        .map_err(|_| anyhow::anyhow!("Discord shard manager was already initialized"))?;
 
     info!(guild_id = %state.guild_id, "Starting Discord gateway client");
     client

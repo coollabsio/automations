@@ -15,6 +15,7 @@ impl EventHandler for Handler {
         presence::start_reconciler(ctx.clone(), Arc::clone(&self.state));
 
         if self.state.initialized.swap(true, Ordering::AcqRel) {
+            self.state.reconnects.fetch_add(1, Ordering::Relaxed);
             info!(user = %ready.user.name, "Discord gateway became ready again");
             return;
         }
@@ -44,6 +45,7 @@ impl EventHandler for Handler {
     }
 
     async fn resume(&self, ctx: Context, _: serenity::all::ResumedEvent) {
+        self.state.reconnects.fetch_add(1, Ordering::Relaxed);
         presence::apply(&ctx, &self.state);
         info!("Discord gateway session resumed");
     }
