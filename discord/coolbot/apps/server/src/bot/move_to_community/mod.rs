@@ -15,6 +15,16 @@ use crate::{
 
 pub async fn command(ctx: &Context, command: &CommandInteraction, state: &State) -> Result<()> {
     command.defer_ephemeral(&ctx.http).await?;
+    command
+        .edit_response(
+            &ctx.http,
+            EditInteractionResponse::new().embed(
+                CreateEmbed::new()
+                    .description("Collecting the post owner’s messages…")
+                    .color(0x58_65F2),
+            ),
+        )
+        .await?;
     let result = command_inner(ctx, command, state).await;
     if result.is_err() {
         let _ = command
