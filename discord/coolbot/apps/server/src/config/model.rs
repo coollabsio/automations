@@ -72,11 +72,16 @@ pub enum ActivityType {
 #[derive(Clone, Debug, Deserialize)]
 pub struct LoggingConfig {
     startup_thread_id: String,
+    error_thread_id: String,
 }
 
 impl LoggingConfig {
     pub fn startup_thread_id(&self) -> Result<ChannelId> {
         parse_id(&self.startup_thread_id, "logging.startup_thread_id").map(ChannelId::new)
+    }
+
+    pub fn error_thread_id(&self) -> Result<ChannelId> {
+        parse_id(&self.error_thread_id, "logging.error_thread_id").map(ChannelId::new)
     }
 }
 
@@ -144,6 +149,7 @@ impl Config {
     pub fn validate(&self) -> Result<()> {
         self.discord.guild_id()?;
         self.logging.startup_thread_id()?;
+        self.logging.error_thread_id()?;
         self.authorization.authorized_role_id()?;
 
         if self.presence.activity.text.trim().is_empty() {

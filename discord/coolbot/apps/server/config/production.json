@@ -11,7 +11,8 @@
     "reconcile_minutes": 15
   },
   "logging": {
-    "startup_thread_id": "1342841518238732309"
+    "startup_thread_id": "1342841518238732309",
+    "error_thread_id": "1536724106467090514"
   },
   "commands": {
     "sync": true
