@@ -25,17 +25,25 @@ pub async fn run(ctx: &SerenityContext, command: &CommandInteraction, state: &St
     let rest_latency = rest_started.elapsed().as_millis();
 
     let gateway_latency = gateway_latency(ctx, state).await.map_or_else(
-        || "Warming up".to_owned(),
+        || "Pending heartbeat".to_owned(),
         |latency| format!("{latency} ms"),
     );
     let uptime = format_duration(state.started_at.elapsed().as_secs());
+    let session_age = format_duration(
+        state
+            .session_started_at
+            .read()
+            .expect("session age lock poisoned")
+            .elapsed()
+            .as_secs(),
+    );
     let reconnects = state.reconnects.load(Ordering::Relaxed);
     let environment = state.environment.to_string();
 
     let payload = json!({
         "type": 4,
         "data": {
-            "flags": 64 | 32768,
+            "flags": 32768,
             "components": [{
                 "type": 17,
                 "accent_color": 0x2AB8A6,
@@ -51,7 +59,7 @@ pub async fn run(ctx: &SerenityContext, command: &CommandInteraction, state: &St
                     {
                         "type": 10,
                         "content": format!(
-                            "**Gateway latency**\n`{gateway_latency}`\n\n**Discord REST latency**\n`{rest_latency} ms`\n\n**Client latency**\n`{client_latency} ms`\n\n**Uptime**\n`{uptime}`\n\n**Gateway reconnects**\n`{reconnects}`\n\n**Version**\n`v{}`",
+                            "**Gateway latency**  `{gateway_latency}`\n**Discord REST latency**  `{rest_latency} ms`\n**Client latency**  `{client_latency} ms`\n**Uptime**  `{uptime}`\n**Session age**  `{session_age}`\n**Gateway reconnects**  `{reconnects}`\n**Version**  `v{}`",
                             env!("CARGO_PKG_VERSION")
                         )
                     },

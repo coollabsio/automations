@@ -16,6 +16,11 @@ impl EventHandler for Handler {
 
         if self.state.initialized.swap(true, Ordering::AcqRel) {
             self.state.reconnects.fetch_add(1, Ordering::Relaxed);
+            *self
+                .state
+                .session_started_at
+                .write()
+                .expect("session age lock poisoned") = std::time::Instant::now();
             info!(user = %ready.user.name, "Discord gateway became ready again");
             return;
         }
@@ -46,6 +51,11 @@ impl EventHandler for Handler {
 
     async fn resume(&self, ctx: Context, _: serenity::all::ResumedEvent) {
         self.state.reconnects.fetch_add(1, Ordering::Relaxed);
+        *self
+            .state
+            .session_started_at
+            .write()
+            .expect("session age lock poisoned") = std::time::Instant::now();
         presence::apply(&ctx, &self.state);
         info!("Discord gateway session resumed");
     }

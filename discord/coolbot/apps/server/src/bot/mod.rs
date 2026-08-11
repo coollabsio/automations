@@ -5,7 +5,7 @@ mod startup;
 
 use std::{
     sync::{
-        Arc, OnceLock,
+        Arc, OnceLock, RwLock,
         atomic::{AtomicBool, AtomicU64},
     },
     time::Instant,
@@ -31,6 +31,7 @@ pub struct State {
     http_client: reqwest::Client,
     reconnects: AtomicU64,
     shard_manager: OnceLock<Arc<ShardManager>>,
+    session_started_at: RwLock<Instant>,
 }
 
 pub struct Handler {
@@ -48,6 +49,7 @@ pub async fn run(settings: Settings) -> Result<()> {
         http_client: reqwest::Client::new(),
         reconnects: AtomicU64::new(0),
         shard_manager: OnceLock::new(),
+        session_started_at: RwLock::new(Instant::now()),
     });
     let handler = Handler {
         state: Arc::clone(&state),
