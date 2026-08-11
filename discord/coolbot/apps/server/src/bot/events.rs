@@ -7,7 +7,8 @@ use serenity::{
 use tracing::{error, info, warn};
 
 use crate::bot::{
-    Handler, commands, presence, solved_workflow, startup, support_post, tag_automation,
+    Handler, commands, presence, solved_workflow, startup, suggest_solved, support_post,
+    tag_automation,
 };
 
 #[async_trait]
@@ -115,6 +116,18 @@ impl EventHandler for Handler {
                 &self.state,
                 format!(
                     "Support post tag automation failed for message {}: {error:#}",
+                    message.id
+                ),
+            )
+            .await;
+        }
+        if let Err(error) = suggest_solved::handle_message(&ctx, &message, &self.state).await {
+            error!(message_id = %message.id, %error, "Solved suggestion failed");
+            support_post::report_error(
+                &ctx,
+                &self.state,
+                format!(
+                    "Solved suggestion failed for message {}: {error:#}",
                     message.id
                 ),
             )

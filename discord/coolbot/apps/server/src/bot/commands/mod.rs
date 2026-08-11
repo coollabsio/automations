@@ -36,6 +36,10 @@ const COMMANDS: &[CommandSpec] = &[
         name: "solved",
         description: "Mark the current post as solved",
     },
+    CommandSpec {
+        name: "suggest-to-solve-the-post",
+        description: "Suggest that the post owner marks the post as solved",
+    },
 ];
 
 pub async fn handle(
@@ -53,6 +57,9 @@ pub async fn handle(
         "close-post" => lifecycle::run(ctx, command, state, lifecycle::Action::Close).await,
         "lock-close" => lifecycle::run(ctx, command, state, lifecycle::Action::LockAndClose).await,
         "solved" => crate::bot::solved_workflow::command(ctx, command, state).await,
+        "suggest-to-solve-the-post" => {
+            crate::bot::suggest_solved::command(ctx, command, state).await
+        }
         _ => Ok(()),
     }
 }

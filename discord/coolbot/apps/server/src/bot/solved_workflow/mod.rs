@@ -22,6 +22,7 @@ use crate::{
 const CLOSE_DELAY_SECONDS: i64 = 60 * 60;
 
 pub use close_worker::start as start_closure_worker;
+pub(crate) use presentation::solved_components as solved_button_components;
 
 pub async fn command(ctx: &Context, command: &CommandInteraction, state: &State) -> Result<()> {
     command.defer_ephemeral(&ctx.http).await?;

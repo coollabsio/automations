@@ -4,6 +4,7 @@ mod post_owner;
 mod presence;
 mod solved_workflow;
 mod startup;
+mod suggest_solved;
 mod support_note;
 mod support_post;
 mod tag_automation;
