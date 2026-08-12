@@ -42,7 +42,8 @@
             "not_solved_tag_id": "1334119023331246182",
             "waiting_for_reply_tag_id": "1334119085155418122"
           },
-          "ignored_post_ids": []
+          "ignored_post_ids": [],
+          "developer_review_tag_id": "1334119143947108404"
         },
         "community_support": {
           "channel_id": "1376071136982339634",
@@ -57,7 +58,21 @@
             "not_solved_tag_id": "1376091864960073738",
             "waiting_for_reply_tag_id": "1536765721504125018"
           },
-          "ignored_post_ids": []
+          "ignored_post_ids": [],
+          "developer_review_tag_id": null
+        }
+      },
+      "developer_review": {
+        "station_channel_id": "1451459084082479135",
+        "user_types": {
+          "self_hosted": {
+            "label": "Self-Hosted User",
+            "alert_role_id": "1334192794822115338"
+          },
+          "cloud": {
+            "label": "Coolify Cloud User",
+            "alert_role_id": "1451459471581905069"
+          }
         }
       }
     }

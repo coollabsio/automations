@@ -119,6 +119,19 @@ impl AuthorizationConfig {
 #[derive(Clone, Debug, Deserialize)]
 pub struct ProductConfig {
     pub forums: BTreeMap<String, ForumConfig>,
+    pub developer_review: Option<DeveloperReviewConfig>,
+}
+
+#[derive(Clone, Debug, Deserialize)]
+pub struct DeveloperReviewConfig {
+    station_channel_id: String,
+    pub user_types: BTreeMap<String, DeveloperReviewUserType>,
+}
+
+#[derive(Clone, Debug, Deserialize)]
+pub struct DeveloperReviewUserType {
+    pub label: String,
+    alert_role_id: String,
 }
 
 #[derive(Clone, Debug, Deserialize)]
@@ -128,6 +141,27 @@ pub struct ForumConfig {
     remove_when_solved_tag_ids: Vec<String>,
     pub tag_automation: TagAutomationConfig,
     ignored_post_ids: Vec<String>,
+    developer_review_tag_id: Option<String>,
+}
+
+impl DeveloperReviewConfig {
+    pub fn station_channel_id(&self) -> Result<ChannelId> {
+        parse_id(
+            &self.station_channel_id,
+            "products.*.developer_review.station_channel_id",
+        )
+        .map(ChannelId::new)
+    }
+}
+
+impl DeveloperReviewUserType {
+    pub fn alert_role_id(&self) -> Result<RoleId> {
+        parse_id(
+            &self.alert_role_id,
+            "products.*.developer_review.user_types.*.alert_role_id",
+        )
+        .map(RoleId::new)
+    }
 }
 
 #[derive(Clone, Debug, Deserialize)]
@@ -187,6 +221,15 @@ impl ForumConfig {
             .filter_map(|id| id.parse::<u64>().ok())
             .any(|id| id == post_id.get())
     }
+
+    pub fn developer_review_tag_id(&self) -> Result<Option<ForumTagId>> {
+        self.developer_review_tag_id
+            .as_deref()
+            .map(|id| {
+                parse_id(id, "products.*.forums.*.developer_review_tag_id").map(ForumTagId::new)
+            })
+            .transpose()
+    }
 }
 
 impl Config {
@@ -219,6 +262,25 @@ impl Config {
             if product.forums.is_empty() {
                 bail!("products.{product_name}.forums must contain at least one forum");
             }
+            if let Some(review) = &product.developer_review {
+                review.station_channel_id()?;
+                if review.user_types.is_empty() {
+                    bail!("products.{product_name}.developer_review.user_types must not be empty");
+                }
+                if review.user_types.len() > 25 {
+                    bail!(
+                        "products.{product_name}.developer_review.user_types may contain at most 25 entries"
+                    );
+                }
+                for (key, user_type) in &review.user_types {
+                    if user_type.label.trim().is_empty() {
+                        bail!(
+                            "products.{product_name}.developer_review.user_types.{key}.label cannot be empty"
+                        );
+                    }
+                    user_type.alert_role_id()?;
+                }
+            }
             for forum in product.forums.values() {
                 forum.channel_id()?;
                 forum.solved_tag_id()?;
@@ -226,6 +288,7 @@ impl Config {
                 forum.tag_automation.unanswered_tag_id()?;
                 forum.tag_automation.not_solved_tag_id()?;
                 forum.tag_automation.waiting_for_reply_tag_id()?;
+                forum.developer_review_tag_id()?;
                 for post_id in &forum.ignored_post_ids {
                     parse_id(post_id, "products.*.forums.*.ignored_post_ids")?;
                 }
@@ -240,6 +303,19 @@ impl Config {
             .values()
             .flat_map(|product| product.forums.values())
             .find(|forum| forum.channel_id().is_ok_and(|id| id == channel_id))
+    }
+
+    pub fn developer_review_for_channel(
+        &self,
+        channel_id: ChannelId,
+    ) -> Option<(&str, &ProductConfig, &ForumConfig)> {
+        self.products.iter().find_map(|(name, product)| {
+            product
+                .forums
+                .values()
+                .find(|forum| forum.channel_id().is_ok_and(|id| id == channel_id))
+                .map(|forum| (name.as_str(), product, forum))
+        })
     }
 
     pub fn forum_choices(&self) -> Result<Vec<(String, ChannelId)>> {
