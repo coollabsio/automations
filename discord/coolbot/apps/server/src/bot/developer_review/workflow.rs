@@ -6,7 +6,7 @@ use serenity::all::{
 
 use crate::{bot::State, database::developer_reviews};
 
-use super::{authorized, component_reply, error_message, presentation};
+use super::presentation;
 
 pub async fn escalate(
     ctx: &Context,
@@ -87,14 +87,6 @@ pub async fn resolve_alert(
     interaction: &ComponentInteraction,
     state: &State,
 ) -> Result<()> {
-    if !authorized(interaction.member.as_ref(), state)? {
-        return component_reply(
-            ctx,
-            interaction,
-            error_message("You are not authorized to resolve this alert."),
-        )
-        .await;
-    }
     interaction
         .create_response(&ctx.http, CreateInteractionResponse::Acknowledge)
         .await?;
