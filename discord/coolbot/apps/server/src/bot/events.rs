@@ -9,8 +9,8 @@ use serenity::{
 use tracing::{error, info, warn};
 
 use crate::bot::{
-    Handler, commands, incomplete_post, post_recovery, presence, solved_workflow, startup,
-    suggest_solved, support_post, tag_automation,
+    Handler, commands, developer_review, incomplete_post, post_recovery, presence, solved_workflow,
+    startup, suggest_solved, support_post, tag_automation,
 };
 
 #[async_trait]
@@ -114,6 +114,27 @@ impl EventHandler for Handler {
                         &ctx,
                         &self.state,
                         format!("Incomplete post interaction failed: {error:#}"),
+                    )
+                    .await;
+                }
+                if let Err(error) = developer_review::component(&ctx, &component, &self.state).await
+                {
+                    error!(%error, "Developer review interaction failed");
+                    support_post::report_error(
+                        &ctx,
+                        &self.state,
+                        format!("Developer review interaction failed: {error:#}"),
+                    )
+                    .await;
+                }
+            }
+            Interaction::Modal(modal) => {
+                if let Err(error) = developer_review::modal(&ctx, &modal, &self.state).await {
+                    error!(%error, "Developer review submission failed");
+                    support_post::report_error(
+                        &ctx,
+                        &self.state,
+                        format!("Developer review submission failed: {error:#}"),
                     )
                     .await;
                 }

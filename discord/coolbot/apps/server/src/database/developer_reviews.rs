@@ -59,7 +59,11 @@ pub async fn remove_request(pool: &SqlitePool, thread_id: ChannelId) -> Result<(
     Ok(())
 }
 
-pub async fn save_alert(pool: &SqlitePool, thread_id: ChannelId, message_id: MessageId) -> Result<()> {
+pub async fn save_alert(
+    pool: &SqlitePool,
+    thread_id: ChannelId,
+    message_id: MessageId,
+) -> Result<()> {
     sqlx::query(
         "INSERT INTO developer_review_alerts (thread_id, alert_message_id) VALUES (?, ?) \
          ON CONFLICT(thread_id) DO UPDATE SET alert_message_id = excluded.alert_message_id",

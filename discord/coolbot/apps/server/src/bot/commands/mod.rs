@@ -48,6 +48,10 @@ const COMMANDS: &[CommandSpec] = &[
         name: "move-to-community-support",
         description: "Move a Coolify post to Community Support",
     },
+    CommandSpec {
+        name: "needs-dev-review",
+        description: "Escalate a post for developer review",
+    },
 ];
 
 pub async fn handle(
@@ -72,6 +76,7 @@ pub async fn handle(
         "move-to-community-support" => {
             crate::bot::move_to_community::command(ctx, command, state).await
         }
+        "needs-dev-review" => crate::bot::developer_review::command(ctx, command, state).await,
         _ => Ok(()),
     }
 }
