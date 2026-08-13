@@ -112,16 +112,30 @@ pub async fn component(
     }
     if let Some(user_type) = id.strip_prefix(presentation::REQUEST_PREFIX) {
         validate_type(ctx, state, interaction.channel_id, user_type).await?;
+        let options = thread_member_options(ctx, state, interaction.channel_id).await?;
+        if options.is_empty() {
+            return component_reply(
+                ctx,
+                interaction,
+                error_message("No eligible users are following this post."),
+            )
+            .await;
+        }
         return interaction
             .create_response(
                 &ctx.http,
-                CreateInteractionResponse::UpdateMessage(presentation::user_selector(user_type)),
+                CreateInteractionResponse::UpdateMessage(presentation::user_selector(
+                    user_type, options,
+                )),
             )
             .await
             .map_err(Into::into);
     }
     if let Some(user_type) = id.strip_prefix(presentation::USER_PREFIX) {
-        let target = user_value(interaction)?;
+        let target = string_value(interaction)?
+            .parse::<u64>()
+            .context("selected developer review user is invalid")
+            .map(UserId::new)?;
         return request_details(ctx, interaction, state, user_type, target).await;
     }
     if let Some(user_type) = id.strip_prefix(presentation::ALERT_PREFIX) {
@@ -228,6 +242,7 @@ async fn request_details(
             CreateInteractionResponse::UpdateMessage(
                 CreateInteractionResponseMessage::new()
                     .content("Information request sent.")
+                    .embeds(Vec::new())
                     .components(Vec::new()),
             ),
         )
@@ -322,14 +337,47 @@ fn string_value(interaction: &ComponentInteraction) -> Result<&str> {
         .context("developer review selection is empty")
 }
 
-fn user_value(interaction: &ComponentInteraction) -> Result<UserId> {
-    let ComponentInteractionDataKind::UserSelect { values } = &interaction.data.kind else {
-        anyhow::bail!("developer review user selection is invalid");
-    };
-    values
-        .first()
-        .copied()
-        .context("developer review user selection is empty")
+async fn thread_member_options(
+    ctx: &Context,
+    state: &State,
+    thread_id: ChannelId,
+) -> Result<Vec<serenity::all::CreateSelectMenuOption>> {
+    let members = thread_id
+        .get_thread_members(&ctx.http)
+        .await
+        .context("failed to load users following the post")?;
+    let mut options = Vec::new();
+    for thread_member in members {
+        if options.len() == 25 {
+            break;
+        }
+        let member = match thread_member.member {
+            Some(member) => member,
+            None => match ctx
+                .http
+                .get_member(state.guild_id, thread_member.user_id)
+                .await
+            {
+                Ok(member) => member,
+                Err(_) => continue,
+            },
+        };
+        if member.user.bot {
+            continue;
+        }
+        let label = member
+            .nick
+            .as_deref()
+            .unwrap_or(&member.user.name)
+            .chars()
+            .take(100)
+            .collect::<String>();
+        options.push(serenity::all::CreateSelectMenuOption::new(
+            label,
+            member.user.id.to_string(),
+        ));
+    }
+    Ok(options)
 }
 
 fn modal_values(modal: &ModalInteraction) -> Vec<(String, String)> {

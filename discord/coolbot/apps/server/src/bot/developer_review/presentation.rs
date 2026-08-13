@@ -52,12 +52,13 @@ pub fn actions(user_type: &str) -> serenity::all::CreateInteractionResponseMessa
         .ephemeral(true)
 }
 
-pub fn user_selector(user_type: &str) -> serenity::all::CreateInteractionResponseMessage {
+pub fn user_selector(
+    user_type: &str,
+    options: Vec<CreateSelectMenuOption>,
+) -> serenity::all::CreateInteractionResponseMessage {
     let select = CreateSelectMenu::new(
         format!("{USER_PREFIX}{user_type}"),
-        CreateSelectMenuKind::User {
-            default_users: None,
-        },
+        CreateSelectMenuKind::String { options },
     )
     .placeholder("Choose the user who should provide details");
     serenity::all::CreateInteractionResponseMessage::new()
