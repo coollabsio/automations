@@ -4,6 +4,7 @@ mod doc_search;
 mod events;
 mod incomplete_post;
 mod move_to_community;
+mod paging;
 mod post_owner;
 mod post_recovery;
 mod presence;
@@ -46,6 +47,8 @@ pub struct State {
     documentation_worker_started: AtomicBool,
     document_selections: Mutex<HashMap<u64, crate::database::documentation::Entry>>,
     presence_reconciler_started: AtomicBool,
+    paging: crate::config::PagingSecrets,
+    paging_worker_started: AtomicBool,
     recovery_worker_started: AtomicBool,
     started_at: Instant,
     reconnects: AtomicU64,
@@ -71,6 +74,8 @@ pub async fn run(settings: Settings, database: SqlitePool) -> Result<()> {
         closure_worker_started: AtomicBool::new(false),
         documentation_worker_started: AtomicBool::new(false),
         document_selections: Mutex::new(HashMap::new()),
+        paging: settings.paging,
+        paging_worker_started: AtomicBool::new(false),
         presence_reconciler_started: AtomicBool::new(false),
         recovery_worker_started: AtomicBool::new(false),
         started_at: Instant::now(),

@@ -67,6 +67,10 @@ const COMMANDS: &[CommandSpec] = &[
         name: "docs-db-sync",
         description: "Synchronize product documentation",
     },
+    CommandSpec {
+        name: "page",
+        description: "Alert the developer of downtime or a critical issue",
+    },
 ];
 
 pub async fn handle(
@@ -97,6 +101,7 @@ pub async fn handle(
         }
         "doc-search" => crate::bot::doc_search::command(ctx, command, state).await,
         "docs-db-sync" => crate::bot::doc_search::sync_command(ctx, command, state).await,
+        "page" => crate::bot::paging::command(ctx, command, state).await,
         _ => Ok(()),
     }
 }
@@ -131,6 +136,8 @@ pub async fn sync(http: &serenity::http::Http, guild_id: GuildId) -> Result<()> 
                     .required(true)
                     .set_autocomplete(true),
                 )
+            } else if spec.name == "page" {
+                page_command(command)
             } else {
                 command
             }
@@ -176,6 +183,12 @@ fn commands_match(registered: &[Command]) -> bool {
 }
 
 fn options_match(existing: &Command, desired: &CommandSpec) -> bool {
+    if desired.name == "page" {
+        return existing.options.len() == 3
+            && option_matches(existing, "title", CommandOptionType::String)
+            && option_matches(existing, "description", CommandOptionType::String)
+            && option_matches(existing, "priority", CommandOptionType::Integer);
+    }
     if desired.name != "doc-search" {
         return existing.options.is_empty();
     }
@@ -185,4 +198,41 @@ fn options_match(existing: &Command, desired: &CommandSpec) -> bool {
         && existing.options[0].kind == CommandOptionType::String
         && existing.options[0].required
         && existing.options[0].autocomplete
+}
+
+fn page_command(command: CreateCommand) -> CreateCommand {
+    command
+        .add_option(
+            CreateCommandOption::new(CommandOptionType::String, "title", "Title of the page")
+                .required(true)
+                .max_length(100),
+        )
+        .add_option(
+            CreateCommandOption::new(
+                CommandOptionType::String,
+                "description",
+                "What happened and what needs attention",
+            )
+            .required(true)
+            .max_length(1000),
+        )
+        .add_option(
+            CreateCommandOption::new(
+                CommandOptionType::Integer,
+                "priority",
+                "Severity of the incident",
+            )
+            .required(true)
+            .add_int_choice("4 · Critical", 4)
+            .add_int_choice("3 · Major", 3)
+            .add_int_choice("2 · Minor", 2)
+            .add_int_choice("1 · Information", 1),
+        )
+}
+
+fn option_matches(existing: &Command, name: &str, kind: CommandOptionType) -> bool {
+    existing
+        .options
+        .iter()
+        .any(|option| option.name == name && option.kind == kind && option.required)
 }

@@ -9,8 +9,9 @@ use serenity::{
 use tracing::{error, info, warn};
 
 use crate::bot::{
-    Handler, commands, developer_review, doc_search, incomplete_post, post_recovery, presence,
-    private_details, solved_workflow, startup, suggest_solved, support_post, tag_automation,
+    Handler, commands, developer_review, doc_search, incomplete_post, paging, post_recovery,
+    presence, private_details, solved_workflow, startup, suggest_solved, support_post,
+    tag_automation,
 };
 
 #[async_trait]
@@ -45,6 +46,7 @@ impl EventHandler for Handler {
         incomplete_post::start(ctx.clone(), Arc::clone(&self.state));
         post_recovery::start(ctx.clone(), Arc::clone(&self.state));
         doc_search::start(ctx.clone(), Arc::clone(&self.state));
+        paging::start(ctx.clone(), Arc::clone(&self.state));
 
         if self.state.config.commands.sync {
             if let Err(error) = commands::sync(&ctx.http, self.state.guild_id).await {
@@ -149,6 +151,15 @@ impl EventHandler for Handler {
                         &ctx,
                         &self.state,
                         format!("Documentation search interaction failed: {error:#}"),
+                    )
+                    .await;
+                }
+                if let Err(error) = paging::component(&ctx, &component, &self.state).await {
+                    error!(%error, "Paging interaction failed");
+                    support_post::report_error(
+                        &ctx,
+                        &self.state,
+                        format!("Paging interaction failed: {error:#}"),
                     )
                     .await;
                 }
