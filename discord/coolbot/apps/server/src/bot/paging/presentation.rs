@@ -1,7 +1,7 @@
 use serenity::all::{
     ButtonStyle, CreateActionRow, CreateAllowedMentions, CreateButton, CreateEmbed,
-    CreateInteractionResponseMessage, CreateMessage, EditMessage, MessageReference,
-    MessageReferenceKind, UserId,
+    CreateEmbedFooter, CreateInteractionResponseMessage, CreateMessage, EditMessage,
+    MessageReference, MessageReferenceKind, UserId,
 };
 
 use crate::database::pages::Page;
@@ -10,13 +10,15 @@ pub fn pending(page: &Page) -> CreateEmbed {
     CreateEmbed::new()
         .title("Page sent")
         .description(details(page, "Waiting for acknowledgement"))
-        .color(priority_color(page.priority))
+        .footer(CreateEmbedFooter::new(format!("Page ID: {}", page.id)))
+        .color(0x58_65F2)
 }
 
 pub fn acknowledged(page: &Page, response: &str) -> CreateEmbed {
     CreateEmbed::new()
         .title("Page acknowledged")
         .description(details(page, &format!("Acknowledged · {response}")))
+        .footer(CreateEmbedFooter::new(format!("Page ID: {}", page.id)))
         .color(0x57_F287)
 }
 
@@ -24,6 +26,7 @@ pub fn expired(page: &Page) -> CreateEmbed {
     CreateEmbed::new()
         .title("Page expired")
         .description(details(page, "Expired — no acknowledgement received"))
+        .footer(CreateEmbedFooter::new(format!("Page ID: {}", page.id)))
         .color(0x74_7F8D)
 }
 
@@ -76,12 +79,11 @@ pub fn edit(embed: CreateEmbed) -> EditMessage {
 
 fn details(page: &Page, status: &str) -> String {
     format!(
-        "- Title: `{}`\n- Description: `{}`\n- Priority: `{}`\n- Requested by: <@{}>\n- Page ID: `{}`\n- Status: `{status}`\n- Sent: <t:{}:R>",
+        "- Title: `{}`\n- Description: `{}`\n- Priority: `{}`\n- Requested by: <@{}>\n- Status: `{status}`\n- Sent: <t:{}:R>",
         page.title,
         page.description,
         priority_label(page.priority),
         page.requester_id,
-        page.id,
         page.created_at
     )
 }
@@ -92,15 +94,6 @@ pub fn priority_label(priority: i64) -> &'static str {
         3 => "Major",
         2 => "Minor",
         _ => "Information",
-    }
-}
-
-fn priority_color(priority: i64) -> u32 {
-    match priority {
-        4 => 0xED_4245,
-        3 => 0xF2_6552,
-        2 => 0xFE_AA2A,
-        _ => 0x58_65F2,
     }
 }
 

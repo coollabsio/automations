@@ -49,7 +49,19 @@ pub async fn command(ctx: &Context, command: &CommandInteraction, state: &State)
     if let Some(previous) = duplicate {
         return reply(ctx, command, presentation::duplicate(&previous, &page.id)).await;
     }
-    command.defer(&ctx.http).await?;
+    command
+        .create_response(
+            &ctx.http,
+            CreateInteractionResponse::Message(
+                CreateInteractionResponseMessage::new().embed(
+                    CreateEmbed::new()
+                        .title("Sending page…")
+                        .description("Publishing the notification to Ntfy.")
+                        .color(0x58_65F2),
+                ),
+            ),
+        )
+        .await?;
     let message = command.get_response(&ctx.http).await?;
     send(ctx, state, page, message).await
 }
