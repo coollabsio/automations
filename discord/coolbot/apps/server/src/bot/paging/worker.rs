@@ -97,14 +97,7 @@ async fn process(ctx: &Context, state: &State, line: &[u8]) -> Result<()> {
     let event_id = event.id.context("Ntfy response has no ID")?;
     let page_id = event.message.context("Ntfy response has no page ID")?;
     let response = event.title.context("Ntfy response has no title")?;
-    if ![
-        "On it",
-        "Within 30 minutes",
-        "More than 1 hour",
-        "Unable to respond",
-    ]
-    .contains(&response.as_str())
-    {
+    if !["On it", "Within 30 minutes", "More than 1 hour"].contains(&response.as_str()) {
         return Ok(());
     }
     let Some(mut page) = pages::get(&state.database, &page_id).await? else {

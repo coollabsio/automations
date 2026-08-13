@@ -51,7 +51,6 @@ pub async fn send(state: &State, page: &Page, jump_url: &str) -> Result<()> {
         ("On it", "On it"),
         ("Within 30 minutes", "Within 30 minutes"),
         ("More than 1 hour", "More than 1 hour"),
-        ("Unable to respond", "Unable to respond"),
     ]
     .into_iter()
     .map(|(label, title)| Action {
@@ -91,11 +90,11 @@ pub async fn send(state: &State, page: &Page, jump_url: &str) -> Result<()> {
     if let Some(token) = &state.paging.access_token {
         request = request.bearer_auth(token);
     }
-    request
-        .send()
-        .await
-        .context("failed to publish page")?
-        .error_for_status()
-        .context("ntfy rejected page")?;
+    let response = request.send().await.context("failed to publish page")?;
+    if !response.status().is_success() {
+        let status = response.status();
+        let body = response.text().await.unwrap_or_default();
+        anyhow::bail!("ntfy rejected page with HTTP {status}: {body}");
+    }
     Ok(())
 }
