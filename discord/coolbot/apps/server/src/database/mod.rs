@@ -2,6 +2,7 @@ pub mod closures;
 pub mod developer_reviews;
 pub mod incomplete_posts;
 pub mod post_owners;
+pub mod private_details;
 pub mod recovery;
 pub mod suggestions;
 
