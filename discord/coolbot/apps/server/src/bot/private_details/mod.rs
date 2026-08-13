@@ -4,8 +4,8 @@ use anyhow::{Context as _, Result};
 use serenity::all::{
     ActionRowComponent, Channel, ChannelType, CommandInteraction, ComponentInteraction,
     ComponentInteractionDataKind, Context, CreateAllowedMentions, CreateEmbed,
-    CreateInteractionResponse, CreateInteractionResponseMessage, CreateMessage, EditMessage,
-    GuildChannel, ModalInteraction, UserId,
+    CreateInteractionResponse, CreateInteractionResponseMessage, CreateMessage,
+    EditInteractionResponse, EditMessage, GuildChannel, ModalInteraction, UserId,
 };
 
 use crate::{
@@ -125,6 +125,9 @@ async fn select_user(ctx: &Context, component: &ComponentInteraction, state: &St
         .parse::<u64>()
         .context("selected private details user is invalid")
         .map(UserId::new)?;
+    component
+        .create_response(&ctx.http, CreateInteractionResponse::Acknowledge)
+        .await?;
     let followers = component.channel_id.get_thread_members(&ctx.http).await?;
     if !followers.iter().any(|member| member.user_id == target) {
         anyhow::bail!("selected user is no longer following this post");
@@ -155,17 +158,15 @@ async fn select_user(ctx: &Context, component: &ComponentInteraction, state: &St
     )
     .await?;
     component
-        .create_response(
+        .edit_response(
             &ctx.http,
-            CreateInteractionResponse::UpdateMessage(
-                CreateInteractionResponseMessage::new()
-                    .embed(
-                        CreateEmbed::new()
-                            .description("Private details request sent.")
-                            .color(0x57_F287),
-                    )
-                    .components(Vec::new()),
-            ),
+            EditInteractionResponse::new()
+                .embed(
+                    CreateEmbed::new()
+                        .description("Private details request sent.")
+                        .color(0x57_F287),
+                )
+                .components(Vec::new()),
         )
         .await?;
     Ok(())
