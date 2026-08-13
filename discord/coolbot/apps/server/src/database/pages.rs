@@ -90,3 +90,10 @@ pub async fn set_cursor(pool: &SqlitePool, value: &str) -> Result<()> {
         .bind(value).execute(pool).await?;
     Ok(())
 }
+
+pub async fn recover_acknowledgements(pool: &SqlitePool) -> Result<()> {
+    sqlx::query("UPDATE pages SET status = 'pending' WHERE status = 'acknowledging'")
+        .execute(pool)
+        .await?;
+    Ok(())
+}

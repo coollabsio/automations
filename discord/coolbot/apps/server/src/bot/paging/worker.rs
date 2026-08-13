@@ -32,6 +32,9 @@ pub fn start(ctx: Context, state: Arc<State>) {
     tokio::spawn(async move { expiry_loop(expiry_ctx, expiry_state).await });
     tokio::spawn(async move {
         let mut delay = 1;
+        if let Err(error) = pages::recover_acknowledgements(&state.database).await {
+            error!(%error, "Failed to recover interrupted page acknowledgements");
+        }
         loop {
             match subscribe(&ctx, &state).await {
                 Ok(()) => delay = 1,
