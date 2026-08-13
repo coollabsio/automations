@@ -27,6 +27,8 @@ struct Action {
 struct Headers {
     title: &'static str,
     message: String,
+    #[serde(rename = "Authorization", skip_serializing_if = "Option::is_none")]
+    authorization: Option<String>,
 }
 
 pub async fn send(state: &State, page: &Page, jump_url: &str) -> Result<()> {
@@ -59,6 +61,11 @@ pub async fn send(state: &State, page: &Page, jump_url: &str) -> Result<()> {
         headers: Headers {
             title,
             message: page.id.clone(),
+            authorization: state
+                .paging
+                .access_token
+                .as_ref()
+                .map(|token| format!("Bearer {token}")),
         },
         clear: true,
     })
