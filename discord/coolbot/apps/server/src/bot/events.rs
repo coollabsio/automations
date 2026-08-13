@@ -47,6 +47,7 @@ impl EventHandler for Handler {
         post_recovery::start(ctx.clone(), Arc::clone(&self.state));
         doc_search::start(ctx.clone(), Arc::clone(&self.state));
         paging::start(ctx.clone(), Arc::clone(&self.state));
+        support_post::validate_webhooks(&ctx, &self.state).await;
 
         if self.state.config.commands.sync {
             if let Err(error) = commands::sync(&ctx.http, self.state.guild_id).await {

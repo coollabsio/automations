@@ -56,6 +56,7 @@ pub struct State {
     session_started_at: RwLock<Instant>,
     support_moves: Mutex<HashSet<MessageId>>,
     tag_automation_lock: tokio::sync::Mutex<()>,
+    webhook_lock: tokio::sync::Mutex<()>,
     user_id: OnceLock<UserId>,
 }
 
@@ -84,6 +85,7 @@ pub async fn run(settings: Settings, database: SqlitePool) -> Result<()> {
         session_started_at: RwLock::new(Instant::now()),
         support_moves: Mutex::new(HashSet::new()),
         tag_automation_lock: tokio::sync::Mutex::new(()),
+        webhook_lock: tokio::sync::Mutex::new(()),
         user_id: OnceLock::new(),
     });
     let handler = Handler {

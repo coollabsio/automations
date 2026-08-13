@@ -1,5 +1,8 @@
 mod logging;
 mod move_post;
+mod webhook;
+
+pub(crate) use webhook::validate_all as validate_webhooks;
 
 pub(crate) use logging::report_error;
 
