@@ -50,7 +50,7 @@ pub fn modal() -> CreateModal {
 pub fn submission(submitter: UserId, post_url: &str, details: &str) -> CreateEmbed {
     CreateEmbed::new()
         .description(format!(
-            "- From: <@{submitter}>\n- Submission:\n```\n{}\n```\n- Post: {post_url}",
+            "- From: <@{submitter}>\n- Post: {post_url}\n- Submission:\n```\n{}\n```",
             details.replace("```", "``\u{200B}`")
         ))
         .color(0x58_65F2)
