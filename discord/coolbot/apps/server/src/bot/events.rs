@@ -77,6 +77,12 @@ impl EventHandler for Handler {
             Interaction::Command(command) => {
                 if let Err(error) = commands::handle(&ctx, &command, &self.state).await {
                     error!(command = %command.data.name, %error, "Command execution failed");
+                    support_post::report_error(
+                        &ctx,
+                        &self.state,
+                        format!("Command /{} failed: {error:#}", command.data.name),
+                    )
+                    .await;
                 }
             }
             Interaction::Autocomplete(command) => {
