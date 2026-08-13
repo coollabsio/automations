@@ -5,6 +5,7 @@ use sqlx::{FromRow, SqlitePool};
 pub struct Page {
     pub id: String,
     pub requester_id: i64,
+    pub requester_name: String,
     pub channel_id: i64,
     pub message_id: Option<i64>,
     pub title: String,
@@ -17,20 +18,20 @@ pub struct Page {
 }
 
 pub async fn insert(pool: &SqlitePool, page: &Page) -> Result<()> {
-    sqlx::query("INSERT INTO pages (id, requester_id, channel_id, title, description, priority, status, created_at, expires_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)")
-        .bind(&page.id).bind(page.requester_id).bind(page.channel_id).bind(&page.title)
+    sqlx::query("INSERT INTO pages (id, requester_id, requester_name, channel_id, title, description, priority, status, created_at, expires_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
+        .bind(&page.id).bind(page.requester_id).bind(&page.requester_name).bind(page.channel_id).bind(&page.title)
         .bind(&page.description).bind(page.priority).bind(&page.status).bind(page.created_at)
         .bind(page.expires_at).execute(pool).await.context("failed to save page")?;
     Ok(())
 }
 
 pub async fn recent_matching(pool: &SqlitePool, title: &str, since: i64) -> Result<Option<Page>> {
-    sqlx::query_as("SELECT id, requester_id, channel_id, message_id, title, description, priority, status, response, created_at, expires_at FROM pages WHERE lower(title) = lower(?) AND created_at >= ? AND status IN ('sending', 'pending', 'acknowledged') ORDER BY created_at DESC LIMIT 1")
+    sqlx::query_as("SELECT id, requester_id, requester_name, channel_id, message_id, title, description, priority, status, response, created_at, expires_at FROM pages WHERE lower(title) = lower(?) AND created_at >= ? AND status IN ('sending', 'pending', 'acknowledged') ORDER BY created_at DESC LIMIT 1")
         .bind(title.trim()).bind(since).fetch_optional(pool).await.context("failed to check recent pages")
 }
 
 pub async fn get(pool: &SqlitePool, id: &str) -> Result<Option<Page>> {
-    sqlx::query_as("SELECT id, requester_id, channel_id, message_id, title, description, priority, status, response, created_at, expires_at FROM pages WHERE id = ?")
+    sqlx::query_as("SELECT id, requester_id, requester_name, channel_id, message_id, title, description, priority, status, response, created_at, expires_at FROM pages WHERE id = ?")
         .bind(id).fetch_optional(pool).await.context("failed to load page")
 }
 
@@ -74,7 +75,7 @@ pub async fn finish_acknowledgement(
 }
 
 pub async fn expired(pool: &SqlitePool) -> Result<Vec<Page>> {
-    sqlx::query_as("SELECT id, requester_id, channel_id, message_id, title, description, priority, status, response, created_at, expires_at FROM pages WHERE status = 'pending' AND expires_at <= unixepoch()")
+    sqlx::query_as("SELECT id, requester_id, requester_name, channel_id, message_id, title, description, priority, status, response, created_at, expires_at FROM pages WHERE status = 'pending' AND expires_at <= unixepoch()")
         .fetch_all(pool).await.context("failed to load expired pages")
 }
 

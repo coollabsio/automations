@@ -71,7 +71,7 @@ pub async fn send(state: &State, page: &Page, jump_url: &str) -> Result<()> {
     .collect();
     let notification = Notification {
         topic,
-        title: format!("{} | Sent by Discord", page.title),
+        title: format!("{} | Sent by {}", page.title, page.requester_name),
         message: &page.description,
         priority: if page.priority == 4 { 5 } else { 3 },
         tags: [match page.priority {

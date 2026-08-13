@@ -158,6 +158,10 @@ fn new_page(
     Page {
         id: format!("PG-{}", base36(command.id.get())),
         requester_id: command.user.id.get() as i64,
+        requester_name: command.member.as_deref().map_or_else(
+            || command.user.name.clone(),
+            |member| member.display_name().to_owned(),
+        ),
         channel_id: command.channel_id.get() as i64,
         message_id: None,
         title: title.trim().to_owned(),
