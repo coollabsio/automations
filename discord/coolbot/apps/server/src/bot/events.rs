@@ -9,8 +9,8 @@ use serenity::{
 use tracing::{error, info, warn};
 
 use crate::bot::{
-    Handler, commands, developer_review, incomplete_post, post_recovery, presence, solved_workflow,
-    startup, suggest_solved, support_post, tag_automation,
+    Handler, commands, developer_review, incomplete_post, post_recovery, presence, private_details,
+    solved_workflow, startup, suggest_solved, support_post, tag_automation,
 };
 
 #[async_trait]
@@ -127,6 +127,16 @@ impl EventHandler for Handler {
                     )
                     .await;
                 }
+                if let Err(error) = private_details::component(&ctx, &component, &self.state).await
+                {
+                    error!(%error, "Private details interaction failed");
+                    support_post::report_error(
+                        &ctx,
+                        &self.state,
+                        format!("Private details interaction failed: {error:#}"),
+                    )
+                    .await;
+                }
             }
             Interaction::Modal(modal) => {
                 if let Err(error) = developer_review::modal(&ctx, &modal, &self.state).await {
@@ -135,6 +145,15 @@ impl EventHandler for Handler {
                         &ctx,
                         &self.state,
                         format!("Developer review submission failed: {error:#}"),
+                    )
+                    .await;
+                }
+                if let Err(error) = private_details::modal(&ctx, &modal, &self.state).await {
+                    error!(%error, "Private details submission failed");
+                    support_post::report_error(
+                        &ctx,
+                        &self.state,
+                        format!("Private details submission failed: {error:#}"),
                     )
                     .await;
                 }

@@ -6,6 +6,7 @@ mod move_to_community;
 mod post_owner;
 mod post_recovery;
 mod presence;
+mod private_details;
 mod solved_workflow;
 mod startup;
 mod suggest_solved;

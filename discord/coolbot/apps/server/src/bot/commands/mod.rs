@@ -52,6 +52,10 @@ const COMMANDS: &[CommandSpec] = &[
         name: "needs-dev-review",
         description: "Escalate a post for developer review",
     },
+    CommandSpec {
+        name: "request-private-details",
+        description: "Request private details from a post participant",
+    },
 ];
 
 pub async fn handle(
@@ -77,6 +81,9 @@ pub async fn handle(
             crate::bot::move_to_community::command(ctx, command, state).await
         }
         "needs-dev-review" => crate::bot::developer_review::command(ctx, command, state).await,
+        "request-private-details" => {
+            crate::bot::private_details::command(ctx, command, state).await
+        }
         _ => Ok(()),
     }
 }
