@@ -77,6 +77,10 @@
             "alert_role_id": "1451459471581905069"
           }
         }
+      },
+      "documentation": {
+        "index_url": "https://next.coolify.io/docs/coolbot.json",
+        "sync_minutes": 60
       }
     }
   }

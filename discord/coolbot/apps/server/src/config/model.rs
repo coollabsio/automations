@@ -132,6 +132,13 @@ impl AuthorizationConfig {
 pub struct ProductConfig {
     pub forums: BTreeMap<String, ForumConfig>,
     pub developer_review: Option<DeveloperReviewConfig>,
+    pub documentation: Option<DocumentationConfig>,
+}
+
+#[derive(Clone, Debug, Deserialize)]
+pub struct DocumentationConfig {
+    pub index_url: String,
+    pub sync_minutes: u64,
 }
 
 #[derive(Clone, Debug, Deserialize)]
@@ -294,6 +301,17 @@ impl Config {
                     user_type.alert_role_id()?;
                 }
             }
+            if let Some(documentation) = &product.documentation {
+                validate_http_url(
+                    &documentation.index_url,
+                    &format!("products.{product_name}.documentation.index_url"),
+                )?;
+                if documentation.sync_minutes == 0 {
+                    bail!(
+                        "products.{product_name}.documentation.sync_minutes must be greater than zero"
+                    );
+                }
+            }
             for forum in product.forums.values() {
                 forum.channel_id()?;
                 forum.solved_tag_id()?;
@@ -369,4 +387,11 @@ fn parse_id(value: &str, field: &str) -> Result<u64> {
         bail!("{field} cannot be zero");
     }
     Ok(id)
+}
+
+fn validate_http_url(value: &str, field: &str) -> Result<()> {
+    if !(value.starts_with("https://") || value.starts_with("http://")) {
+        bail!("{field} must use http or https");
+    }
+    Ok(())
 }
