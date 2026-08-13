@@ -7,7 +7,7 @@ use serenity::all::{
 };
 use tracing::warn;
 
-use crate::bot::{State, support_note};
+use crate::bot::State;
 
 pub async fn run(
     ctx: &serenity::all::Context,
@@ -261,10 +261,6 @@ async fn copy_remainder(
             .await
             .context("failed to copy attachments")?;
     }
-    thread_id
-        .send_message(&ctx.http, CreateMessage::new().embed(support_note::embed()))
-        .await
-        .context("failed to send support guidelines")?;
     Ok(())
 }
 
