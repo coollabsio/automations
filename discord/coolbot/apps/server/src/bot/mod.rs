@@ -1,5 +1,6 @@
 mod commands;
 mod developer_review;
+mod doc_search;
 mod events;
 mod incomplete_post;
 mod move_to_community;
@@ -15,7 +16,7 @@ mod support_post;
 mod tag_automation;
 
 use std::{
-    collections::HashSet,
+    collections::{HashMap, HashSet},
     sync::{
         Arc, Mutex, OnceLock, RwLock,
         atomic::{AtomicBool, AtomicU64},
@@ -42,6 +43,8 @@ pub struct State {
     initialized: AtomicBool,
     incomplete_worker_started: AtomicBool,
     closure_worker_started: AtomicBool,
+    documentation_worker_started: AtomicBool,
+    document_selections: Mutex<HashMap<MessageId, crate::database::documentation::Entry>>,
     presence_reconciler_started: AtomicBool,
     recovery_worker_started: AtomicBool,
     started_at: Instant,
@@ -66,6 +69,8 @@ pub async fn run(settings: Settings, database: SqlitePool) -> Result<()> {
         initialized: AtomicBool::new(false),
         incomplete_worker_started: AtomicBool::new(false),
         closure_worker_started: AtomicBool::new(false),
+        documentation_worker_started: AtomicBool::new(false),
+        document_selections: Mutex::new(HashMap::new()),
         presence_reconciler_started: AtomicBool::new(false),
         recovery_worker_started: AtomicBool::new(false),
         started_at: Instant::now(),

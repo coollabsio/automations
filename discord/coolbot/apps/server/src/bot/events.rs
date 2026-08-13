@@ -9,8 +9,8 @@ use serenity::{
 use tracing::{error, info, warn};
 
 use crate::bot::{
-    Handler, commands, developer_review, incomplete_post, post_recovery, presence, private_details,
-    solved_workflow, startup, suggest_solved, support_post, tag_automation,
+    Handler, commands, developer_review, doc_search, incomplete_post, post_recovery, presence,
+    private_details, solved_workflow, startup, suggest_solved, support_post, tag_automation,
 };
 
 #[async_trait]
@@ -44,6 +44,7 @@ impl EventHandler for Handler {
         solved_workflow::start_closure_worker(ctx.clone(), Arc::clone(&self.state));
         incomplete_post::start(ctx.clone(), Arc::clone(&self.state));
         post_recovery::start(ctx.clone(), Arc::clone(&self.state));
+        doc_search::start(ctx.clone(), Arc::clone(&self.state));
 
         if self.state.config.commands.sync {
             if let Err(error) = commands::sync(&ctx.http, self.state.guild_id).await {
@@ -74,6 +75,11 @@ impl EventHandler for Handler {
             Interaction::Command(command) => {
                 if let Err(error) = commands::handle(&ctx, &command, &self.state).await {
                     error!(command = %command.data.name, %error, "Command execution failed");
+                }
+            }
+            Interaction::Autocomplete(command) => {
+                if let Err(error) = doc_search::autocomplete(&ctx, &command, &self.state).await {
+                    error!(%error, "Documentation autocomplete failed");
                 }
             }
             Interaction::Component(component) => {
@@ -134,6 +140,15 @@ impl EventHandler for Handler {
                         &ctx,
                         &self.state,
                         format!("Private details interaction failed: {error:#}"),
+                    )
+                    .await;
+                }
+                if let Err(error) = doc_search::component(&ctx, &component, &self.state).await {
+                    error!(%error, "Documentation search interaction failed");
+                    support_post::report_error(
+                        &ctx,
+                        &self.state,
+                        format!("Documentation search interaction failed: {error:#}"),
                     )
                     .await;
                 }

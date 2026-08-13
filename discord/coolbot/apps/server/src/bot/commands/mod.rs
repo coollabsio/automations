@@ -3,8 +3,11 @@ mod ping;
 
 use anyhow::{Context, Result};
 use serenity::{
-    all::{Command, CommandInteraction, CommandType, Context as SerenityContext, GuildId},
-    builder::CreateCommand,
+    all::{
+        Command, CommandInteraction, CommandOptionType, CommandType, Context as SerenityContext,
+        GuildId,
+    },
+    builder::{CreateCommand, CreateCommandOption},
 };
 use tracing::info;
 
@@ -56,6 +59,14 @@ const COMMANDS: &[CommandSpec] = &[
         name: "request-private-details",
         description: "Request private details from a post participant",
     },
+    CommandSpec {
+        name: "doc-search",
+        description: "Find product documentation for a support post",
+    },
+    CommandSpec {
+        name: "docs-db-sync",
+        description: "Synchronize product documentation",
+    },
 ];
 
 pub async fn handle(
@@ -84,6 +95,8 @@ pub async fn handle(
         "request-private-details" => {
             crate::bot::private_details::command(ctx, command, state).await
         }
+        "doc-search" => crate::bot::doc_search::command(ctx, command, state).await,
+        "docs-db-sync" => crate::bot::doc_search::sync_command(ctx, command, state).await,
         _ => Ok(()),
     }
 }
@@ -106,7 +119,22 @@ pub async fn sync(http: &serenity::http::Http, guild_id: GuildId) -> Result<()> 
 
     let commands = COMMANDS
         .iter()
-        .map(|command| CreateCommand::new(command.name).description(command.description))
+        .map(|spec| {
+            let command = CreateCommand::new(spec.name).description(spec.description);
+            if spec.name == "doc-search" {
+                command.add_option(
+                    CreateCommandOption::new(
+                        CommandOptionType::String,
+                        "query",
+                        "Documentation to search for",
+                    )
+                    .required(true)
+                    .set_autocomplete(true),
+                )
+            } else {
+                command
+            }
+        })
         .collect();
     let updated = guild_id
         .set_commands(http, commands)
@@ -141,8 +169,20 @@ fn commands_match(registered: &[Command]) -> bool {
                 existing.kind == CommandType::ChatInput
                     && existing.name == desired.name
                     && existing.description == desired.description
-                    && existing.options.is_empty()
+                    && options_match(existing, desired)
                     && !existing.nsfw
             })
         })
+}
+
+fn options_match(existing: &Command, desired: &CommandSpec) -> bool {
+    if desired.name != "doc-search" {
+        return existing.options.is_empty();
+    }
+
+    existing.options.len() == 1
+        && existing.options[0].name == "query"
+        && existing.options[0].kind == CommandOptionType::String
+        && existing.options[0].required
+        && existing.options[0].autocomplete
 }

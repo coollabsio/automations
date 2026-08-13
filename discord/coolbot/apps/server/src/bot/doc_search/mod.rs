@@ -1,0 +1,348 @@
+mod presentation;
+mod sync;
+
+use std::sync::Arc;
+
+use anyhow::{Context as _, Result};
+use serenity::all::{
+    Channel, ChannelId, ChannelType, CommandDataOptionValue, CommandInteraction,
+    ComponentInteraction, ComponentInteractionDataKind, Context, CreateEmbed,
+    CreateInteractionResponse, CreateInteractionResponseMessage, EditInteractionResponse,
+    EditThread, ForumTagId, GuildChannel, UserId,
+};
+
+use crate::{
+    bot::State,
+    config::{ForumConfig, ProductConfig},
+    database::documentation::{self, Entry},
+};
+
+pub use sync::start;
+
+pub async fn command(ctx: &Context, command: &CommandInteraction, state: &State) -> Result<()> {
+    let Some((product_name, _, _, _)) = configured_thread(ctx, state, command.channel_id).await?
+    else {
+        return command_reply(
+            ctx,
+            command,
+            error("Use this command inside a configured support post."),
+        )
+        .await;
+    };
+    let query = command
+        .data
+        .options
+        .first()
+        .and_then(|option| match &option.value {
+            CommandDataOptionValue::String(value) => Some(value.as_str()),
+            _ => None,
+        })
+        .context("documentation query is missing")?;
+    let results = ranked(
+        &documentation::entries(&state.database, product_name).await?,
+        query,
+    );
+    if results.is_empty() {
+        return command_reply(ctx, command, error("No matching documentation was found.")).await;
+    }
+    command_reply(
+        ctx,
+        command,
+        presentation::documents(product_name, &results[..results.len().min(25)]),
+    )
+    .await
+}
+
+pub async fn autocomplete(
+    ctx: &Context,
+    command: &CommandInteraction,
+    state: &State,
+) -> Result<()> {
+    let query = command
+        .data
+        .options
+        .first()
+        .and_then(|option| match &option.value {
+            CommandDataOptionValue::Autocomplete { value, .. } => Some(value.as_str()),
+            _ => None,
+        })
+        .unwrap_or_default();
+    let product = configured_thread(ctx, state, command.channel_id)
+        .await?
+        .map(|(name, _, _, _)| name);
+    let entries = match product {
+        Some(product) => documentation::entries(&state.database, product).await?,
+        None => Vec::new(),
+    };
+    let choices = ranked(&entries, query).into_iter().take(25).fold(
+        serenity::all::CreateAutocompleteResponse::new(),
+        |response, entry| response.add_string_choice(entry.name.clone(), entry.name),
+    );
+    command
+        .create_response(&ctx.http, CreateInteractionResponse::Autocomplete(choices))
+        .await?;
+    Ok(())
+}
+
+pub async fn sync_command(
+    ctx: &Context,
+    command: &CommandInteraction,
+    state: &State,
+) -> Result<()> {
+    if !authorized(command.member.as_deref(), state)? {
+        return command_reply(
+            ctx,
+            command,
+            error("You are not authorized to synchronize documentation."),
+        )
+        .await;
+    }
+    let Some((product, _, _, _)) = configured_thread(ctx, state, command.channel_id).await? else {
+        return command_reply(
+            ctx,
+            command,
+            error("Use this command inside a configured support post."),
+        )
+        .await;
+    };
+    command.defer_ephemeral(&ctx.http).await?;
+    let outcome = sync::run(state, product).await?;
+    let status = if outcome.updated {
+        "Updated"
+    } else {
+        "Unchanged"
+    };
+    command.edit_response(
+        &ctx.http,
+        EditInteractionResponse::new().embed(
+            CreateEmbed::new().title("Documentation Sync").description(format!(
+                "- Product: `{product}`\n- Status: `{status}`\n- Documents: `{}`\n- HTTP: `{}`\n- ETag: `{}`",
+                outcome.count, outcome.status, outcome.etag.as_deref().unwrap_or("None")
+            )).color(if outcome.updated { 0x57_F287 } else { 0x58_65F2 }),
+        ),
+    ).await?;
+    Ok(())
+}
+
+pub async fn component(
+    ctx: &Context,
+    component: &ComponentInteraction,
+    state: &Arc<State>,
+) -> Result<()> {
+    let id = component.data.custom_id.as_str();
+    if let Some(product) = id.strip_prefix(presentation::DOCUMENT_PREFIX) {
+        component
+            .create_response(&ctx.http, CreateInteractionResponse::Acknowledge)
+            .await?;
+        let name = selected(component)?;
+        let entries = documentation::entries(&state.database, product).await?;
+        let query = entries
+            .into_iter()
+            .find(|entry| entry.name == name)
+            .context("documentation selection expired")?;
+        state
+            .document_selections
+            .lock()
+            .expect("document selection lock poisoned")
+            .insert(component.message.id, query);
+        let options = follower_options(ctx, state, component.channel_id).await?;
+        return component
+            .edit_response(&ctx.http, presentation::users(product, options))
+            .await
+            .map(|_| ())
+            .map_err(Into::into);
+    }
+    if let Some(rest) = id.strip_prefix(presentation::USER_PREFIX) {
+        component
+            .create_response(&ctx.http, CreateInteractionResponse::Acknowledge)
+            .await?;
+        let product = rest;
+        let entry = state
+            .document_selections
+            .lock()
+            .expect("document selection lock poisoned")
+            .remove(&component.message.id)
+            .context("documentation selection expired")?;
+        let target = match selected(component)? {
+            "none" => None,
+            id => Some(UserId::new(id.parse()?)),
+        };
+        component
+            .channel_id
+            .send_message(&ctx.http, presentation::result(&entry, target))
+            .await?;
+        update_tags(ctx, state, component.channel_id).await?;
+        component
+            .edit_response(
+                &ctx.http,
+                EditInteractionResponse::new()
+                    .embed(
+                        CreateEmbed::new()
+                            .description(format!("Documentation sent for `{product}`."))
+                            .color(0x57_F287),
+                    )
+                    .components(Vec::new()),
+            )
+            .await?;
+    }
+    Ok(())
+}
+
+fn ranked(entries: &[Entry], query: &str) -> Vec<Entry> {
+    let query = query.trim().to_ascii_lowercase();
+    let mut matches: Vec<_> = entries
+        .iter()
+        .filter_map(|entry| {
+            let name = entry.name.to_ascii_lowercase();
+            let score = if name == query {
+                0
+            } else if name.starts_with(&query) {
+                1
+            } else if name
+                .split(|c: char| !c.is_alphanumeric())
+                .any(|word| word.starts_with(&query))
+            {
+                2
+            } else if name.contains(&query) {
+                3
+            } else {
+                return None;
+            };
+            Some((score, entry.clone()))
+        })
+        .collect();
+    matches.sort_by(|a, b| a.0.cmp(&b.0).then_with(|| a.1.name.cmp(&b.1.name)));
+    matches.into_iter().map(|(_, entry)| entry).collect()
+}
+
+async fn follower_options(
+    ctx: &Context,
+    state: &State,
+    thread: ChannelId,
+) -> Result<Vec<serenity::all::CreateSelectMenuOption>> {
+    let mut options = Vec::new();
+    for follower in thread.get_thread_members(&ctx.http).await? {
+        if options.len() == 24 {
+            break;
+        }
+        let member = match follower.member {
+            Some(member) => member,
+            None => match ctx.http.get_member(state.guild_id, follower.user_id).await {
+                Ok(member) => member,
+                Err(_) => continue,
+            },
+        };
+        if member.user.bot {
+            continue;
+        }
+        options.push(serenity::all::CreateSelectMenuOption::new(
+            member.nick.as_deref().unwrap_or(&member.user.name),
+            member.user.id.to_string(),
+        ));
+    }
+    options.push(
+        serenity::all::CreateSelectMenuOption::new("No ping", "none")
+            .description("Send without mentioning anyone"),
+    );
+    Ok(options)
+}
+
+async fn update_tags(ctx: &Context, state: &State, thread_id: ChannelId) -> Result<()> {
+    let Some((_, _, forum, thread)) = configured_thread(ctx, state, thread_id).await? else {
+        return Ok(());
+    };
+    let unanswered = forum.tag_automation.unanswered_tag_id()?;
+    let waiting = forum.tag_automation.waiting_for_reply_tag_id()?;
+    let was_unanswered = thread.applied_tags.contains(&unanswered);
+    let mut tags: Vec<ForumTagId> = thread
+        .applied_tags
+        .iter()
+        .copied()
+        .filter(|tag| *tag != unanswered && *tag != waiting)
+        .collect();
+    if was_unanswered {
+        let not_solved = forum.tag_automation.not_solved_tag_id()?;
+        if !tags.contains(&not_solved) {
+            tags.push(not_solved);
+        }
+    }
+    if tags != thread.applied_tags {
+        let _guard = state.tag_automation_lock.lock().await;
+        thread_id
+            .edit_thread(
+                &ctx.http,
+                EditThread::new()
+                    .applied_tags(tags)
+                    .audit_log_reason("Documentation sent to support post"),
+            )
+            .await?;
+    }
+    Ok(())
+}
+
+async fn configured_thread<'a>(
+    ctx: &Context,
+    state: &'a State,
+    id: ChannelId,
+) -> Result<Option<(&'a str, &'a ProductConfig, &'a ForumConfig, GuildChannel)>> {
+    let Channel::Guild(thread) = id.to_channel(&ctx.http).await? else {
+        return Ok(None);
+    };
+    if !matches!(
+        thread.kind,
+        ChannelType::PublicThread | ChannelType::PrivateThread | ChannelType::NewsThread
+    ) {
+        return Ok(None);
+    }
+    let Some(parent) = thread.parent_id else {
+        return Ok(None);
+    };
+    Ok(state.config.products.iter().find_map(|(name, product)| {
+        product
+            .forums
+            .values()
+            .find(|forum| {
+                forum.channel_id().is_ok_and(|id| id == parent)
+                    && !forum.ignores_post(thread.id)
+                    && product.documentation.is_some()
+            })
+            .map(|forum| (name.as_str(), product, forum, thread.clone()))
+    }))
+}
+
+fn selected(component: &ComponentInteraction) -> Result<&str> {
+    let ComponentInteractionDataKind::StringSelect { values } = &component.data.kind else {
+        anyhow::bail!("invalid documentation selection");
+    };
+    values
+        .first()
+        .map(String::as_str)
+        .context("empty documentation selection")
+}
+
+fn authorized(member: Option<&serenity::all::Member>, state: &State) -> Result<bool> {
+    Ok(member.is_some_and(|member| {
+        state
+            .config
+            .authorization
+            .authorized_role_id()
+            .is_ok_and(|role| member.roles.contains(&role))
+    }))
+}
+
+fn error(description: &str) -> CreateInteractionResponseMessage {
+    CreateInteractionResponseMessage::new()
+        .embed(CreateEmbed::new().description(description).color(0xED_4245))
+        .ephemeral(true)
+}
+
+async fn command_reply(
+    ctx: &Context,
+    command: &CommandInteraction,
+    message: CreateInteractionResponseMessage,
+) -> Result<()> {
+    command
+        .create_response(&ctx.http, CreateInteractionResponse::Message(message))
+        .await?;
+    Ok(())
+}
