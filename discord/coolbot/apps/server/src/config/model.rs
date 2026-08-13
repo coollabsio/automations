@@ -378,6 +378,17 @@ impl Config {
             })
             .collect()
     }
+
+    pub fn forum_label(&self, channel_id: ChannelId) -> Option<String> {
+        self.products.iter().find_map(|(product, config)| {
+            config.forums.iter().find_map(|(forum, config)| {
+                config
+                    .channel_id()
+                    .is_ok_and(|id| id == channel_id)
+                    .then(|| format!("{} — {}", display_name(product), display_name(forum)))
+            })
+        })
+    }
 }
 
 fn display_name(value: &str) -> String {

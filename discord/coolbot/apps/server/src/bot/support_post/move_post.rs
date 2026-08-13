@@ -2,8 +2,8 @@ use std::sync::Arc;
 
 use anyhow::{Context as _, Result, bail};
 use serenity::all::{
-    ChannelId, CreateAllowedMentions, CreateAttachment, CreateEmbed, CreateMessage, ExecuteWebhook,
-    GetMessages, Mentionable, Message, Webhook,
+    Channel, ChannelId, CreateActionRow, CreateAllowedMentions, CreateAttachment, CreateButton,
+    CreateEmbed, CreateMessage, ExecuteWebhook, GetMessages, Mentionable, Message, Webhook,
 };
 use tracing::warn;
 
@@ -87,6 +87,14 @@ pub async fn run(
         "https://discord.com/channels/{}/{}/{}",
         state.guild_id, thread_id, starter.id
     );
+    let source_name = match trigger.channel_id.to_channel(&ctx.http).await {
+        Ok(Channel::Guild(channel)) => format!("#{}", channel.name),
+        _ => "the original channel".to_string(),
+    };
+    let destination_name = state
+        .config
+        .forum_label(destination)
+        .unwrap_or_else(|| "the support forum".to_string());
     let source_notification = trigger
         .channel_id
         .send_message(
@@ -114,14 +122,19 @@ pub async fn run(
         .author
         .direct_message(
             &ctx.http,
-            CreateMessage::new().embed(
-                CreateEmbed::new()
-                    .title("Your support post is ready")
-                    .description(format!(
-                        "Your messages were moved to the appropriate support forum.\n\n[Continue the conversation]({jump})"
-                    ))
-                    .color(0x57F287),
-            ),
+            CreateMessage::new()
+                .embed(
+                    CreateEmbed::new()
+                        .title("Your message was moved to a support post")
+                        .description(format!(
+                            "A Coolify team member moved your recent Discord messages into **{destination_name}** so the community can help you in the correct place.\n\n- From: `{source_name}`\n- Moved to: `{destination_name}`\n- Reason: `Support questions are moved into dedicated forum posts to keep discussions organized and make it easier for others to respond.`\n- Next step: `Continue the conversation in your new support post.`"
+                        ))
+                        .color(0x57F287),
+                )
+                .components(vec![CreateActionRow::Buttons(vec![
+                    CreateButton::new_link(&jump)
+                        .label("Open support post"),
+                ])]),
         )
         .await;
     if let Err(error) = &dm_result {
