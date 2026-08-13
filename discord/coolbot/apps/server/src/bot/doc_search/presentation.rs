@@ -6,40 +6,19 @@ use serenity::all::{
 
 use crate::database::documentation::Entry;
 
-pub const DOCUMENT_PREFIX: &str = "doc-search:document:";
 pub const USER_PREFIX: &str = "doc-search:user:";
-
-pub fn documents(product: &str, entries: &[Entry]) -> CreateInteractionResponseMessage {
-    let options = entries
-        .iter()
-        .map(|entry| CreateSelectMenuOption::new(&entry.name, &entry.name))
-        .collect();
-    let select = CreateSelectMenu::new(
-        format!("{DOCUMENT_PREFIX}{product}"),
-        CreateSelectMenuKind::String { options },
-    )
-    .placeholder("Choose a document");
-    CreateInteractionResponseMessage::new()
-        .embed(
-            CreateEmbed::new()
-                .title("Documentation Search")
-                .description("Choose the most relevant documentation result.")
-                .color(0x58_65F2),
-        )
-        .components(vec![CreateActionRow::SelectMenu(select)])
-        .ephemeral(true)
-}
 
 pub fn users(
     product: &str,
+    selection: u64,
     options: Vec<CreateSelectMenuOption>,
-) -> serenity::all::EditInteractionResponse {
+) -> CreateInteractionResponseMessage {
     let select = CreateSelectMenu::new(
-        format!("{USER_PREFIX}{product}"),
+        format!("{USER_PREFIX}{selection}:{product}"),
         CreateSelectMenuKind::String { options },
     )
     .placeholder("Choose who to notify");
-    serenity::all::EditInteractionResponse::new()
+    CreateInteractionResponseMessage::new()
         .embed(
             CreateEmbed::new()
                 .title("Select User to Ping")
@@ -47,6 +26,7 @@ pub fn users(
                 .color(0x58_65F2),
         )
         .components(vec![CreateActionRow::SelectMenu(select)])
+        .ephemeral(true)
 }
 
 pub fn result(entry: &Entry, target: Option<UserId>) -> CreateMessage {

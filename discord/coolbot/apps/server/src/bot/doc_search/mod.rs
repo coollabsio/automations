@@ -38,17 +38,29 @@ pub async fn command(ctx: &Context, command: &CommandInteraction, state: &State)
             _ => None,
         })
         .context("documentation query is missing")?;
-    let results = ranked(
-        &documentation::entries(&state.database, product_name).await?,
-        query,
-    );
-    if results.is_empty() {
-        return command_reply(ctx, command, error("No matching documentation was found.")).await;
-    }
+    let entry = documentation::entries(&state.database, product_name)
+        .await?
+        .into_iter()
+        .find(|entry| entry.name == query);
+    let Some(entry) = entry else {
+        return command_reply(
+            ctx,
+            command,
+            error("Select a documentation guide from the command suggestions."),
+        )
+        .await;
+    };
+    let options = follower_options(ctx, state, command.channel_id).await?;
+    let selection = command.id.get();
+    state
+        .document_selections
+        .lock()
+        .expect("document selection lock poisoned")
+        .insert(selection, entry);
     command_reply(
         ctx,
         command,
-        presentation::documents(product_name, &results[..results.len().min(25)]),
+        presentation::users(product_name, selection, options),
     )
     .await
 }
@@ -130,38 +142,19 @@ pub async fn component(
     state: &Arc<State>,
 ) -> Result<()> {
     let id = component.data.custom_id.as_str();
-    if let Some(product) = id.strip_prefix(presentation::DOCUMENT_PREFIX) {
-        component
-            .create_response(&ctx.http, CreateInteractionResponse::Acknowledge)
-            .await?;
-        let name = selected(component)?;
-        let entries = documentation::entries(&state.database, product).await?;
-        let query = entries
-            .into_iter()
-            .find(|entry| entry.name == name)
-            .context("documentation selection expired")?;
-        state
-            .document_selections
-            .lock()
-            .expect("document selection lock poisoned")
-            .insert(component.message.id, query);
-        let options = follower_options(ctx, state, component.channel_id).await?;
-        return component
-            .edit_response(&ctx.http, presentation::users(product, options))
-            .await
-            .map(|_| ())
-            .map_err(Into::into);
-    }
     if let Some(rest) = id.strip_prefix(presentation::USER_PREFIX) {
         component
             .create_response(&ctx.http, CreateInteractionResponse::Acknowledge)
             .await?;
-        let product = rest;
+        let (selection, product) = rest
+            .split_once(':')
+            .context("invalid documentation selection")?;
+        let selection = selection.parse()?;
         let entry = state
             .document_selections
             .lock()
             .expect("document selection lock poisoned")
-            .remove(&component.message.id)
+            .remove(&selection)
             .context("documentation selection expired")?;
         let target = match selected(component)? {
             "none" => None,

@@ -44,7 +44,7 @@ pub struct State {
     incomplete_worker_started: AtomicBool,
     closure_worker_started: AtomicBool,
     documentation_worker_started: AtomicBool,
-    document_selections: Mutex<HashMap<MessageId, crate::database::documentation::Entry>>,
+    document_selections: Mutex<HashMap<u64, crate::database::documentation::Entry>>,
     presence_reconciler_started: AtomicBool,
     recovery_worker_started: AtomicBool,
     started_at: Instant,
