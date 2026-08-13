@@ -80,9 +80,7 @@ pub async fn modal(ctx: &Context, modal: &ModalInteraction, state: &State) -> Re
                     "Hey <@{}>, you received a private submission.",
                     request.staff_user_id
                 ))
-                .allowed_mentions(
-                    CreateAllowedMentions::new().users([request.staff_user_id, modal.user.id]),
-                )
+                .allowed_mentions(CreateAllowedMentions::new().users([request.staff_user_id]))
                 .embed(presentation::submission(modal.user.id, &post_url, details)),
         )
         .await
