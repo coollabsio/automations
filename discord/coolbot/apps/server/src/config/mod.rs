@@ -12,6 +12,14 @@ pub struct Settings {
     pub environment: Environment,
     pub bot_token: String,
     pub config: Config,
+    pub paging: PagingSecrets,
+}
+
+#[derive(Clone)]
+pub struct PagingSecrets {
+    pub topic: Option<String>,
+    pub response_topic: Option<String>,
+    pub access_token: Option<String>,
 }
 
 impl Settings {
@@ -40,6 +48,18 @@ impl Settings {
             environment,
             bot_token,
             config,
+            paging: PagingSecrets {
+                topic: optional_env("NTFY_TOPIC"),
+                response_topic: optional_env("NTFY_RESPONSE_TOPIC"),
+                access_token: optional_env("NTFY_ACCESS_TOKEN"),
+            },
         })
     }
+}
+
+fn optional_env(name: &str) -> Option<String> {
+    env::var(name)
+        .ok()
+        .map(|value| value.trim().to_owned())
+        .filter(|value| !value.is_empty())
 }

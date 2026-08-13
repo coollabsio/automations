@@ -28,6 +28,12 @@
   "private_details": {
     "channel_id": "1451459250936086578"
   },
+  "paging": {
+    "enabled": true,
+    "base_url": "https://ntfy.sh",
+    "duplicate_cooldown_minutes": 15,
+    "response_timeout_hours": 12
+  },
   "products": {
     "coolify": {
       "forums": {

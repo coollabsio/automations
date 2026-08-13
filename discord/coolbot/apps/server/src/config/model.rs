@@ -13,7 +13,16 @@ pub struct Config {
     pub database: DatabaseConfig,
     pub authorization: AuthorizationConfig,
     pub private_details: PrivateDetailsConfig,
+    pub paging: PagingConfig,
     pub products: BTreeMap<String, ProductConfig>,
+}
+
+#[derive(Clone, Debug, Deserialize)]
+pub struct PagingConfig {
+    pub enabled: bool,
+    pub base_url: String,
+    pub duplicate_cooldown_minutes: u64,
+    pub response_timeout_hours: u64,
 }
 
 #[derive(Clone, Debug, Deserialize)]
@@ -260,6 +269,13 @@ impl Config {
         self.logging.error_thread_id()?;
         self.authorization.authorized_role_id()?;
         self.private_details.channel_id()?;
+        validate_http_url(&self.paging.base_url, "paging.base_url")?;
+        if self.paging.duplicate_cooldown_minutes == 0 {
+            bail!("paging.duplicate_cooldown_minutes must be greater than zero");
+        }
+        if self.paging.response_timeout_hours != 12 {
+            bail!("paging.response_timeout_hours must be 12 to match ntfy.sh retention");
+        }
 
         if self.presence.activity.text.trim().is_empty() {
             bail!("presence.activity.text cannot be empty");
