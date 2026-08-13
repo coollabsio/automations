@@ -12,7 +12,19 @@ pub struct Config {
     pub commands: CommandConfig,
     pub database: DatabaseConfig,
     pub authorization: AuthorizationConfig,
+    pub private_details: PrivateDetailsConfig,
     pub products: BTreeMap<String, ProductConfig>,
+}
+
+#[derive(Clone, Debug, Deserialize)]
+pub struct PrivateDetailsConfig {
+    channel_id: String,
+}
+
+impl PrivateDetailsConfig {
+    pub fn channel_id(&self) -> Result<ChannelId> {
+        parse_id(&self.channel_id, "private_details.channel_id").map(ChannelId::new)
+    }
 }
 
 #[derive(Clone, Debug, Deserialize)]
@@ -240,6 +252,7 @@ impl Config {
         self.logging.info_thread_id()?;
         self.logging.error_thread_id()?;
         self.authorization.authorized_role_id()?;
+        self.private_details.channel_id()?;
 
         if self.presence.activity.text.trim().is_empty() {
             bail!("presence.activity.text cannot be empty");
