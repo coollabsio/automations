@@ -241,8 +241,11 @@ async fn request_details(
             &ctx.http,
             CreateInteractionResponse::UpdateMessage(
                 CreateInteractionResponseMessage::new()
-                    .content("Information request sent.")
-                    .embeds(Vec::new())
+                    .embed(
+                        CreateEmbed::new()
+                            .description("Information request sent.")
+                            .color(0x57_F287),
+                    )
                     .components(Vec::new()),
             ),
         )
