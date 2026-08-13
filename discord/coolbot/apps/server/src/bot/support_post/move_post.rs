@@ -2,8 +2,8 @@ use std::sync::Arc;
 
 use anyhow::{Context as _, Result, bail};
 use serenity::all::{
-    ChannelId, CreateAllowedMentions, CreateAttachment, CreateEmbed, CreateForumPost,
-    CreateMessage, GetMessages, Mentionable, Message,
+    ChannelId, CreateAllowedMentions, CreateAttachment, CreateEmbed, CreateMessage, ExecuteWebhook,
+    GetMessages, Mentionable, Message, Webhook,
 };
 use tracing::warn;
 
@@ -18,6 +18,12 @@ pub async fn run(
     let replied = super::resolve_reference(ctx, trigger)
         .await?
         .context("replied message no longer exists")?;
+    let webhook = super::webhook::resolve(ctx, state, destination).await?;
+    let owner = state
+        .guild_id
+        .member(&ctx.http, replied.author.id)
+        .await
+        .context("failed to resolve support post owner")?;
     let messages = collect_messages(ctx, trigger, &replied).await?;
     let content = messages
         .iter()
@@ -29,37 +35,49 @@ pub async fn run(
         .join("\n\n");
     let attachments = download_attachments(&messages).await?;
     let attachment_count = attachments.len();
+    let character_count = content.chars().count();
     let title = post_title(&replied);
-    let mut initial = format!("{} needs assistance!", replied.author.mention());
-    if !content.is_empty() {
-        initial.push_str(&format!("\n\n__**Original Message:**__\n{content}"));
-    }
-    if attachment_count > 0 {
-        initial.push_str(&format!("\n\nAttached **{attachment_count}** files"));
-    }
+    let initial = if content.is_empty() {
+        "Support request".to_string()
+    } else {
+        content
+    };
     let mut chunks = split_message(&initial).into_iter();
     let first = chunks
         .next()
         .unwrap_or_else(|| "Support request".to_string());
-    let thread = destination
-        .create_forum_post(
+    let identity = RelayIdentity::from_member(&owner);
+    let first_files = attachments.iter().take(10).cloned();
+    let starter = webhook
+        .execute(
             &ctx.http,
-            CreateForumPost::new(
-                title,
-                CreateMessage::new()
-                    .content(first)
-                    .allowed_mentions(CreateAllowedMentions::new().users([replied.author.id])),
-            ),
+            true,
+            identity
+                .apply(ExecuteWebhook::new())
+                .thread_name(title)
+                .content(first)
+                .files(first_files)
+                .allowed_mentions(CreateAllowedMentions::new()),
         )
         .await
-        .context("failed to create destination forum post")?;
+        .context("failed to create destination forum post through relay webhook")?
+        .context("Discord did not return the relay starter message")?;
+    let thread_id = starter.channel_id;
 
-    let copy_result = copy_remainder(ctx, thread.id, chunks.collect(), attachments).await;
+    let copy_result = copy_remainder(
+        ctx,
+        &webhook,
+        &identity,
+        thread_id,
+        chunks.collect(),
+        attachments.into_iter().skip(10).collect(),
+    )
+    .await;
     if let Err(error) = copy_result {
-        if let Err(cleanup_error) = thread.id.delete(&ctx.http).await {
+        if let Err(cleanup_error) = thread_id.delete(&ctx.http).await {
             return Err(error).context(format!(
                 "partial post {} could not be removed: {cleanup_error}",
-                thread.id
+                thread_id
             ));
         }
         return Err(error).context("partial destination was removed");
@@ -67,7 +85,7 @@ pub async fn run(
 
     let jump = format!(
         "https://discord.com/channels/{}/{}/{}",
-        state.guild_id, thread.id, thread.id
+        state.guild_id, thread_id, starter.id
     );
     let source_notification = trigger
         .channel_id
@@ -115,7 +133,7 @@ pub async fn run(
         state,
         trigger,
         &replied,
-        content.chars().count(),
+        character_count,
         attachment_count,
         &jump,
         dm_result.is_ok(),
@@ -142,7 +160,7 @@ pub async fn run(
             state,
             format!(
                 "Support post {} was created, but source cleanup was incomplete:\n{}",
-                thread.id,
+                thread_id,
                 cleanup_errors.join("\n")
             ),
         )
@@ -209,15 +227,20 @@ async fn download_attachments(messages: &[Message]) -> Result<Vec<CreateAttachme
 
 async fn copy_remainder(
     ctx: &serenity::all::Context,
+    webhook: &Webhook,
+    identity: &RelayIdentity,
     thread_id: ChannelId,
     chunks: Vec<String>,
     attachments: Vec<CreateAttachment>,
 ) -> Result<()> {
     for chunk in chunks {
-        thread_id
-            .send_message(
+        webhook
+            .execute(
                 &ctx.http,
-                CreateMessage::new()
+                false,
+                identity
+                    .apply(ExecuteWebhook::new())
+                    .in_thread(thread_id)
                     .content(chunk)
                     .allowed_mentions(CreateAllowedMentions::new()),
             )
@@ -225,8 +248,16 @@ async fn copy_remainder(
             .context("failed to copy message content")?;
     }
     for batch in attachments.chunks(10) {
-        thread_id
-            .send_message(&ctx.http, CreateMessage::new().files(batch.iter().cloned()))
+        webhook
+            .execute(
+                &ctx.http,
+                false,
+                identity
+                    .apply(ExecuteWebhook::new())
+                    .in_thread(thread_id)
+                    .files(batch.iter().cloned())
+                    .allowed_mentions(CreateAllowedMentions::new()),
+            )
             .await
             .context("failed to copy attachments")?;
     }
@@ -235,6 +266,27 @@ async fn copy_remainder(
         .await
         .context("failed to send support guidelines")?;
     Ok(())
+}
+
+struct RelayIdentity {
+    name: String,
+    avatar_url: Option<String>,
+}
+
+impl RelayIdentity {
+    fn from_member(member: &serenity::all::Member) -> Self {
+        Self {
+            name: member.display_name().to_owned(),
+            avatar_url: member.avatar_url().or_else(|| member.user.avatar_url()),
+        }
+    }
+
+    fn apply(&self, webhook: ExecuteWebhook) -> ExecuteWebhook {
+        let webhook = webhook.username(&self.name);
+        self.avatar_url
+            .as_ref()
+            .map_or(webhook.clone(), |avatar| webhook.avatar_url(avatar))
+    }
 }
 
 #[allow(clippy::too_many_arguments)]
