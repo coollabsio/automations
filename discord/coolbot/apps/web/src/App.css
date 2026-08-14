@@ -124,6 +124,7 @@
 .status.open::before { background: var(--warning); }
 .status.solved::before { background: var(--success); }
 .status.review::before { background: #a78bfa; }
+.status.danger::before { background: #f87171; }
 .metadata-badge { display: inline-flex; height: 1.5rem; align-items: center; border: 1px solid rgb(255 255 255 / 12%); border-radius: 999px; padding: 0 0.5rem; color: var(--fg-dim); background: rgb(255 255 255 / 7%); font-size: 12px; font-weight: 500; line-height: 1; white-space: nowrap; }
 .workflow-count { color: var(--fg-dim); font-size: 12px; white-space: nowrap; }
 .workflow-timing { display: flex; flex-direction: column; gap: 0.1875rem; white-space: nowrap; }
@@ -152,6 +153,12 @@
 .messages-table .post-title { max-width: 11rem; }
 .rule-pattern { display: block; max-width: 11rem; overflow: hidden; color: var(--fg-dim); font-family: var(--mono); font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
 .rule-response { display: block; max-width: 16rem; overflow: hidden; color: var(--fg-dim); text-overflow: ellipsis; white-space: nowrap; }
+.moderation-table { min-width: 60rem; }
+.warning-callout { display: flex; align-items: flex-start; gap: 0.625rem; margin-bottom: 1.25rem; border: 1px solid rgb(248 113 113 / 18%); border-radius: 0.5rem; padding: 0.75rem 1rem; color: #f87171; background: rgb(248 113 113 / 7%); font-size: 12px; line-height: 1.5; }
+.warning-callout svg { flex: 0 0 auto; margin-top: 0.0625rem; }
+.warning-callout p { margin: 0; }
+.destructive-button { color: #fca5a5; background: rgb(248 113 113 / 9%); }
+.destructive-button:hover { background: rgb(248 113 113 / 14%); }
 .priority-badge { display: inline-flex; height: 1.5rem; align-items: center; gap: 0.375rem; border: 1px solid rgb(255 255 255 / 12%); border-radius: 999px; padding: 0 0.5rem; color: white; background: rgb(255 255 255 / 7%); font-size: 12px; font-weight: 500; line-height: 1; white-space: nowrap; }
 .priority-badge::before { content: ''; width: 0.375rem; height: 0.375rem; flex: 0 0 auto; border-radius: 999px; background: var(--fg-faint); }
 .priority-badge.urgent::before { background: #f87171; }
