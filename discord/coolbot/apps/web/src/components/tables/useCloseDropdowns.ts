@@ -4,7 +4,14 @@ export function useCloseDropdowns(first: RefObject<HTMLDetailsElement | null>, s
   useEffect(() => {
     function closeOnOutsideClick(event: PointerEvent) {
       const target = event.target as Node
-      if (first.current?.contains(target) || second.current?.contains(target)) return
+      if (first.current?.contains(target)) {
+        second.current?.removeAttribute('open')
+        return
+      }
+      if (second.current?.contains(target)) {
+        first.current?.removeAttribute('open')
+        return
+      }
       first.current?.removeAttribute('open')
       second.current?.removeAttribute('open')
     }
