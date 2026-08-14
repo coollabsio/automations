@@ -22,9 +22,9 @@ use crate::bot::State;
 
 const SELECT_PREFIX: &str = "support-post:";
 
-pub async fn handle_message(ctx: &Context, message: &Message, state: &Arc<State>) -> Result<bool> {
+pub async fn handle_message(ctx: &Context, message: &Message, state: &Arc<State>) -> Result<()> {
     let Some(bot_id) = state.user_id.get().copied() else {
-        return Ok(false);
+        return Ok(());
     };
     if message.author.bot
         || message.guild_id != Some(state.guild_id)
@@ -33,7 +33,7 @@ pub async fn handle_message(ctx: &Context, message: &Message, state: &Arc<State>
         || message.poll.is_some()
         || !is_exact_mention(&message.content, bot_id.get())
     {
-        return Ok(false);
+        return Ok(());
     }
 
     let channel = message
@@ -42,19 +42,19 @@ pub async fn handle_message(ctx: &Context, message: &Message, state: &Arc<State>
         .await
         .context("failed to resolve trigger channel")?;
     let Channel::Guild(channel) = channel else {
-        return Ok(false);
+        return Ok(());
     };
     if !matches!(channel.kind, ChannelType::Text | ChannelType::News)
         || state.config.forum_for_channel(channel.id).is_some()
     {
-        return Ok(false);
+        return Ok(());
     }
 
     let Some(replied) = resolve_reference(ctx, message).await? else {
-        return Ok(false);
+        return Ok(());
     };
     if replied.author.bot {
-        return Ok(false);
+        return Ok(());
     }
 
     if !is_authorized(ctx, message, state).await? {
@@ -82,7 +82,7 @@ pub async fn handle_message(ctx: &Context, message: &Message, state: &Arc<State>
                 .await;
             }
         }
-        return Ok(true);
+        return Ok(());
     }
 
     let options = state
@@ -119,7 +119,7 @@ pub async fn handle_message(ctx: &Context, message: &Message, state: &Arc<State>
         let _ = prompt.delete(&http).await;
     });
 
-    Ok(true)
+    Ok(())
 }
 
 pub async fn handle_selection(

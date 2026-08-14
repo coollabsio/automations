@@ -40,7 +40,7 @@ pub struct StatsSnapshot {
     client_latency: Vec<MetricPoint>,
     gateway_latency: Vec<MetricPoint>,
     rest_latency: Vec<MetricPoint>,
-    events: Vec<MetricPoint>,
+    events_received: Vec<MetricPoint>,
     errors: Vec<MetricPoint>,
     rate_limit_hits: Vec<MetricPoint>,
 }
@@ -49,7 +49,7 @@ pub struct Metrics {
     client_latency: Mutex<Series>,
     gateway_latency: Mutex<Series>,
     rest_latency: Mutex<Series>,
-    events: Mutex<Series>,
+    events_received: Mutex<Series>,
     errors: Mutex<Series>,
     rate_limit_hits: Mutex<Series>,
     updates: broadcast::Sender<()>,
@@ -62,7 +62,7 @@ impl Metrics {
             client_latency: Mutex::new(Series::default()),
             gateway_latency: Mutex::new(Series::default()),
             rest_latency: Mutex::new(Series::default()),
-            events: Mutex::new(Series::default()),
+            events_received: Mutex::new(Series::default()),
             errors: Mutex::new(Series::default()),
             rate_limit_hits: Mutex::new(Series::default()),
             updates,
@@ -78,10 +78,10 @@ impl Metrics {
         self.notify();
     }
 
-    pub fn record_event(&self) {
-        self.events
+    pub fn record_received_event(&self) {
+        self.events_received
             .lock()
-            .expect("events lock poisoned")
+            .expect("received events lock poisoned")
             .increment(unix_millis());
         self.notify();
     }
@@ -109,7 +109,7 @@ impl Metrics {
         let (gateway_latency, latest_gateway_latency) =
             snapshot_series(&self.gateway_latency, cutoff);
         let (rest_latency, latest_rest_latency) = snapshot_series(&self.rest_latency, cutoff);
-        let (events, _) = snapshot_series(&self.events, cutoff);
+        let (events_received, _) = snapshot_series(&self.events_received, cutoff);
         let (errors, _) = snapshot_series(&self.errors, cutoff);
         let (rate_limit_hits, _) = snapshot_series(&self.rate_limit_hits, cutoff);
         StatsSnapshot {
@@ -130,7 +130,7 @@ impl Metrics {
             client_latency,
             gateway_latency,
             rest_latency,
-            events,
+            events_received,
             errors,
             rate_limit_hits,
         }
@@ -193,8 +193,8 @@ pub fn record_client_latency(state: &State, interaction_id: u64) {
         .record_client_latency(unix_millis().saturating_sub(created_at));
 }
 
-pub fn record_event(state: &State) {
-    state.metrics.record_event();
+pub fn record_received_event(state: &State) {
+    state.metrics.record_received_event();
 }
 
 pub fn record_error(state: &State) {

@@ -11,12 +11,12 @@ use crate::{
     config::ForumConfig,
 };
 
-pub async fn handle_message(ctx: &Context, message: &Message, state: &Arc<State>) -> Result<bool> {
+pub async fn handle_message(ctx: &Context, message: &Message, state: &Arc<State>) -> Result<()> {
     if message.guild_id != Some(state.guild_id) {
-        return Ok(false);
+        return Ok(());
     }
     let Some(bot_id) = state.user_id.get().copied() else {
-        return Ok(false);
+        return Ok(());
     };
 
     let _guard = state.tag_automation_lock.lock().await;
@@ -26,22 +26,22 @@ pub async fn handle_message(ctx: &Context, message: &Message, state: &Arc<State>
         .await
         .context("failed to resolve support post channel")?;
     let Channel::Guild(thread) = channel else {
-        return Ok(false);
+        return Ok(());
     };
     if !matches!(
         thread.kind,
         ChannelType::PublicThread | ChannelType::PrivateThread | ChannelType::NewsThread
     ) {
-        return Ok(false);
+        return Ok(());
     }
     let Some(parent_id) = thread.parent_id else {
-        return Ok(false);
+        return Ok(());
     };
     let Some(forum) = state.config.forum_for_channel(parent_id) else {
-        return Ok(false);
+        return Ok(());
     };
     if forum.ignores_post(thread.id) {
-        return Ok(false);
+        return Ok(());
     }
 
     if message.id.get() == thread.id.get() {
@@ -50,7 +50,7 @@ pub async fn handle_message(ctx: &Context, message: &Message, state: &Arc<State>
         update_reply_tags(ctx, state, message, &thread, forum, bot_id).await?;
     }
 
-    Ok(message.id.get() == thread.id.get() || !message.author.bot)
+    Ok(())
 }
 
 async fn initialize_post(
