@@ -1,4 +1,4 @@
-import type { DataPoint } from '../stats/statsData'
+import type { DataPoint } from '../stats/statsTypes'
 
 const day = 24 * 60 * 60 * 1000
 const today = new Date()

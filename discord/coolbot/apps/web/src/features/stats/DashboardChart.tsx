@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState, type MouseEvent } from 'react'
-import type { DataPoint } from './statsData'
+import type { DataPoint } from './statsTypes'
 
 type DashboardChartProps = {
   title: string
