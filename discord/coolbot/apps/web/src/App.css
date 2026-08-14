@@ -45,7 +45,7 @@
 .nav-item svg { width: 18px; height: 18px; flex: 0 0 auto; opacity: 0.9; }
 
 .sidebar-footer { position: sticky; bottom: 0; display: flex; min-height: 3rem; align-items: center; justify-content: space-between; gap: 0.25rem; border-top: 1px solid rgb(255 255 255 / 6%); padding: 0.5rem 0.75rem; background: var(--panel); }
-.account-switcher { display: flex; width: min(9rem, 100%); min-width: 0; height: 2rem; align-items: center; gap: 0.375rem; border: 1px solid rgb(255 255 255 / 8%); border-radius: 999px; padding: 0 0.5rem; color: var(--fg); background: rgb(255 255 255 / 6%); box-shadow: 0 1px 2px rgb(0 0 0 / 5%); transition: background 150ms; }
+.account-switcher { display: flex; width: min(10rem, 100%); min-width: 0; height: 2rem; align-items: center; gap: 0.375rem; border: 1px solid rgb(255 255 255 / 8%); border-radius: 999px; padding: 0 0.5rem; color: var(--fg); background: rgb(255 255 255 / 6%); box-shadow: 0 1px 2px rgb(0 0 0 / 5%); transition: background 150ms; }
 .account-switcher:hover { background: rgb(255 255 255 / 10%); }
 .account-avatar { display: block; width: 1.25rem; height: 1.25rem; flex: 0 0 auto; border-radius: 999px; object-fit: cover; }
 .account-name { min-width: 0; overflow: hidden; flex: 1; font-size: 12px; font-weight: 500; text-align: left; text-overflow: ellipsis; white-space: nowrap; }
@@ -276,7 +276,7 @@
   .sidebar-collapsed .sidebar-search, .sidebar-collapsed .nav-item { width: 100%; justify-content: flex-start; margin-inline: 0; padding: 0 0.625rem; }
   .sidebar-collapsed .sidebar-search { justify-content: space-between; }
   .sidebar-collapsed .sidebar-footer { flex-direction: row; }
-  .sidebar-collapsed .account-switcher { width: min(9rem, 100%); justify-content: flex-start; padding: 0 0.5rem; }
+  .sidebar-collapsed .account-switcher { width: min(10rem, 100%); justify-content: flex-start; padding: 0 0.5rem; }
   .collapse-button { display: none; }
   .main, .sidebar-collapsed .main { margin-left: 0; }
   .topbar, .sidebar-collapsed .topbar { position: sticky; left: auto; }
