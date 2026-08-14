@@ -93,24 +93,19 @@ impl Metrics {
     pub fn snapshot(&self, state: &State, hours: f64) -> StatsSnapshot {
         let now = unix_millis();
         let cutoff = now.saturating_sub((hours.clamp(0.5, 24.0) * 3_600_000.0) as u64);
+        let (client_latency, latest_client_latency) = snapshot_series(&self.client_latency, cutoff);
+        let (gateway_latency, latest_gateway_latency) =
+            snapshot_series(&self.gateway_latency, cutoff);
+        let (rest_latency, latest_rest_latency) = snapshot_series(&self.rest_latency, cutoff);
+        let (interactions, _) = snapshot_series(&self.interactions, cutoff);
+        let (errors, _) = snapshot_series(&self.errors, cutoff);
+        let (rate_limit_hits, _) = snapshot_series(&self.rate_limit_hits, cutoff);
         StatsSnapshot {
             generated_at: now,
             summary: StatsSummary {
-                client_latency: self
-                    .client_latency
-                    .lock()
-                    .expect("client latency lock poisoned")
-                    .latest(),
-                gateway_latency: self
-                    .gateway_latency
-                    .lock()
-                    .expect("gateway latency lock poisoned")
-                    .latest(),
-                rest_latency: self
-                    .rest_latency
-                    .lock()
-                    .expect("REST latency lock poisoned")
-                    .latest(),
+                client_latency: latest_client_latency,
+                gateway_latency: latest_gateway_latency,
+                rest_latency: latest_rest_latency,
                 uptime_seconds: state.started_at.elapsed().as_secs(),
                 session_age_seconds: state
                     .session_started_at
@@ -120,36 +115,12 @@ impl Metrics {
                     .as_secs(),
                 gateway_reconnects: state.reconnects.load(Ordering::Relaxed),
             },
-            client_latency: self
-                .client_latency
-                .lock()
-                .expect("client latency lock poisoned")
-                .since(cutoff),
-            gateway_latency: self
-                .gateway_latency
-                .lock()
-                .expect("gateway latency lock poisoned")
-                .since(cutoff),
-            rest_latency: self
-                .rest_latency
-                .lock()
-                .expect("REST latency lock poisoned")
-                .since(cutoff),
-            interactions: self
-                .interactions
-                .lock()
-                .expect("interactions lock poisoned")
-                .since(cutoff),
-            errors: self
-                .errors
-                .lock()
-                .expect("errors lock poisoned")
-                .since(cutoff),
-            rate_limit_hits: self
-                .rate_limit_hits
-                .lock()
-                .expect("rate limit lock poisoned")
-                .since(cutoff),
+            client_latency,
+            gateway_latency,
+            rest_latency,
+            interactions,
+            errors,
+            rate_limit_hits,
         }
     }
 
@@ -160,6 +131,11 @@ impl Metrics {
     fn notify(&self) {
         let _ = self.events.send(());
     }
+}
+
+fn snapshot_series(series: &Mutex<Series>, cutoff: u64) -> (Vec<MetricPoint>, Option<u64>) {
+    let series = series.lock().expect("metric series lock poisoned");
+    (series.since(cutoff), series.latest())
 }
 
 pub fn start(ctx: Context, state: std::sync::Arc<State>) {
