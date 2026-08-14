@@ -331,3 +331,7 @@
 .database-table th:not(:nth-child(2)), .database-table td:not(:nth-child(2)), .migrations-table td { white-space: nowrap; }
 .database-object-name { color: var(--fg); font-family: var(--mono); font-size: 11px; }
 .configuration-section { margin-top: 1.5rem; }
+.honeypot-events-table { min-width: 62rem; }
+.honeypot-channels-table { min-width: 54rem; }
+.honeypot-events-table td, .honeypot-channels-table td { white-space: nowrap; }
+.honeypot-recent { margin-top: 1rem; }
