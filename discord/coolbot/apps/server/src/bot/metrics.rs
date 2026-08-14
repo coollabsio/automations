@@ -40,7 +40,7 @@ pub struct StatsSnapshot {
     client_latency: Vec<MetricPoint>,
     gateway_latency: Vec<MetricPoint>,
     rest_latency: Vec<MetricPoint>,
-    interactions: Vec<MetricPoint>,
+    events: Vec<MetricPoint>,
     errors: Vec<MetricPoint>,
     rate_limit_hits: Vec<MetricPoint>,
 }
@@ -49,36 +49,40 @@ pub struct Metrics {
     client_latency: Mutex<Series>,
     gateway_latency: Mutex<Series>,
     rest_latency: Mutex<Series>,
-    interactions: Mutex<Series>,
+    events: Mutex<Series>,
     errors: Mutex<Series>,
     rate_limit_hits: Mutex<Series>,
-    events: broadcast::Sender<()>,
+    updates: broadcast::Sender<()>,
 }
 
 impl Metrics {
     pub fn new() -> Self {
-        let (events, _) = broadcast::channel(32);
+        let (updates, _) = broadcast::channel(32);
         Self {
             client_latency: Mutex::new(Series::default()),
             gateway_latency: Mutex::new(Series::default()),
             rest_latency: Mutex::new(Series::default()),
-            interactions: Mutex::new(Series::default()),
+            events: Mutex::new(Series::default()),
             errors: Mutex::new(Series::default()),
             rate_limit_hits: Mutex::new(Series::default()),
-            events,
+            updates,
         }
     }
 
-    pub fn record_interaction(&self, latency: u64) {
+    pub fn record_client_latency(&self, latency: u64) {
         let now = unix_millis();
         self.client_latency
             .lock()
             .expect("client latency lock poisoned")
             .push(now, latency);
-        self.interactions
+        self.notify();
+    }
+
+    pub fn record_event(&self) {
+        self.events
             .lock()
-            .expect("interactions lock poisoned")
-            .increment(now);
+            .expect("events lock poisoned")
+            .increment(unix_millis());
         self.notify();
     }
 
@@ -105,7 +109,7 @@ impl Metrics {
         let (gateway_latency, latest_gateway_latency) =
             snapshot_series(&self.gateway_latency, cutoff);
         let (rest_latency, latest_rest_latency) = snapshot_series(&self.rest_latency, cutoff);
-        let (interactions, _) = snapshot_series(&self.interactions, cutoff);
+        let (events, _) = snapshot_series(&self.events, cutoff);
         let (errors, _) = snapshot_series(&self.errors, cutoff);
         let (rate_limit_hits, _) = snapshot_series(&self.rate_limit_hits, cutoff);
         StatsSnapshot {
@@ -126,18 +130,18 @@ impl Metrics {
             client_latency,
             gateway_latency,
             rest_latency,
-            interactions,
+            events,
             errors,
             rate_limit_hits,
         }
     }
 
     pub fn subscribe(&self) -> broadcast::Receiver<()> {
-        self.events.subscribe()
+        self.updates.subscribe()
     }
 
     fn notify(&self) {
-        let _ = self.events.send(());
+        let _ = self.updates.send(());
     }
 }
 
@@ -181,12 +185,16 @@ pub fn start(ctx: Context, state: std::sync::Arc<State>) {
     });
 }
 
-pub fn record_interaction(state: &State, interaction_id: u64) {
+pub fn record_client_latency(state: &State, interaction_id: u64) {
     const DISCORD_EPOCH_MILLIS: u64 = 1_420_070_400_000;
     let created_at = (interaction_id >> 22) + DISCORD_EPOCH_MILLIS;
     state
         .metrics
-        .record_interaction(unix_millis().saturating_sub(created_at));
+        .record_client_latency(unix_millis().saturating_sub(created_at));
+}
+
+pub fn record_event(state: &State) {
+    state.metrics.record_event();
 }
 
 pub fn record_error(state: &State) {

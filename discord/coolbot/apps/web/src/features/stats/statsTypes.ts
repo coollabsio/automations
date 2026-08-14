@@ -13,7 +13,7 @@ export type StatsSnapshot = {
   clientLatency: DataPoint[]
   gatewayLatency: DataPoint[]
   restLatency: DataPoint[]
-  interactions: DataPoint[]
+  events: DataPoint[]
   errors: DataPoint[]
   rateLimitHits: DataPoint[]
 }

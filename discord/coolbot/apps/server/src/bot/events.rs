@@ -18,6 +18,7 @@ use crate::bot::{
 #[async_trait]
 impl EventHandler for Handler {
     async fn ratelimit(&self, data: RatelimitInfo) {
+        metrics::record_event(&self.state);
         metrics::record_rate_limit(&self.state);
         warn!(path = %data.path, timeout_ms = data.timeout.as_millis(), global = data.global, "Discord REST rate limit reached");
     }
@@ -29,6 +30,7 @@ impl EventHandler for Handler {
         metrics::start(ctx.clone(), Arc::clone(&self.state));
 
         if self.state.initialized.swap(true, Ordering::AcqRel) {
+            metrics::record_event(&self.state);
             self.state.reconnects.fetch_add(1, Ordering::Relaxed);
             *self
                 .state
@@ -48,6 +50,7 @@ impl EventHandler for Handler {
             return;
         }
 
+        metrics::record_event(&self.state);
         info!(user = %ready.user.name, guild_id = %self.state.guild_id, "Discord bot is ready");
         solved_workflow::start_closure_worker(ctx.clone(), Arc::clone(&self.state));
         incomplete_post::start(ctx.clone(), Arc::clone(&self.state));
@@ -70,6 +73,7 @@ impl EventHandler for Handler {
     }
 
     async fn resume(&self, ctx: Context, _: serenity::all::ResumedEvent) {
+        metrics::record_event(&self.state);
         self.state.reconnects.fetch_add(1, Ordering::Relaxed);
         *self
             .state
@@ -81,7 +85,13 @@ impl EventHandler for Handler {
     }
 
     async fn interaction_create(&self, ctx: Context, interaction: Interaction) {
-        metrics::record_interaction(&self.state, interaction.id().get());
+        if matches!(
+            interaction,
+            Interaction::Command(_) | Interaction::Component(_) | Interaction::Modal(_)
+        ) {
+            metrics::record_client_latency(&self.state, interaction.id().get());
+            metrics::record_event(&self.state);
+        }
         match interaction {
             Interaction::Command(command) => {
                 if let Err(error) = commands::handle(&ctx, &command, &self.state).await {
@@ -205,26 +215,35 @@ impl EventHandler for Handler {
     }
 
     async fn message(&self, ctx: Context, message: Message) {
-        if let Err(error) = support_post::handle_message(&ctx, &message, &self.state).await {
-            error!(message_id = %message.id, %error, "Support post trigger failed");
-            support_post::report_error(
-                &ctx,
-                &self.state,
-                format!("Support post trigger {} failed: {error:#}", message.id),
-            )
-            .await;
+        let mut handled = false;
+        match support_post::handle_message(&ctx, &message, &self.state).await {
+            Ok(did_handle) => handled |= did_handle,
+            Err(error) => {
+                handled = true;
+                error!(message_id = %message.id, %error, "Support post trigger failed");
+                support_post::report_error(
+                    &ctx,
+                    &self.state,
+                    format!("Support post trigger {} failed: {error:#}", message.id),
+                )
+                .await;
+            }
         }
-        if let Err(error) = tag_automation::handle_message(&ctx, &message, &self.state).await {
-            error!(message_id = %message.id, %error, "Support post tag automation failed");
-            support_post::report_error(
-                &ctx,
-                &self.state,
-                format!(
-                    "Support post tag automation failed for message {}: {error:#}",
-                    message.id
-                ),
-            )
-            .await;
+        match tag_automation::handle_message(&ctx, &message, &self.state).await {
+            Ok(did_handle) => handled |= did_handle,
+            Err(error) => {
+                handled = true;
+                error!(message_id = %message.id, %error, "Support post tag automation failed");
+                support_post::report_error(
+                    &ctx,
+                    &self.state,
+                    format!(
+                        "Support post tag automation failed for message {}: {error:#}",
+                        message.id
+                    ),
+                )
+                .await;
+            }
         }
         if let Err(error) = suggest_solved::handle_message(&ctx, &message, &self.state).await {
             error!(message_id = %message.id, %error, "Solved suggestion failed");
@@ -250,6 +269,9 @@ impl EventHandler for Handler {
             )
             .await;
         }
+        if handled {
+            metrics::record_event(&self.state);
+        }
     }
 
     async fn message_delete(
@@ -259,6 +281,9 @@ impl EventHandler for Handler {
         deleted_message_id: MessageId,
         guild_id: Option<GuildId>,
     ) {
+        if guild_id == Some(self.state.guild_id) && channel_id.get() == deleted_message_id.get() {
+            metrics::record_event(&self.state);
+        }
         if let Err(error) = post_recovery::starter_deleted(
             &ctx,
             &self.state,
