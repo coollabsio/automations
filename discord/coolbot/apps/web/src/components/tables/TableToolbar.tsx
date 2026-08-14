@@ -4,14 +4,13 @@ import { useCloseDropdowns } from './useCloseDropdowns'
 
 type TableToolbarProps = {
   placeholder: string
-  count: string
   query?: string
   onQueryChange?: (value: string) => void
   filters?: string[]
   sorts?: string[]
 }
 
-export function TableToolbar({ placeholder, count, query, onQueryChange, filters = ['All entries', 'Active', 'Needs attention'], sorts = ['Newest first', 'Oldest first', 'Name'] }: TableToolbarProps) {
+export function TableToolbar({ placeholder, query, onQueryChange, filters = ['All entries', 'Active', 'Needs attention'], sorts = ['Newest first', 'Oldest first', 'Name'] }: TableToolbarProps) {
   const [localQuery, setLocalQuery] = useState('')
   const [filter, setFilter] = useState(filters[0])
   const [sort, setSort] = useState(sorts[0])
@@ -21,7 +20,7 @@ export function TableToolbar({ placeholder, count, query, onQueryChange, filters
   const value = query ?? localQuery
   const changeQuery = onQueryChange ?? setLocalQuery
 
-  return <div className="toolbar"><label className="search"><Search size={16} /><span className="sr-only">{placeholder}</span><input className="search-input" value={value} onChange={(event) => changeQuery(event.target.value)} placeholder={placeholder} /></label><div className="toolbar-actions"><span className="workflow-count">{count}</span><details className="dropdown table-listbox" ref={filterMenu}><summary className="listbox-trigger"><span className="listbox-trigger-label">{filter}</span><ListboxChevron /></summary><div className="listbox-panel">{filters.map((option) => <button key={option} className="listbox-option" type="button" onClick={() => { setFilter(option); filterMenu.current?.removeAttribute('open') }}><span>{option}</span>{filter === option ? <Check size={14} /> : null}</button>)}</div></details><details className="dropdown table-listbox" ref={sortMenu}><summary className="listbox-trigger"><span className="listbox-trigger-label">{sort}</span><ListboxChevron /></summary><div className="listbox-panel">{sorts.map((option) => <button key={option} className="listbox-option" type="button" onClick={() => { setSort(option); sortMenu.current?.removeAttribute('open') }}><span>{option}</span>{sort === option ? <Check size={14} /> : null}</button>)}</div></details></div></div>
+  return <div className="toolbar"><label className="search"><Search size={16} /><span className="sr-only">{placeholder}</span><input className="search-input" value={value} onChange={(event) => changeQuery(event.target.value)} placeholder={placeholder} /></label><div className="toolbar-actions"><details className="dropdown table-listbox" ref={filterMenu}><summary className="listbox-trigger"><span className="listbox-trigger-label">{filter}</span><ListboxChevron /></summary><div className="listbox-panel">{filters.map((option) => <button key={option} className="listbox-option" type="button" onClick={() => { setFilter(option); filterMenu.current?.removeAttribute('open') }}><span>{option}</span>{filter === option ? <Check size={14} /> : null}</button>)}</div></details><details className="dropdown table-listbox" ref={sortMenu}><summary className="listbox-trigger"><span className="listbox-trigger-label">{sort}</span><ListboxChevron /></summary><div className="listbox-panel">{sorts.map((option) => <button key={option} className="listbox-option" type="button" onClick={() => { setSort(option); sortMenu.current?.removeAttribute('open') }}><span>{option}</span>{sort === option ? <Check size={14} /> : null}</button>)}</div></details></div></div>
 }
 
 function ListboxChevron() {

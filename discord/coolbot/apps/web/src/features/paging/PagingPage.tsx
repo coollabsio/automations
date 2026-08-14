@@ -33,7 +33,7 @@ export function PagingPage({ path, onNavigate }: PagingPageProps) {
       <section className="secondary-page">
         <header className="page-header"><div><h1 className="page-title">{title}</h1><p className="page-description">{activeView === 'configuration' ? 'Current ntfy delivery and retention settings' : 'Operational pages sent through ntfy and acknowledged from Discord'}</p></div>{activeView !== 'configuration' ? <button className="button" type="button"><Refresh size={15} />Refresh</button> : null}</header>
         <div className="content">
-          {activeView === 'configuration' ? <PagingConfiguration /> : <><TableToolbar placeholder="Search pages" count={`${visiblePages.length} pages`} query={query} onQueryChange={setQuery} filters={['All pages', 'Pending', 'Acknowledged', 'Failed']} /><PagingTable rows={visiblePages} /></>}
+          {activeView === 'configuration' ? <PagingConfiguration /> : <><TableToolbar placeholder="Search pages" query={query} onQueryChange={setQuery} filters={['All pages', 'Pending', 'Acknowledged', 'Failed']} /><PagingTable rows={visiblePages} /></>}
         </div>
       </section>
     </div>

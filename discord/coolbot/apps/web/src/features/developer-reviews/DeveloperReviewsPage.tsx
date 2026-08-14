@@ -21,7 +21,7 @@ export function DeveloperReviewsPage() {
         <button className="button" type="button"><Refresh size={15} />Refresh</button>
       </header>
       <div className="content">
-        <TableToolbar placeholder="Search developer reviews" count={`${visibleReviews.length} reviews`} query={query} onQueryChange={setQuery} filters={['All reviews', 'Review requested', 'Waiting for details']} />
+        <TableToolbar placeholder="Search developer reviews" query={query} onQueryChange={setQuery} filters={['All reviews', 'Review requested', 'Waiting for details']} />
         <div className="table-shell">
           <table className="posts-table">
             <thead><tr><th>Post</th><th>Owner</th><th>Product</th><th>User type</th><th>Status</th><th>Requested</th><th>Actions</th></tr></thead>

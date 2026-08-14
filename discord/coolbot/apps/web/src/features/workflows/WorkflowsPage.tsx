@@ -40,7 +40,7 @@ export function WorkflowsPage({ path, onNavigate }: WorkflowsPageProps) {
           <button className="button" type="button"><Refresh size={15} />Refresh</button>
         </header>
         <div className="content">
-          <TableToolbar placeholder={`Search ${activePage.title.toLowerCase()}`} count={`${visibleItems.length} ${activePage.countLabel}`} query={query} onQueryChange={setQuery} filters={['All items', 'Pending', 'Needs attention']} />
+          <TableToolbar placeholder={`Search ${activePage.title.toLowerCase()}`} query={query} onQueryChange={setQuery} filters={['All items', 'Pending', 'Needs attention']} />
           <WorkflowTable items={visibleItems} timingHeading={activePage.timingHeading} cancellable={activePage.id === 'scheduled'} onCancel={(id) => setRemovedIds((current) => [...current, id])} />
         </div>
       </section>
