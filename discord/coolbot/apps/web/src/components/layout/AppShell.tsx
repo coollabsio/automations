@@ -1,13 +1,15 @@
 import { useState, type ReactNode } from 'react'
-import { ChevronDown, Menu, MessageText, Search, SidebarLeft } from 'reicon-react'
+import { ChevronDown, CodeSquare, Menu, MessageText, Search, SidebarLeft } from 'reicon-react'
 
 type AppShellProps = {
   children: ReactNode
+  activePage: 'Posts' | 'Developer reviews'
   sidebarOpen: boolean
   onSidebarOpenChange: (open: boolean) => void
+  onNavigate: (path: string) => void
 }
 
-export function AppShell({ children, sidebarOpen, onSidebarOpenChange }: AppShellProps) {
+export function AppShell({ children, activePage, sidebarOpen, onSidebarOpenChange, onNavigate }: AppShellProps) {
   const [collapsed, setCollapsed] = useState(false)
 
   return (
@@ -30,9 +32,13 @@ export function AppShell({ children, sidebarOpen, onSidebarOpenChange }: AppShel
             <kbd className="sidebar-label">⌘K</kbd>
           </button>
           <div className="nav-section">Support</div>
-          <a className="nav-item active" href="/" aria-current="page" title="Posts">
+          <a className={`nav-item${activePage === 'Posts' ? ' active' : ''}`} href="/" aria-current={activePage === 'Posts' ? 'page' : undefined} title="Posts" onClick={(event) => { event.preventDefault(); onNavigate('/') }}>
             <MessageText size={18} weight="Filled" />
             <span className="sidebar-label">Posts</span>
+          </a>
+          <a className={`nav-item${activePage === 'Developer reviews' ? ' active' : ''}`} href="/developer-reviews" aria-current={activePage === 'Developer reviews' ? 'page' : undefined} title="Developer reviews" onClick={(event) => { event.preventDefault(); onNavigate('/developer-reviews') }}>
+            <CodeSquare size={18} weight="Filled" />
+            <span className="sidebar-label">Developer reviews</span>
           </a>
         </nav>
 
@@ -51,7 +57,7 @@ export function AppShell({ children, sidebarOpen, onSidebarOpenChange }: AppShel
       <main className="main">
         <header className="topbar">
           <button className="topbar-menu" type="button" aria-label="Open navigation" onClick={() => onSidebarOpenChange(true)}><Menu size={18} /></button>
-          <span>Support</span><span className="breadcrumb-divider">/</span><strong>Posts</strong>
+          <span>Support</span><span className="breadcrumb-divider">/</span><strong>{activePage}</strong>
         </header>
         <div className="main-content">{children}</div>
       </main>

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ArrowLeft, ArrowRight, MessageText, Refresh, Sparkles } from 'reicon-react'
+import { ArrowLeft, ArrowRight, Refresh, Sparkles } from 'reicon-react'
 import { DiscordIcon } from '../../components/icons/DiscordIcon'
 import { PostsToolbar, type PostSort } from './PostsToolbar'
 import { posts } from './posts'
@@ -47,10 +47,7 @@ export function PostsPage() {
               {visiblePosts.map((post) => (
                 <tr key={post.id}>
                   <td>
-                    <div className="post-cell">
-                      <span className="post-icon"><MessageText size={16} /></span>
-                      <div className="post-copy"><div className="post-title">{post.title}</div></div>
-                    </div>
+                    <div className="post-title">{post.title}</div>
                   </td>
                   <td><div className="owner"><img className="owner-avatar" src={post.avatarUrl} alt="" />{post.owner}</div></td>
                   <td><span className="product"><span className="product-dot" style={{ background: post.productColor }} />{post.product}</span></td>
