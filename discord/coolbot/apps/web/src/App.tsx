@@ -7,6 +7,7 @@ import { KnowledgeBasePage } from './features/knowledge-base/KnowledgeBasePage'
 import { HoneypotPage } from './features/honeypot/HoneypotPage'
 import { LogsPage } from './features/activity-logs/LogsPage'
 import { MessagesPage } from './features/messages/MessagesPage'
+import { MembersPage } from './features/members/MembersPage'
 import { ModerationPage } from './features/moderation/ModerationPage'
 import { SettingsPage } from './features/settings/SettingsPage'
 import { OverviewPage } from './features/overview/OverviewPage'
@@ -49,11 +50,12 @@ function App() {
   const isDatabase = path.startsWith('/database')
   const isHoneypot = path.startsWith('/honeypot')
   const isVerification = path.startsWith('/verification')
-  const activePage = isDeveloperReviews ? 'Developer reviews' : isWorkflows ? 'Workflows' : isKnowledgeBase ? 'Knowledge base' : isPaging ? 'Paging' : isLogs ? 'Logs' : isMessages ? 'Messages' : isModeration ? 'Moderation' : isHoneypot ? 'Honeypot' : isVerification ? 'Verification' : isSettings ? 'Configuration' : isStats ? 'Stats' : isCommands ? 'Commands' : isDatabase ? 'Database' : isPosts ? 'Posts' : 'Overview'
+  const isMembers = path === '/members'
+  const activePage = isDeveloperReviews ? 'Developer reviews' : isWorkflows ? 'Workflows' : isKnowledgeBase ? 'Knowledge base' : isPaging ? 'Paging' : isLogs ? 'Logs' : isMessages ? 'Messages' : isModeration ? 'Moderation' : isHoneypot ? 'Honeypot' : isVerification ? 'Verification' : isSettings ? 'Configuration' : isStats ? 'Stats' : isCommands ? 'Commands' : isDatabase ? 'Database' : isMembers ? 'Members' : isPosts ? 'Posts' : 'Overview'
 
   return (
     <AppShell activePage={activePage} sidebarOpen={sidebarOpen} onSidebarOpenChange={setSidebarOpen} onNavigate={navigate}>
-      {isDeveloperReviews ? <DeveloperReviewsPage /> : isWorkflows ? <WorkflowsPage path={path} onNavigate={navigate} /> : isKnowledgeBase ? <KnowledgeBasePage path={path} onNavigate={navigate} /> : isPaging ? <PagingPage path={path} onNavigate={navigate} /> : isLogs ? <LogsPage path={path} onNavigate={navigate} /> : isMessages ? <MessagesPage path={path} onNavigate={navigate} /> : isModeration ? <ModerationPage path={path} onNavigate={navigate} /> : isHoneypot ? <HoneypotPage path={path} onNavigate={navigate} /> : isVerification ? <VerificationPage path={path} onNavigate={navigate} /> : isSettings ? <SettingsPage path={path} onNavigate={navigate} /> : isStats ? <StatsPage /> : isCommands ? <CommandsPage /> : isDatabase ? <DatabasePage path={path} onNavigate={navigate} /> : postId ? <PostDetailsPage postId={postId} onNavigate={navigate} /> : isPosts ? <PostsPage onNavigate={navigate} /> : <OverviewPage onNavigate={navigate} />}
+      {isDeveloperReviews ? <DeveloperReviewsPage /> : isWorkflows ? <WorkflowsPage path={path} onNavigate={navigate} /> : isKnowledgeBase ? <KnowledgeBasePage path={path} onNavigate={navigate} /> : isPaging ? <PagingPage path={path} onNavigate={navigate} /> : isLogs ? <LogsPage path={path} onNavigate={navigate} /> : isMessages ? <MessagesPage path={path} onNavigate={navigate} /> : isModeration ? <ModerationPage path={path} onNavigate={navigate} /> : isHoneypot ? <HoneypotPage path={path} onNavigate={navigate} /> : isVerification ? <VerificationPage path={path} onNavigate={navigate} /> : isSettings ? <SettingsPage path={path} onNavigate={navigate} /> : isStats ? <StatsPage /> : isCommands ? <CommandsPage /> : isDatabase ? <DatabasePage path={path} onNavigate={navigate} /> : isMembers ? <MembersPage /> : postId ? <PostDetailsPage postId={postId} onNavigate={navigate} /> : isPosts ? <PostsPage onNavigate={navigate} /> : <OverviewPage onNavigate={navigate} />}
     </AppShell>
   )
 }
