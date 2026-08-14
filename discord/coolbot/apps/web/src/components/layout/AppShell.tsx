@@ -1,5 +1,26 @@
-import { useState, type ReactNode } from 'react'
+import { useRef, useState, type ReactNode } from 'react'
+import { useCloseDropdowns } from '../tables/useCloseDropdowns'
 import { Activity, Alarm, Bolt, BookOpen, Bug, ChevronDown, CodeSquare, Database, FileText, Home, Menu, MessageText, Search, Send, Settings, Shield, ShieldCheck, SidebarLeft, SlashSquare, GemSparkle, Users } from 'reicon-react'
+
+const pageDestinations = [
+  { label: 'Overview', path: '/' },
+  { label: 'Posts', path: '/posts' },
+  { label: 'Developer reviews', path: '/developer-reviews' },
+  { label: 'Workflows', path: '/workflows' },
+  { label: 'Knowledge base', path: '/knowledge-base' },
+  { label: 'Messages', path: '/messages' },
+  { label: 'Moderation', path: '/moderation' },
+  { label: 'Honeypot', path: '/honeypot' },
+  { label: 'Verification', path: '/verification' },
+  { label: 'Members', path: '/members' },
+  { label: 'Contributors', path: '/contributors' },
+  { label: 'Paging', path: '/paging' },
+  { label: 'Configuration', path: '/settings' },
+  { label: 'Stats', path: '/stats' },
+  { label: 'Commands', path: '/commands' },
+  { label: 'Logs', path: '/logs' },
+  { label: 'Database', path: '/database' },
+] as const
 
 type AppShellProps = {
   children: ReactNode
@@ -11,6 +32,8 @@ type AppShellProps = {
 
 export function AppShell({ children, activePage, sidebarOpen, onSidebarOpenChange, onNavigate }: AppShellProps) {
   const [collapsed, setCollapsed] = useState(false)
+  const breadcrumbMenu = useRef<HTMLDetailsElement>(null)
+  useCloseDropdowns(breadcrumbMenu)
 
   return (
     <div className={`app-shell${collapsed ? ' sidebar-collapsed' : ''}`}>
@@ -122,10 +145,17 @@ export function AppShell({ children, activePage, sidebarOpen, onSidebarOpenChang
       <main className="main">
         <header className="topbar">
           <button className="topbar-menu" type="button" aria-label="Open navigation" onClick={() => onSidebarOpenChange(true)}><Menu size={18} /></button>
-          {activePage === 'Overview' ? <strong>Overview</strong> : <><span>{activePage === 'Members' || activePage === 'Contributors' ? 'Community' : activePage === 'Database' ? 'Data' : activePage === 'Paging' ? 'Operations' : activePage === 'Logs' || activePage === 'Configuration' || activePage === 'Stats' || activePage === 'Commands' ? 'Bot' : activePage === 'Messages' || activePage === 'Moderation' || activePage === 'Honeypot' || activePage === 'Verification' ? 'Automation' : 'Support'}</span><span className="breadcrumb-divider">/</span><strong>{activePage}</strong></>}
+          <details className="dropdown breadcrumb-switcher" ref={breadcrumbMenu}>
+            <summary title="Switch page"><strong>{activePage}</strong><BreadcrumbChevron /></summary>
+            <div className="dropdown-panel"><div className="dropdown-label">Pages</div>{pageDestinations.map((page) => <a key={page.path} className={`dropdown-option${page.label === activePage ? ' active' : ''}`} href={page.path} onClick={(event) => { event.preventDefault(); breadcrumbMenu.current?.removeAttribute('open'); onNavigate(page.path) }}>{page.label}</a>)}</div>
+          </details>
         </header>
         <div className="main-content">{children}</div>
       </main>
     </div>
   )
+}
+
+function BreadcrumbChevron() {
+  return <svg aria-hidden="true" viewBox="0 0 24 24" fill="none"><path d="m8 9 4-4 4 4m0 6-4 4-4-4" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
 }
