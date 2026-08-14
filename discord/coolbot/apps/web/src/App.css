@@ -133,7 +133,7 @@
 .log-level.error::before { background: #f87171; }
 .log-expand svg { transition: transform 150ms; }
 .log-expand.active svg { transform: rotate(180deg); }
-.log-parent-row.expanded td { border-bottom: 0; padding-bottom: 0.25rem; }
+.log-parent-row.expanded td { border-bottom: 0; }
 .log-detail-row:hover { background: transparent !important; }
 .log-detail-row td { height: auto; padding: 0 1rem 1rem; white-space: normal !important; }
 .log-detail { padding: 0; }
