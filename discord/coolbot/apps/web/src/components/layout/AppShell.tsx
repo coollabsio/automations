@@ -1,9 +1,9 @@
 import { useState, type ReactNode } from 'react'
-import { Alarm, Bolt, BookOpen, ChevronDown, CodeSquare, FileText, Menu, MessageText, Search, SidebarLeft } from 'reicon-react'
+import { Alarm, Bolt, BookOpen, ChevronDown, CodeSquare, FileText, Menu, MessageText, Search, Send, SidebarLeft } from 'reicon-react'
 
 type AppShellProps = {
   children: ReactNode
-  activePage: 'Posts' | 'Developer reviews' | 'Workflows' | 'Knowledge base' | 'Paging' | 'Logs'
+  activePage: 'Posts' | 'Developer reviews' | 'Workflows' | 'Knowledge base' | 'Paging' | 'Logs' | 'Messages'
   sidebarOpen: boolean
   onSidebarOpenChange: (open: boolean) => void
   onNavigate: (path: string) => void
@@ -48,6 +48,11 @@ export function AppShell({ children, activePage, sidebarOpen, onSidebarOpenChang
             <BookOpen size={18} />
             <span className="sidebar-label">Knowledge base</span>
           </a>
+          <div className="nav-section">Automation</div>
+          <a className={`nav-item${activePage === 'Messages' ? ' active' : ''}`} href="/messages" aria-current={activePage === 'Messages' ? 'page' : undefined} title="Messages" onClick={(event) => { event.preventDefault(); onNavigate('/messages') }}>
+            <Send size={18} />
+            <span className="sidebar-label">Messages</span>
+          </a>
           <div className="nav-section">Operations</div>
           <a className={`nav-item${activePage === 'Paging' ? ' active' : ''}`} href="/paging" aria-current={activePage === 'Paging' ? 'page' : undefined} title="Paging" onClick={(event) => { event.preventDefault(); onNavigate('/paging') }}>
             <Alarm size={18} />
@@ -74,7 +79,7 @@ export function AppShell({ children, activePage, sidebarOpen, onSidebarOpenChang
       <main className="main">
         <header className="topbar">
           <button className="topbar-menu" type="button" aria-label="Open navigation" onClick={() => onSidebarOpenChange(true)}><Menu size={18} /></button>
-          <span>{activePage === 'Paging' || activePage === 'Logs' ? 'Operations' : 'Support'}</span><span className="breadcrumb-divider">/</span><strong>{activePage}</strong>
+          <span>{activePage === 'Paging' || activePage === 'Logs' ? 'Operations' : activePage === 'Messages' ? 'Automation' : 'Support'}</span><span className="breadcrumb-divider">/</span><strong>{activePage}</strong>
         </header>
         <div className="main-content">{children}</div>
       </main>
