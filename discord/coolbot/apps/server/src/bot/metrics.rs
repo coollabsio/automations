@@ -74,7 +74,7 @@ impl Metrics {
         self.client_latency
             .lock()
             .expect("client latency lock poisoned")
-            .set(now, latency);
+            .push(now, latency);
         self.interactions
             .lock()
             .expect("interactions lock poisoned")
@@ -219,6 +219,11 @@ struct Series {
 }
 
 impl Series {
+    fn push(&mut self, timestamp: u64, value: u64) {
+        self.points.push_back(MetricPoint { timestamp, value });
+        self.prune(timestamp);
+    }
+
     fn set(&mut self, timestamp: u64, value: u64) {
         let timestamp = timestamp / MINUTE_MILLIS * MINUTE_MILLIS;
         if let Some(point) = self
