@@ -45,7 +45,7 @@ function App() {
 
   return (
     <AppShell activePage={activePage} sidebarOpen={sidebarOpen} onSidebarOpenChange={setSidebarOpen} onNavigate={navigate}>
-      {isDeveloperReviews ? <DeveloperReviewsPage /> : isWorkflows ? <WorkflowsPage path={path} onNavigate={navigate} /> : isKnowledgeBase ? <KnowledgeBasePage path={path} onNavigate={navigate} /> : isPaging ? <PagingPage path={path} onNavigate={navigate} /> : isLogs ? <LogsPage path={path} onNavigate={navigate} /> : isMessages ? <MessagesPage path={path} onNavigate={navigate} /> : isModeration ? <ModerationPage path={path} onNavigate={navigate} /> : isSettings ? <SettingsPage path={path} onNavigate={navigate} /> : isStats ? <StatsPage /> : isCommands ? <CommandsPage /> : isPosts ? <PostsPage /> : <OverviewPage onNavigate={navigate} />}
+      {isDeveloperReviews ? <DeveloperReviewsPage /> : isWorkflows ? <WorkflowsPage path={path} onNavigate={navigate} /> : isKnowledgeBase ? <KnowledgeBasePage path={path} onNavigate={navigate} /> : isPaging ? <PagingPage path={path} onNavigate={navigate} /> : isLogs ? <LogsPage path={path} onNavigate={navigate} /> : isMessages ? <MessagesPage path={path} onNavigate={navigate} /> : isModeration ? <ModerationPage path={path} onNavigate={navigate} /> : isSettings ? <SettingsPage path={path} onNavigate={navigate} /> : isStats ? <StatsPage /> : isCommands ? <CommandsPage /> : isPosts ? <PostsPage onNavigate={navigate} /> : <OverviewPage onNavigate={navigate} />}
     </AppShell>
   )
 }

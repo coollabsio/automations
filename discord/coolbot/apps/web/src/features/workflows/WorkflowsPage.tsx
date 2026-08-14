@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Calendar, CloseCircle, LockKeyhole, MessageX, Refresh, Sparkles, TimeBack } from 'reicon-react'
 import { DiscordIcon } from '../../components/icons/DiscordIcon'
 import { TableToolbar } from '../../components/tables/TableToolbar'
+import { TablePagination } from '../../components/tables/TablePagination'
 import { workflowPages, type WorkflowItem, type WorkflowPageId } from './workflowData'
 
 type WorkflowsPageProps = {
@@ -75,7 +76,7 @@ function WorkflowTable({ items, timingHeading, cancellable, onCancel }: { items:
           </tr>
         ))}</tbody>
       </table>
-      <div className="table-footer"><span>Showing {items.length} of {items.length}</span></div>
+      <TablePagination total={items.length} />
     </div>
   )
 }

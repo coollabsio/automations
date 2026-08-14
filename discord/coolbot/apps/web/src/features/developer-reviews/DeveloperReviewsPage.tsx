@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Refresh } from 'reicon-react'
 import { DiscordIcon } from '../../components/icons/DiscordIcon'
 import { TableToolbar } from '../../components/tables/TableToolbar'
+import { TablePagination } from '../../components/tables/TablePagination'
 
 const reviews = [
   { id: '1', title: 'Webhook notifications are missing deployment details', owner: 'Alex Rivers', avatarUrl: 'https://cdn.discordapp.com/embed/avatars/1.png', product: 'Shoutrrr', productColor: '#38bdf8', userType: 'Self-hosted user', status: 'Review requested', requestedAt: '18 min ago', url: '#' },
@@ -37,7 +38,7 @@ export function DeveloperReviewsPage() {
               </tr>
             ))}</tbody>
           </table>
-          <div className="table-footer"><span>Showing {visibleReviews.length} of {reviews.length}</span></div>
+          <TablePagination total={visibleReviews.length} />
         </div>
       </div>
     </>

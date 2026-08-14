@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { AlertCircle, ChevronDown, FileText, InfoCircle, Settings } from 'reicon-react'
 import { DiscordIcon } from '../../components/icons/DiscordIcon'
 import { TableToolbar } from '../../components/tables/TableToolbar'
+import { TablePagination } from '../../components/tables/TablePagination'
 import { ConfigurationRow } from '../../components/settings/ConfigurationRow'
 import { logEntries, type LogEntry } from './logData'
 
@@ -27,7 +28,7 @@ export function LogsPage({ path, onNavigate }: LogsPageProps) {
 }
 
 function LogTable({ rows, expandedId, onExpand }: { rows: LogEntry[]; expandedId: string | null; onExpand: (id: string | null) => void }) {
-  return <div className="table-shell"><table className="posts-table logs-table"><thead><tr><th>Event</th><th>Level</th><th>Feature</th><th>Actor</th><th>Context</th><th>Occurred</th><th>Actions</th></tr></thead><tbody>{rows.map((entry) => <LogRows key={entry.id} entry={entry} expanded={expandedId === entry.id} onExpand={() => onExpand(expandedId === entry.id ? null : entry.id)} />)}</tbody></table><div className="table-footer"><span>Showing {rows.length} of {rows.length}</span></div></div>
+  return <div className="table-shell"><table className="posts-table logs-table"><thead><tr><th>Event</th><th>Level</th><th>Feature</th><th>Actor</th><th>Context</th><th>Occurred</th><th>Actions</th></tr></thead><tbody>{rows.map((entry) => <LogRows key={entry.id} entry={entry} expanded={expandedId === entry.id} onExpand={() => onExpand(expandedId === entry.id ? null : entry.id)} />)}</tbody></table><TablePagination total={rows.length} /></div>
 }
 
 function LogRows({ entry, expanded, onExpand }: { entry: LogEntry; expanded: boolean; onExpand: () => void }) {

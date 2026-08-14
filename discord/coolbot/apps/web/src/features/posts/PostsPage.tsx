@@ -1,6 +1,8 @@
 import { useState } from 'react'
-import { ArrowLeft, ArrowRight, Refresh, Sparkles } from 'reicon-react'
+import { ArrowRight, Refresh, Sparkles } from 'reicon-react'
 import { DiscordIcon } from '../../components/icons/DiscordIcon'
+import { TablePagination } from '../../components/tables/TablePagination'
+import { usePagination } from '../../components/tables/usePagination'
 import { PostsToolbar, type PostSort } from './PostsToolbar'
 import { posts } from './posts'
 
@@ -10,7 +12,7 @@ function statusClass(status: string) {
   return 'open'
 }
 
-export function PostsPage() {
+export function PostsPage({ onNavigate }: { onNavigate: (path: string) => void }) {
   const [query, setQuery] = useState('')
   const [product, setProduct] = useState('All products')
   const [status, setStatus] = useState('All statuses')
@@ -26,6 +28,7 @@ export function PostsPage() {
       if (sort === 'product') return left.product.localeCompare(right.product)
       return posts.indexOf(left) - posts.indexOf(right)
     })
+  const paginatedPosts = usePagination(visiblePosts)
 
   return (
     <>
@@ -44,10 +47,10 @@ export function PostsPage() {
           <table className="posts-table">
             <thead><tr><th>Post</th><th>Owner</th><th>Product</th><th>Status</th><th>Last activity</th><th>Actions</th></tr></thead>
             <tbody>
-              {visiblePosts.map((post) => (
+              {paginatedPosts.items.map((post) => (
                 <tr key={post.id}>
                   <td>
-                    <div className="post-title">{post.title}</div>
+                    <a className="post-title post-title-link" href={`/posts/${post.id}`} onClick={(event) => { event.preventDefault(); onNavigate(`/posts/${post.id}`) }}>{post.title}</a>
                   </td>
                   <td><div className="owner"><img className="owner-avatar" src={post.avatarUrl} alt="" />{post.owner}</div></td>
                   <td><span className="product"><span className="product-dot" style={{ background: post.productColor }} />{post.product}</span></td>
@@ -56,6 +59,7 @@ export function PostsPage() {
                   <td>
                     <div className="row-actions">
                       <a className="table-action" href={post.url} target="_blank" rel="noreferrer" aria-label={`Open ${post.title} in Discord`} title="Open in Discord"><DiscordIcon size={14} /></a>
+                      <a className="table-action" href={`/posts/${post.id}`} aria-label={`View ${post.title}`} title="View post details" onClick={(event) => { event.preventDefault(); onNavigate(`/posts/${post.id}`) }}><ArrowRight size={14} /></a>
                       <button className="table-action" type="button" aria-label={`Open actions for ${post.title}`} title="Post actions"><Sparkles size={14} weight="Filled" /></button>
                     </div>
                   </td>
@@ -63,14 +67,7 @@ export function PostsPage() {
               ))}
             </tbody>
           </table>
-          <div className="table-footer">
-            <span>Showing {visiblePosts.length} of {posts.length}</span>
-            <div className="pagination">
-              <button className="icon-button" type="button" aria-label="Previous page" disabled><ArrowLeft size={14} /></button>
-              <span>Page 1 of 1</span>
-              <button className="icon-button" type="button" aria-label="Next page" disabled><ArrowRight size={14} /></button>
-            </div>
-          </div>
+          <TablePagination {...paginatedPosts.pagination} />
         </div>
       </div>
     </>

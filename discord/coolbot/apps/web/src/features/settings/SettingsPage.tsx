@@ -1,6 +1,7 @@
 import { BookOpen, Package, Server, Settings } from 'reicon-react'
 import { ConfigurationRow } from '../../components/settings/ConfigurationRow'
 import { TableToolbar } from '../../components/tables/TableToolbar'
+import { TablePagination } from '../../components/tables/TablePagination'
 
 type SettingsPageProps = { path: string; onNavigate: (path: string) => void }
 type SettingsView = 'general' | 'discord' | 'products' | 'integrations'
@@ -29,7 +30,7 @@ function DiscordSettings() {
 }
 
 function ProductsSettings() {
-  return <><TableToolbar placeholder="Search products" filters={['All products', 'Documentation enabled', 'Developer review enabled']} sorts={['Name', 'Most forums', 'Fewest forums']} /><div className="table-shell"><table className="posts-table"><thead><tr><th>Product</th><th>Support forums</th><th>Developer review</th><th>Documentation</th><th>User types</th></tr></thead><tbody><tr><td><span className="product"><span className="product-dot" style={{ background: '#6b16ed' }} />Coolify</span></td><td><span className="metadata-badge">2 forums</span></td><td><span className="status solved">Enabled</span></td><td><span className="status solved">Enabled</span></td><td>Self-hosted, Cloud</td></tr></tbody></table><div className="table-footer"><span>Showing 1 of 1</span></div></div></>
+  return <><TableToolbar placeholder="Search products" filters={['All products', 'Documentation enabled', 'Developer review enabled']} sorts={['Name', 'Most forums', 'Fewest forums']} /><div className="table-shell"><table className="posts-table"><thead><tr><th>Product</th><th>Support forums</th><th>Developer review</th><th>Documentation</th><th>User types</th></tr></thead><tbody><tr><td><span className="product"><span className="product-dot" style={{ background: '#6b16ed' }} />Coolify</span></td><td><span className="metadata-badge">2 forums</span></td><td><span className="status solved">Enabled</span></td><td><span className="status solved">Enabled</span></td><td>Self-hosted, Cloud</td></tr></tbody></table><TablePagination total={1} /></div></>
 }
 
 function IntegrationSettings() {

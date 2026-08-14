@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { CheckCircle, Clock, Copy, List, Refresh, Settings } from 'reicon-react'
 import { DiscordIcon } from '../../components/icons/DiscordIcon'
 import { TableToolbar } from '../../components/tables/TableToolbar'
+import { TablePagination } from '../../components/tables/TablePagination'
 import { ConfigurationRow } from '../../components/settings/ConfigurationRow'
 import { pages, type PageRecord } from './pagingData'
 
@@ -42,7 +43,7 @@ export function PagingPage({ path, onNavigate }: PagingPageProps) {
 }
 
 function PagingTable({ rows }: { rows: PageRecord[] }) {
-  return <div className="table-shell"><table className="posts-table paging-table"><thead><tr><th>Page</th><th>Requested by</th><th>Priority</th><th>State</th><th>Sent</th><th>Acknowledgement</th><th>Actions</th></tr></thead><tbody>{rows.map((page) => <tr key={page.id}><td><div className="page-title-cell"><span>{page.title}</span></div></td><td><div className="owner"><img className="owner-avatar" src={page.avatarUrl} alt="" />{page.requester}</div></td><td><span className={`priority-badge ${page.priority.toLowerCase()}`}>{page.priority}</span></td><td><span className={`status ${statusTone(page.status)}`}>{page.status}</span></td><td>{page.sentAt}</td><td>{page.acknowledgement}</td><td><div className="row-actions"><a className="table-action" href={page.url} target="_blank" rel="noreferrer" aria-label={`Open ${page.title} in Discord`} title="Open in Discord"><DiscordIcon size={14} /></a><button className="table-action" type="button" aria-label={`Copy ${page.id}`} title="Copy page ID" onClick={() => void navigator.clipboard.writeText(page.id)}><Copy size={14} /></button></div></td></tr>)}</tbody></table><div className="table-footer"><span>Showing {rows.length} of {rows.length}</span></div></div>
+  return <div className="table-shell"><table className="posts-table paging-table"><thead><tr><th>Page</th><th>Requested by</th><th>Priority</th><th>State</th><th>Sent</th><th>Acknowledgement</th><th>Actions</th></tr></thead><tbody>{rows.map((page) => <tr key={page.id}><td><div className="page-title-cell"><span>{page.title}</span></div></td><td><div className="owner"><img className="owner-avatar" src={page.avatarUrl} alt="" />{page.requester}</div></td><td><span className={`priority-badge ${page.priority.toLowerCase()}`}>{page.priority}</span></td><td><span className={`status ${statusTone(page.status)}`}>{page.status}</span></td><td>{page.sentAt}</td><td>{page.acknowledgement}</td><td><div className="row-actions"><a className="table-action" href={page.url} target="_blank" rel="noreferrer" aria-label={`Open ${page.title} in Discord`} title="Open in Discord"><DiscordIcon size={14} /></a><button className="table-action" type="button" aria-label={`Copy ${page.id}`} title="Copy page ID" onClick={() => void navigator.clipboard.writeText(page.id)}><Copy size={14} /></button></div></td></tr>)}</tbody></table><TablePagination total={rows.length} /></div>
 }
 
 function PagingConfiguration() {
