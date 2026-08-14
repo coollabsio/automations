@@ -90,6 +90,14 @@ impl Metrics {
         self.notify();
     }
 
+    pub fn record_rate_limit(&self) {
+        self.rate_limit_hits
+            .lock()
+            .expect("rate limit lock poisoned")
+            .increment(unix_millis());
+        self.notify();
+    }
+
     pub fn snapshot(&self, state: &State, hours: f64) -> StatsSnapshot {
         let now = unix_millis();
         let cutoff = now.saturating_sub((hours.clamp(0.5, 24.0) * 3_600_000.0) as u64);
@@ -183,6 +191,10 @@ pub fn record_interaction(state: &State, interaction_id: u64) {
 
 pub fn record_error(state: &State) {
     state.metrics.record_error();
+}
+
+pub fn record_rate_limit(state: &State) {
+    state.metrics.record_rate_limit();
 }
 
 async fn gateway_latency(ctx: &Context, state: &State) -> Option<u64> {

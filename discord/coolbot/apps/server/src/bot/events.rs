@@ -5,6 +5,7 @@ use serenity::{
         ChannelId, Context, EventHandler, GuildId, Interaction, Message, MessageId, Ready, User,
     },
     async_trait,
+    http::RatelimitInfo,
 };
 use tracing::{error, info, warn};
 
@@ -16,6 +17,11 @@ use crate::bot::{
 
 #[async_trait]
 impl EventHandler for Handler {
+    async fn ratelimit(&self, data: RatelimitInfo) {
+        metrics::record_rate_limit(&self.state);
+        warn!(path = %data.path, timeout_ms = data.timeout.as_millis(), global = data.global, "Discord REST rate limit reached");
+    }
+
     async fn ready(&self, ctx: Context, ready: Ready) {
         let _ = self.state.user_id.set(ready.user.id);
         presence::apply(&ctx, &self.state);
