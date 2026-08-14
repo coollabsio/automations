@@ -1,9 +1,9 @@
 import { useState, type ReactNode } from 'react'
-import { Alarm, ChevronDown, ClockSquare, CodeSquare, Menu, MessageText, Search, SidebarLeft } from 'reicon-react'
+import { Alarm, Bolt, BookOpen, ChevronDown, CodeSquare, Menu, MessageText, Search, SidebarLeft } from 'reicon-react'
 
 type AppShellProps = {
   children: ReactNode
-  activePage: 'Posts' | 'Developer reviews' | 'Workflows' | 'Paging'
+  activePage: 'Posts' | 'Developer reviews' | 'Workflows' | 'Knowledge base' | 'Paging'
   sidebarOpen: boolean
   onSidebarOpenChange: (open: boolean) => void
   onNavigate: (path: string) => void
@@ -33,20 +33,24 @@ export function AppShell({ children, activePage, sidebarOpen, onSidebarOpenChang
           </button>
           <div className="nav-section">Support</div>
           <a className={`nav-item${activePage === 'Posts' ? ' active' : ''}`} href="/" aria-current={activePage === 'Posts' ? 'page' : undefined} title="Posts" onClick={(event) => { event.preventDefault(); onNavigate('/') }}>
-            <MessageText size={18} weight="Filled" />
+            <MessageText size={18} />
             <span className="sidebar-label">Posts</span>
           </a>
           <a className={`nav-item${activePage === 'Developer reviews' ? ' active' : ''}`} href="/developer-reviews" aria-current={activePage === 'Developer reviews' ? 'page' : undefined} title="Developer reviews" onClick={(event) => { event.preventDefault(); onNavigate('/developer-reviews') }}>
-            <CodeSquare size={18} weight="Filled" />
+            <CodeSquare size={18} />
             <span className="sidebar-label">Developer reviews</span>
           </a>
           <a className={`nav-item${activePage === 'Workflows' ? ' active' : ''}`} href="/workflows" aria-current={activePage === 'Workflows' ? 'page' : undefined} title="Workflows" onClick={(event) => { event.preventDefault(); onNavigate('/workflows') }}>
-            <ClockSquare size={18} weight="Filled" />
+            <Bolt size={18} />
             <span className="sidebar-label">Workflows</span>
+          </a>
+          <a className={`nav-item${activePage === 'Knowledge base' ? ' active' : ''}`} href="/knowledge-base" aria-current={activePage === 'Knowledge base' ? 'page' : undefined} title="Knowledge base" onClick={(event) => { event.preventDefault(); onNavigate('/knowledge-base') }}>
+            <BookOpen size={18} />
+            <span className="sidebar-label">Knowledge base</span>
           </a>
           <div className="nav-section">Operations</div>
           <a className={`nav-item${activePage === 'Paging' ? ' active' : ''}`} href="/paging" aria-current={activePage === 'Paging' ? 'page' : undefined} title="Paging" onClick={(event) => { event.preventDefault(); onNavigate('/paging') }}>
-            <Alarm size={18} weight="Filled" />
+            <Alarm size={18} />
             <span className="sidebar-label">Paging</span>
           </a>
         </nav>
