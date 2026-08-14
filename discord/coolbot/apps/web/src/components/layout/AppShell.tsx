@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react'
-import { Activity, Alarm, Bolt, BookOpen, Bug, ChevronDown, CodeSquare, Database, FileText, Home, Menu, MessageText, Search, Send, Settings, Shield, ShieldCheck, SidebarLeft, SlashSquare, UserHeart, Users } from 'reicon-react'
+import { Activity, Alarm, Bolt, BookOpen, Bug, ChevronDown, CodeSquare, Database, FileText, Home, Menu, MessageText, Search, Send, Settings, Shield, ShieldCheck, SidebarLeft, SlashSquare, Stars4, Users } from 'reicon-react'
 
 type AppShellProps = {
   children: ReactNode
@@ -75,7 +75,7 @@ export function AppShell({ children, activePage, sidebarOpen, onSidebarOpenChang
             <span className="sidebar-label">Members</span>
           </a>
           <a className={`nav-item${activePage === 'Contributors' ? ' active' : ''}`} href="/contributors" aria-current={activePage === 'Contributors' ? 'page' : undefined} title="Contributors" onClick={(event) => { event.preventDefault(); onNavigate('/contributors') }}>
-            <UserHeart size={18} />
+            <Stars4 size={18} />
             <span className="sidebar-label">Contributors</span>
           </a>
           <div className="nav-section">Operations</div>
