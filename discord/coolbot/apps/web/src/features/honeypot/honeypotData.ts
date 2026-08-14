@@ -1,18 +1,20 @@
-export type HoneypotEvent = { id: string; member: string; avatarUrl: string; channel: string; action: 'Softban' | 'Ban'; result: 'Removed' | 'Skipped'; message: 'Deleted' | 'Forwarded'; triggeredAt: string }
-export type HoneypotChannel = { id: string; name: string; warningMessage: 'Present' | 'Missing'; triggers: number; lastTrigger: string; state: 'Active' | 'Paused' }
+export type HoneypotEvent = {
+  id: string
+  member: string
+  avatarUrl: string
+  action: 'Kick' | 'Ban' | 'Skipped'
+  dm: 'Sent' | 'Not sent'
+  trigger: 'Text message' | 'Attachment' | 'Link' | 'Slash command'
+  triggeredAt: string
+}
 
 export const honeypotEvents: HoneypotEvent[] = [
-  { id: 'hp-1', member: 'free-nitro-4821', avatarUrl: 'https://cdn.discordapp.com/embed/avatars/1.png', channel: 'general-chat', action: 'Softban', result: 'Removed', message: 'Forwarded', triggeredAt: 'Today at 1:52 PM' },
-  { id: 'hp-2', member: 'steam_rewards', avatarUrl: 'https://cdn.discordapp.com/embed/avatars/2.png', channel: 'introductions', action: 'Softban', result: 'Removed', message: 'Deleted', triggeredAt: 'Today at 11:18 AM' },
-  { id: 'hp-3', member: 'support-helper', avatarUrl: 'https://cdn.discordapp.com/embed/avatars/3.png', channel: 'general-chat', action: 'Softban', result: 'Removed', message: 'Forwarded', triggeredAt: 'Yesterday at 8:44 PM' },
-  { id: 'hp-4', member: 'airdrop_claim', avatarUrl: 'https://cdn.discordapp.com/embed/avatars/4.png', channel: 'introductions', action: 'Ban', result: 'Removed', message: 'Deleted', triggeredAt: 'Yesterday at 3:09 PM' },
-  { id: 'hp-5', member: 'Moderator Test', avatarUrl: 'https://cdn.discordapp.com/embed/avatars/0.png', channel: 'general-chat', action: 'Softban', result: 'Skipped', message: 'Deleted', triggeredAt: 'Monday at 10:21 AM' },
-  { id: 'hp-6', member: 'gift_drop_919', avatarUrl: 'https://cdn.discordapp.com/embed/avatars/1.png', channel: 'introductions', action: 'Softban', result: 'Removed', message: 'Forwarded', triggeredAt: 'Sunday at 6:37 PM' },
-]
-
-export const honeypotChannels: HoneypotChannel[] = [
-  { id: '1537132140987850822', name: 'general-chat', warningMessage: 'Present', triggers: 31, lastTrigger: 'Today at 1:52 PM', state: 'Active' },
-  { id: '1537132296541819031', name: 'introductions', warningMessage: 'Present', triggers: 16, lastTrigger: 'Today at 11:18 AM', state: 'Active' },
+  { id: 'hp-1', member: 'free-nitro-4821', avatarUrl: 'https://cdn.discordapp.com/embed/avatars/1.png', action: 'Kick', dm: 'Sent', trigger: 'Link', triggeredAt: 'Today at 1:52 PM' },
+  { id: 'hp-2', member: 'steam_rewards', avatarUrl: 'https://cdn.discordapp.com/embed/avatars/2.png', action: 'Kick', dm: 'Not sent', trigger: 'Text message', triggeredAt: 'Today at 11:18 AM' },
+  { id: 'hp-3', member: 'support-helper', avatarUrl: 'https://cdn.discordapp.com/embed/avatars/3.png', action: 'Kick', dm: 'Sent', trigger: 'Attachment', triggeredAt: 'Yesterday at 8:44 PM' },
+  { id: 'hp-4', member: 'airdrop_claim', avatarUrl: 'https://cdn.discordapp.com/embed/avatars/4.png', action: 'Ban', dm: 'Sent', trigger: 'Link', triggeredAt: 'Yesterday at 3:09 PM' },
+  { id: 'hp-5', member: 'Moderator Test', avatarUrl: 'https://cdn.discordapp.com/embed/avatars/0.png', action: 'Skipped', dm: 'Not sent', trigger: 'Slash command', triggeredAt: 'Monday at 10:21 AM' },
+  { id: 'hp-6', member: 'gift_drop_919', avatarUrl: 'https://cdn.discordapp.com/embed/avatars/1.png', action: 'Kick', dm: 'Sent', trigger: 'Text message', triggeredAt: 'Sunday at 6:37 PM' },
 ]
 
 export const honeypotHistory = [
