@@ -32,13 +32,15 @@ export function DashboardChart({ title, data, color, windowStart, windowEnd, hov
   const visibleData = data.filter((point) => point.timestamp >= windowStart && point.timestamp <= windowEnd).sort((a, b) => a.timestamp - b.timestamp)
   const chartWidth = Math.max(0, width - padding.left - padding.right)
   const chartHeight = height - padding.top - padding.bottom
-  const yMax = Math.max(...visibleData.map((point) => point.value), 1) * 1.15
+  const highestValue = Math.max(...visibleData.map((point) => point.value), 1)
+  const yMax = unit === 'count' ? Math.ceil(highestValue * 1.15) : highestValue * 1.15
   const timeSpan = Math.max(windowEnd - windowStart, 1)
   const points = visibleData.map((point) => ({ ...point, x: padding.left + ((point.timestamp - windowStart) / timeSpan) * chartWidth, y: padding.top + chartHeight - (point.value / yMax) * chartHeight }))
   const segments = splitSegments(points, gapThresholdMs)
   const hoveredPoint = closestPoint(points, hoverTimestamp)
   const hoverX = hoverTimestamp === null ? null : padding.left + ((Math.min(Math.max(hoverTimestamp, windowStart), windowEnd) - windowStart) / timeSpan) * chartWidth
-  const yTicks = Array.from({ length: 5 }, (_, index) => ({ value: yMax * (4 - index) / 4, y: padding.top + index / 4 * chartHeight }))
+  const yDivisions = unit === 'count' ? Math.min(4, yMax) : 4
+  const yTicks = Array.from({ length: yDivisions + 1 }, (_, index) => ({ value: yMax * (yDivisions - index) / yDivisions, y: padding.top + index / yDivisions * chartHeight }))
   const tickCount = width < 500 ? 3 : 5
   const xTicks = Array.from({ length: tickCount }, (_, index) => ({ timestamp: windowStart + index / (tickCount - 1) * timeSpan, x: padding.left + index / (tickCount - 1) * chartWidth }))
 
