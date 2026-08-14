@@ -1,9 +1,9 @@
 import { useState, type ReactNode } from 'react'
-import { ChevronDown, ClockSquare, CodeSquare, Menu, MessageText, Search, SidebarLeft } from 'reicon-react'
+import { Alarm, ChevronDown, ClockSquare, CodeSquare, Menu, MessageText, Search, SidebarLeft } from 'reicon-react'
 
 type AppShellProps = {
   children: ReactNode
-  activePage: 'Posts' | 'Developer reviews' | 'Workflows'
+  activePage: 'Posts' | 'Developer reviews' | 'Workflows' | 'Paging'
   sidebarOpen: boolean
   onSidebarOpenChange: (open: boolean) => void
   onNavigate: (path: string) => void
@@ -44,6 +44,11 @@ export function AppShell({ children, activePage, sidebarOpen, onSidebarOpenChang
             <ClockSquare size={18} weight="Filled" />
             <span className="sidebar-label">Workflows</span>
           </a>
+          <div className="nav-section">Operations</div>
+          <a className={`nav-item${activePage === 'Paging' ? ' active' : ''}`} href="/paging" aria-current={activePage === 'Paging' ? 'page' : undefined} title="Paging" onClick={(event) => { event.preventDefault(); onNavigate('/paging') }}>
+            <Alarm size={18} weight="Filled" />
+            <span className="sidebar-label">Paging</span>
+          </a>
         </nav>
 
         <div className="sidebar-footer">
@@ -61,7 +66,7 @@ export function AppShell({ children, activePage, sidebarOpen, onSidebarOpenChang
       <main className="main">
         <header className="topbar">
           <button className="topbar-menu" type="button" aria-label="Open navigation" onClick={() => onSidebarOpenChange(true)}><Menu size={18} /></button>
-          <span>Support</span><span className="breadcrumb-divider">/</span><strong>{activePage}</strong>
+          <span>{activePage === 'Paging' ? 'Operations' : 'Support'}</span><span className="breadcrumb-divider">/</span><strong>{activePage}</strong>
         </header>
         <div className="main-content">{children}</div>
       </main>

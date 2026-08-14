@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { AppShell } from './components/layout/AppShell'
 import { DeveloperReviewsPage } from './features/developer-reviews/DeveloperReviewsPage'
+import { PagingPage } from './features/paging/PagingPage'
 import { PostsPage } from './features/posts/PostsPage'
 import { WorkflowsPage } from './features/workflows/WorkflowsPage'
 import './App.css'
@@ -23,11 +24,12 @@ function App() {
 
   const isDeveloperReviews = path === '/developer-reviews'
   const isWorkflows = path.startsWith('/workflows')
-  const activePage = isDeveloperReviews ? 'Developer reviews' : isWorkflows ? 'Workflows' : 'Posts'
+  const isPaging = path.startsWith('/paging')
+  const activePage = isDeveloperReviews ? 'Developer reviews' : isWorkflows ? 'Workflows' : isPaging ? 'Paging' : 'Posts'
 
   return (
     <AppShell activePage={activePage} sidebarOpen={sidebarOpen} onSidebarOpenChange={setSidebarOpen} onNavigate={navigate}>
-      {isDeveloperReviews ? <DeveloperReviewsPage /> : isWorkflows ? <WorkflowsPage path={path} onNavigate={navigate} /> : <PostsPage />}
+      {isDeveloperReviews ? <DeveloperReviewsPage /> : isWorkflows ? <WorkflowsPage path={path} onNavigate={navigate} /> : isPaging ? <PagingPage path={path} onNavigate={navigate} /> : <PostsPage />}
     </AppShell>
   )
 }

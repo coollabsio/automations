@@ -23,17 +23,17 @@ export function WorkflowsPage({ path, onNavigate }: WorkflowsPageProps) {
     .filter((item) => !normalizedQuery || `${item.title} ${item.owner} ${item.product} ${item.state}`.toLowerCase().includes(normalizedQuery))
 
   return (
-    <div className="workflow-workspace">
-      <aside className="workflow-navigation">
-        <nav className="workflow-menu" aria-label="Workflow pages">
-          <div className="workflow-menu-title">Workflows</div>
+    <div className="secondary-workspace">
+      <aside className="secondary-navigation">
+        <nav className="secondary-menu" aria-label="Workflow pages">
+          <div className="secondary-menu-title">Workflows</div>
           {workflowPages.map((page) => {
             const Icon = workflowIcons[page.id]
-            return <a key={page.id} className={`workflow-menu-item${page.id === activePage.id ? ' active' : ''}`} href={page.path} aria-current={page.id === activePage.id ? 'page' : undefined} onClick={(event) => { event.preventDefault(); setQuery(''); onNavigate(page.path) }}><Icon size={18} /><span>{page.tab}</span></a>
+            return <a key={page.id} className={`secondary-menu-item${page.id === activePage.id ? ' active' : ''}`} href={page.path} aria-current={page.id === activePage.id ? 'page' : undefined} onClick={(event) => { event.preventDefault(); setQuery(''); onNavigate(page.path) }}><Icon size={18} /><span>{page.tab}</span></a>
           })}
         </nav>
       </aside>
-      <section className="workflow-page">
+      <section className="secondary-page">
         <header className="page-header">
           <div><h1 className="page-title">{activePage.title}</h1><p className="page-description">{activePage.description}</p></div>
           <button className="button" type="button"><Refresh size={15} />Refresh</button>
