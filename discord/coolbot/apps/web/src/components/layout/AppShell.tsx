@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react'
-import { Cpu, Menu, MessageText, Search, SidebarLeft, X } from 'reicon-react'
+import { ChevronDown, Menu, MessageText, Search, SidebarLeft } from 'reicon-react'
 
 type AppShellProps = {
   children: ReactNode
@@ -20,9 +20,6 @@ export function AppShell({ children, sidebarOpen, onSidebarOpenChange }: AppShel
         <div className="sidebar-header">
           <div className="brand-name">Coolbot</div>
           <div className="brand-version">v5.0.0</div>
-          <button className="icon-button mobile-close" type="button" aria-label="Close navigation" onClick={() => onSidebarOpenChange(false)}>
-            <X size={17} />
-          </button>
         </div>
 
         <nav className="sidebar-nav" aria-label="Main navigation">
@@ -38,11 +35,11 @@ export function AppShell({ children, sidebarOpen, onSidebarOpenChange }: AppShel
         </nav>
 
         <div className="sidebar-footer">
-          <div className="bot-chip" title="Coolbot is connected to Discord">
-            <span className="bot-avatar"><Cpu size={14} weight="Filled" /></span>
-            <span className="bot-name sidebar-label">Coolbot</span>
-            <span className="online-dot sidebar-label" />
-          </div>
+          <button className="account-switcher" type="button" title="Coolify Team">
+            <span className="account-avatar">C</span>
+            <span className="account-name sidebar-label">Coolify Team</span>
+            <ChevronDown className="sidebar-label account-chevron" size={14} />
+          </button>
           <button className="collapse-button" type="button" title="Toggle sidebar" aria-label="Toggle sidebar" onClick={() => setCollapsed((value) => !value)}>
             <SidebarLeft size={18} />
           </button>

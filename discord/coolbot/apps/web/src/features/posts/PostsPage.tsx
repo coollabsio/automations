@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { ArrowLeft, ArrowRight, Filter, Link, MessageText, Refresh, Search, Sort } from 'reicon-react'
+import { ArrowLeft, ArrowRight, Link, MessageText, Refresh } from 'reicon-react'
+import { PostsToolbar, type PostSort } from './PostsToolbar'
 import { posts } from './posts'
 
 function statusClass(status: string) {
@@ -10,10 +11,20 @@ function statusClass(status: string) {
 
 export function PostsPage() {
   const [query, setQuery] = useState('')
+  const [product, setProduct] = useState('All products')
+  const [status, setStatus] = useState('All statuses')
+  const [sort, setSort] = useState<PostSort>('newest')
   const normalizedQuery = query.trim().toLowerCase()
-  const visiblePosts = normalizedQuery
-    ? posts.filter((post) => `${post.title} ${post.owner} ${post.product} ${post.id}`.toLowerCase().includes(normalizedQuery))
-    : posts
+  const visiblePosts = posts
+    .filter((post) => !normalizedQuery || `${post.title} ${post.owner} ${post.product}`.toLowerCase().includes(normalizedQuery))
+    .filter((post) => product === 'All products' || post.product === product)
+    .filter((post) => status === 'All statuses' || post.status === status)
+    .toSorted((left, right) => {
+      if (sort === 'oldest') return posts.indexOf(right) - posts.indexOf(left)
+      if (sort === 'title') return left.title.localeCompare(right.title)
+      if (sort === 'product') return left.product.localeCompare(right.product)
+      return posts.indexOf(left) - posts.indexOf(right)
+    })
 
   return (
     <>
@@ -26,17 +37,7 @@ export function PostsPage() {
       </header>
 
       <div className="content">
-        <div className="toolbar">
-          <label className="search">
-            <Search size={16} />
-            <span className="sr-only">Search posts</span>
-            <input className="search-input" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search posts" />
-          </label>
-          <div className="toolbar-actions">
-            <button className="button" type="button"><Filter size={15} weight="Filled" />Filter</button>
-            <button className="button" type="button"><Sort size={15} />Sort</button>
-          </div>
-        </div>
+        <PostsToolbar query={query} onQueryChange={setQuery} product={product} onProductChange={setProduct} status={status} onStatusChange={setStatus} sort={sort} onSortChange={setSort} />
 
         <div className="table-shell">
           <table className="posts-table">
@@ -47,7 +48,7 @@ export function PostsPage() {
                   <td>
                     <div className="post-cell">
                       <span className="post-icon"><MessageText size={16} /></span>
-                      <div className="post-copy"><div className="post-title">{post.title}</div><div className="post-id">#{post.id}</div></div>
+                      <div className="post-copy"><div className="post-title">{post.title}</div></div>
                     </div>
                   </td>
                   <td><div className="owner"><span className="owner-avatar">{post.initials}</span>{post.owner}</div></td>
