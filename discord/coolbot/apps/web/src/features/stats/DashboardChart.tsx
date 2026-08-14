@@ -74,7 +74,7 @@ function linePath(points: ChartPoint[]) {
 }
 
 function formatValue(value: number, unit: 'ms' | 'count' | 'perMinute') {
-  if (unit === 'count') return Math.round(value).toLocaleString()
+  if (unit === 'count') return Math.round(value).toLocaleString('en-US')
   if (unit === 'perMinute') return `${value.toFixed(value < 10 ? 1 : 0)}/min`
   return value < 1000 ? `${Math.round(value)}ms` : `${(value / 1000).toFixed(1)}s`
 }
