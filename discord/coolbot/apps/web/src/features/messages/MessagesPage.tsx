@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Activity, Edit, MessageText, Plus, Settings, Trash } from 'reicon-react'
 import { TableToolbar } from '../../components/tables/TableToolbar'
+import { ConfigurationRow } from '../../components/settings/ConfigurationRow'
 import { messageRules, type MessageRule } from './messageData'
 
 type MessagesPageProps = { path: string; onNavigate: (path: string) => void }
@@ -31,9 +32,5 @@ function ActivityView() {
 }
 
 function ConfigurationView() {
-  return <div className="configuration-list"><ConfigurationRow label="Automated messages" value="Enabled" badge /><ConfigurationRow label="Matching" value="Case-insensitive" /><ConfigurationRow label="Mention variable" value="${usermention}" /><ConfigurationRow label="Cooldown scope" value="Per member and channel" /></div>
-}
-
-function ConfigurationRow({ label, value, badge = false }: { label: string; value: string; badge?: boolean }) {
-  return <div className="configuration-row"><div><strong>{label}</strong><span>Applied to all configured automated message rules</span></div>{badge ? <span className="status solved">{value}</span> : <code>{value}</code>}</div>
+  return <div className="configuration-list"><ConfigurationRow label="Automated messages" description="Controls whether configured regex rules can send replies in Discord channels." value="Enabled" badge /><ConfigurationRow label="Matching" description="Patterns match message text regardless of uppercase or lowercase characters." value="Case-insensitive" /><ConfigurationRow label="Mention variable" description="Insert this variable into a response to mention the member who triggered the rule." value="${usermention}" /><ConfigurationRow label="Cooldown scope" description="Limits repeated replies independently for each member in each channel." value="Per member and channel" /></div>
 }

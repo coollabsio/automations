@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { AlertCircle, ChevronDown, FileText, InfoCircle, Settings } from 'reicon-react'
 import { DiscordIcon } from '../../components/icons/DiscordIcon'
 import { TableToolbar } from '../../components/tables/TableToolbar'
+import { ConfigurationRow } from '../../components/settings/ConfigurationRow'
 import { logEntries, type LogEntry } from './logData'
 
 type LogsPageProps = { path: string; onNavigate: (path: string) => void }
@@ -34,9 +35,5 @@ function LogRows({ entry, expanded, onExpand }: { entry: LogEntry; expanded: boo
 }
 
 function LogConfiguration() {
-  return <div className="configuration-list"><ConfigurationRow label="Startup logs" value="1342841518238732309" /><ConfigurationRow label="Post creation logs" value="1376115984192241776" /><ConfigurationRow label="Information logs" value="1536763652714274951" /><ConfigurationRow label="Error logs" value="1536724106467090514" /></div>
-}
-
-function ConfigurationRow({ label, value }: { label: string; value: string }) {
-  return <div className="configuration-row"><div><strong>{label}</strong><span>Discord thread configured in the active environment JSON file</span></div><code>{value}</code></div>
+  return <div className="configuration-list"><ConfigurationRow label="Startup logs" description="Bot readiness, gateway session, version, and environment details are posted here after startup." value="1342841518238732309" /><ConfigurationRow label="Post creation logs" description="Records support posts created from conversations, including their source and destination channels." value="1376115984192241776" /><ConfigurationRow label="Information logs" description="Non-fatal operational events such as failed DMs and completed background actions are sent here." value="1536763652714274951" /><ConfigurationRow label="Error logs" description="Command failures, Discord API errors, and integration failures requiring investigation are sent here." value="1536724106467090514" /></div>
 }

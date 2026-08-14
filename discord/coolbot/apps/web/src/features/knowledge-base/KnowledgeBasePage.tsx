@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { ArrowUpRightSquare, History, List, Refresh, Settings } from 'reicon-react'
 import { TableToolbar } from '../../components/tables/TableToolbar'
+import { ConfigurationRow } from '../../components/settings/ConfigurationRow'
 import { knowledgeEntries } from './knowledgeBaseData'
 
 type KnowledgeBasePageProps = { path: string; onNavigate: (path: string) => void }
@@ -47,9 +48,5 @@ function SyncHistory() {
 }
 
 function Configuration() {
-  return <div className="configuration-list"><ConfigurationRow label="Coolify documentation index" value="https://next.coolify.io/docs/coolbot.json" /><ConfigurationRow label="Automatic synchronization" value="Enabled" badge /><ConfigurationRow label="Synchronization interval" value="60 minutes" /></div>
-}
-
-function ConfigurationRow({ label, value, badge = false }: { label: string; value: string; badge?: boolean }) {
-  return <div className="configuration-row"><div><strong>{label}</strong><span>Configured in the active environment JSON file</span></div>{badge ? <span className="status solved">{value}</span> : <code>{value}</code>}</div>
+  return <div className="configuration-list"><ConfigurationRow label="Coolify documentation index" description="JSON index used to populate Discord command suggestions with current guides." value="https://next.coolify.io/docs/coolbot.json" /><ConfigurationRow label="Automatic synchronization" description="Keeps the local documentation database updated without a manual sync." value="Enabled" badge /><ConfigurationRow label="Synchronization interval" description="How often the bot checks the remote index for changed documentation entries." value="60 minutes" /></div>
 }

@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { CheckCircle, Clock, Copy, List, Refresh, Settings } from 'reicon-react'
 import { DiscordIcon } from '../../components/icons/DiscordIcon'
 import { TableToolbar } from '../../components/tables/TableToolbar'
+import { ConfigurationRow } from '../../components/settings/ConfigurationRow'
 import { pages, type PageRecord } from './pagingData'
 
 type PagingPageProps = { path: string; onNavigate: (path: string) => void }
@@ -45,11 +46,7 @@ function PagingTable({ rows }: { rows: PageRecord[] }) {
 }
 
 function PagingConfiguration() {
-  return <div className="configuration-list"><ConfigurationRow label="Ntfy server" value="https://ntfy.sh" /><ConfigurationRow label="Paging" value="Enabled" badge /><ConfigurationRow label="Duplicate cooldown" value="15 minutes" /><ConfigurationRow label="Response timeout" value="12 hours" /><ConfigurationRow label="Retention" value="12 hours" /></div>
-}
-
-function ConfigurationRow({ label, value, badge = false }: { label: string; value: string; badge?: boolean }) {
-  return <div className="configuration-row"><div><strong>{label}</strong><span>Configured in the active environment JSON file</span></div>{badge ? <span className="status solved">{value}</span> : <code>{value}</code>}</div>
+  return <div className="configuration-list"><ConfigurationRow label="Ntfy server" description="Base server used to deliver pages to subscribed on-call devices." value="https://ntfy.sh" /><ConfigurationRow label="Paging" description="Allows authorized team members to send and acknowledge operational pages." value="Enabled" badge /><ConfigurationRow label="Duplicate cooldown" description="Prevents the same member from sending repeated pages in a short period." value="15 minutes" /><ConfigurationRow label="Response timeout" description="Time an active page remains available for acknowledgement before it expires." value="12 hours" /><ConfigurationRow label="Retention" description="Maximum time ntfy retains each page and its acknowledgement response." value="12 hours" /></div>
 }
 
 function statusTone(status: PageRecord['status']) {
