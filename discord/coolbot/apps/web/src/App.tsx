@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { AppShell } from './components/layout/AppShell'
 import { DeveloperReviewsPage } from './features/developer-reviews/DeveloperReviewsPage'
+import { CommandsPage } from './features/commands/CommandsPage'
 import { KnowledgeBasePage } from './features/knowledge-base/KnowledgeBasePage'
 import { LogsPage } from './features/activity-logs/LogsPage'
 import { MessagesPage } from './features/messages/MessagesPage'
@@ -39,11 +40,12 @@ function App() {
   const isSettings = path.startsWith('/settings')
   const isPosts = path === '/posts'
   const isStats = path === '/stats'
-  const activePage = isDeveloperReviews ? 'Developer reviews' : isWorkflows ? 'Workflows' : isKnowledgeBase ? 'Knowledge base' : isPaging ? 'Paging' : isLogs ? 'Logs' : isMessages ? 'Messages' : isModeration ? 'Moderation' : isSettings ? 'Configuration' : isStats ? 'Stats' : isPosts ? 'Posts' : 'Overview'
+  const isCommands = path === '/commands'
+  const activePage = isDeveloperReviews ? 'Developer reviews' : isWorkflows ? 'Workflows' : isKnowledgeBase ? 'Knowledge base' : isPaging ? 'Paging' : isLogs ? 'Logs' : isMessages ? 'Messages' : isModeration ? 'Moderation' : isSettings ? 'Configuration' : isStats ? 'Stats' : isCommands ? 'Commands' : isPosts ? 'Posts' : 'Overview'
 
   return (
     <AppShell activePage={activePage} sidebarOpen={sidebarOpen} onSidebarOpenChange={setSidebarOpen} onNavigate={navigate}>
-      {isDeveloperReviews ? <DeveloperReviewsPage /> : isWorkflows ? <WorkflowsPage path={path} onNavigate={navigate} /> : isKnowledgeBase ? <KnowledgeBasePage path={path} onNavigate={navigate} /> : isPaging ? <PagingPage path={path} onNavigate={navigate} /> : isLogs ? <LogsPage path={path} onNavigate={navigate} /> : isMessages ? <MessagesPage path={path} onNavigate={navigate} /> : isModeration ? <ModerationPage path={path} onNavigate={navigate} /> : isSettings ? <SettingsPage path={path} onNavigate={navigate} /> : isStats ? <StatsPage /> : isPosts ? <PostsPage /> : <OverviewPage onNavigate={navigate} />}
+      {isDeveloperReviews ? <DeveloperReviewsPage /> : isWorkflows ? <WorkflowsPage path={path} onNavigate={navigate} /> : isKnowledgeBase ? <KnowledgeBasePage path={path} onNavigate={navigate} /> : isPaging ? <PagingPage path={path} onNavigate={navigate} /> : isLogs ? <LogsPage path={path} onNavigate={navigate} /> : isMessages ? <MessagesPage path={path} onNavigate={navigate} /> : isModeration ? <ModerationPage path={path} onNavigate={navigate} /> : isSettings ? <SettingsPage path={path} onNavigate={navigate} /> : isStats ? <StatsPage /> : isCommands ? <CommandsPage /> : isPosts ? <PostsPage /> : <OverviewPage onNavigate={navigate} />}
     </AppShell>
   )
 }
