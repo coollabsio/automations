@@ -1,9 +1,9 @@
 import { useState, type ReactNode } from 'react'
-import { ChevronDown, CodeSquare, Menu, MessageText, Search, SidebarLeft } from 'reicon-react'
+import { ChevronDown, ClockSquare, CodeSquare, Menu, MessageText, Search, SidebarLeft } from 'reicon-react'
 
 type AppShellProps = {
   children: ReactNode
-  activePage: 'Posts' | 'Developer reviews'
+  activePage: 'Posts' | 'Developer reviews' | 'Workflows'
   sidebarOpen: boolean
   onSidebarOpenChange: (open: boolean) => void
   onNavigate: (path: string) => void
@@ -39,6 +39,10 @@ export function AppShell({ children, activePage, sidebarOpen, onSidebarOpenChang
           <a className={`nav-item${activePage === 'Developer reviews' ? ' active' : ''}`} href="/developer-reviews" aria-current={activePage === 'Developer reviews' ? 'page' : undefined} title="Developer reviews" onClick={(event) => { event.preventDefault(); onNavigate('/developer-reviews') }}>
             <CodeSquare size={18} weight="Filled" />
             <span className="sidebar-label">Developer reviews</span>
+          </a>
+          <a className={`nav-item${activePage === 'Workflows' ? ' active' : ''}`} href="/workflows" aria-current={activePage === 'Workflows' ? 'page' : undefined} title="Workflows" onClick={(event) => { event.preventDefault(); onNavigate('/workflows') }}>
+            <ClockSquare size={18} weight="Filled" />
+            <span className="sidebar-label">Workflows</span>
           </a>
         </nav>
 
