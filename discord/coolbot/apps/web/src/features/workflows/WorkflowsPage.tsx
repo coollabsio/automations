@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { CloseCircle, Refresh, Search } from 'reicon-react'
+import { Calendar, CloseCircle, LockKeyhole, MessageX, Refresh, Search, Sparkles, TimeBack } from 'reicon-react'
 import { DiscordIcon } from '../../components/icons/DiscordIcon'
 import { workflowPages, type WorkflowItem, type WorkflowPageId } from './workflowData'
 
@@ -23,23 +23,39 @@ export function WorkflowsPage({ path, onNavigate }: WorkflowsPageProps) {
     .filter((item) => !normalizedQuery || `${item.title} ${item.owner} ${item.product} ${item.state}`.toLowerCase().includes(normalizedQuery))
 
   return (
-    <>
-      <header className="page-header">
-        <div><h1 className="page-title">{activePage.title}</h1><p className="page-description">{activePage.description}</p></div>
-        <button className="button" type="button"><Refresh size={15} />Refresh</button>
-      </header>
-      <nav className="workflow-tabs" aria-label="Workflow pages">
-        {workflowPages.map((page) => <a key={page.id} className={`workflow-tab${page.id === activePage.id ? ' active' : ''}`} href={page.path} aria-current={page.id === activePage.id ? 'page' : undefined} onClick={(event) => { event.preventDefault(); setQuery(''); onNavigate(page.path) }}>{page.tab}</a>)}
-      </nav>
-      <div className="content">
-        <div className="toolbar">
-          <label className="search"><Search size={16} /><span className="sr-only">Search {activePage.title.toLowerCase()}</span><input className="search-input" value={query} onChange={(event) => setQuery(event.target.value)} placeholder={`Search ${activePage.title.toLowerCase()}`} /></label>
-          <span className="workflow-count">{visibleItems.length} {activePage.countLabel}</span>
+    <div className="workflow-workspace">
+      <aside className="workflow-navigation">
+        <nav className="workflow-menu" aria-label="Workflow pages">
+          <div className="workflow-menu-title">Workflows</div>
+          {workflowPages.map((page) => {
+            const Icon = workflowIcons[page.id]
+            return <a key={page.id} className={`workflow-menu-item${page.id === activePage.id ? ' active' : ''}`} href={page.path} aria-current={page.id === activePage.id ? 'page' : undefined} onClick={(event) => { event.preventDefault(); setQuery(''); onNavigate(page.path) }}><Icon size={18} /><span>{page.tab}</span></a>
+          })}
+        </nav>
+      </aside>
+      <section className="workflow-page">
+        <header className="page-header">
+          <div><h1 className="page-title">{activePage.title}</h1><p className="page-description">{activePage.description}</p></div>
+          <button className="button" type="button"><Refresh size={15} />Refresh</button>
+        </header>
+        <div className="content">
+          <div className="toolbar">
+            <label className="search"><Search size={16} /><span className="sr-only">Search {activePage.title.toLowerCase()}</span><input className="search-input" value={query} onChange={(event) => setQuery(event.target.value)} placeholder={`Search ${activePage.title.toLowerCase()}`} /></label>
+            <span className="workflow-count">{visibleItems.length} {activePage.countLabel}</span>
+          </div>
+          <WorkflowTable items={visibleItems} timingHeading={activePage.timingHeading} cancellable={activePage.id === 'scheduled'} onCancel={(id) => setRemovedIds((current) => [...current, id])} />
         </div>
-        <WorkflowTable items={visibleItems} timingHeading={activePage.timingHeading} cancellable={activePage.id === 'scheduled'} onCancel={(id) => setRemovedIds((current) => [...current, id])} />
-      </div>
-    </>
+      </section>
+    </div>
   )
+}
+
+const workflowIcons = {
+  scheduled: Calendar,
+  incomplete: MessageX,
+  recovery: TimeBack,
+  suggestions: Sparkles,
+  'private-details': LockKeyhole,
 }
 
 function WorkflowTable({ items, timingHeading, cancellable, onCancel }: { items: WorkflowItem[]; timingHeading: string; cancellable: boolean; onCancel: (id: string) => void }) {
