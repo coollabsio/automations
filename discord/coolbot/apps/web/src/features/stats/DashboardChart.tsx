@@ -9,12 +9,14 @@ type DashboardChartProps = {
   windowEnd: number
   hoverTimestamp: number | null
   onHoverChange: (timestamp: number | null) => void
+  unit?: 'ms' | 'count'
+  gapThresholdMs?: number
 }
 
 const padding = { top: 20, bottom: 30, left: 45, right: 8 }
 const height = 190
 
-export function DashboardChart({ title, data, color, windowStart, windowEnd, hoverTimestamp, onHoverChange }: DashboardChartProps) {
+export function DashboardChart({ title, data, color, windowStart, windowEnd, hoverTimestamp, onHoverChange, unit = 'ms', gapThresholdMs = 90 * 60 * 1000 }: DashboardChartProps) {
   const chartRef = useRef<HTMLDivElement>(null)
   const [width, setWidth] = useState(600)
   const fillId = `chart-${useId().replaceAll(':', '')}`
@@ -32,7 +34,7 @@ export function DashboardChart({ title, data, color, windowStart, windowEnd, hov
   const yMax = Math.max(...visibleData.map((point) => point.value), 1) * 1.15
   const timeSpan = Math.max(windowEnd - windowStart, 1)
   const points = visibleData.map((point) => ({ ...point, x: padding.left + ((point.timestamp - windowStart) / timeSpan) * chartWidth, y: padding.top + chartHeight - (point.value / yMax) * chartHeight }))
-  const segments = splitSegments(points, 90 * 60 * 1000)
+  const segments = splitSegments(points, gapThresholdMs)
   const hoveredPoint = closestPoint(points, hoverTimestamp)
   const hoverX = hoverTimestamp === null ? null : padding.left + ((Math.min(Math.max(hoverTimestamp, windowStart), windowEnd) - windowStart) / timeSpan) * chartWidth
   const yTicks = Array.from({ length: 5 }, (_, index) => ({ value: yMax * (4 - index) / 4, y: padding.top + index / 4 * chartHeight }))
@@ -46,7 +48,7 @@ export function DashboardChart({ title, data, color, windowStart, windowEnd, hov
     onHoverChange(windowStart + relativeX / Math.max(chartWidth, 1) * timeSpan)
   }
 
-  return <section className="dashboard-chart"><header><span>{title}</span><strong style={{ color }}>{hoveredPoint ? `${formatValue(hoveredPoint.value)} — ${formatTime(hoveredPoint.timestamp, timeSpan)}` : formatValue(visibleData.at(-1)?.value ?? 0)}</strong></header><div className="dashboard-chart-area" ref={chartRef} onMouseMove={onMouseMove} onMouseLeave={() => onHoverChange(null)}><svg width={width} height={height} role="img" aria-label={`${title} history`}><defs><linearGradient id={fillId} x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor={color} stopOpacity="0.25" /><stop offset="100%" stopColor={color} stopOpacity="0.02" /></linearGradient></defs>{yTicks.map((tick) => <g key={tick.y}><line x1={padding.left} y1={tick.y} x2={padding.left + chartWidth} y2={tick.y} className="chart-grid-line" /><text x={padding.left - 6} y={tick.y + 3} textAnchor="end" className="chart-label">{formatValue(tick.value)}</text></g>)}{xTicks.map((tick, index) => <text key={tick.x} x={tick.x} y={padding.top + chartHeight + 18} textAnchor={index === 0 ? 'start' : index === xTicks.length - 1 ? 'end' : 'middle'} className="chart-label">{formatTime(tick.timestamp, timeSpan)}</text>)}{segments.map((segment, index) => { const line = linePath(segment); const area = line ? `${line} L ${segment.at(-1)?.x} ${padding.top + chartHeight} L ${segment[0].x} ${padding.top + chartHeight} Z` : ''; return <g key={index}>{area ? <path d={area} fill={`url(#${fillId})`} /> : null}{line ? <path d={line} fill="none" stroke={color} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /> : segment[0] ? <circle cx={segment[0].x} cy={segment[0].y} r="3" fill={color} /> : null}</g>})}{hoverX !== null ? <line x1={hoverX} y1={padding.top} x2={hoverX} y2={padding.top + chartHeight} stroke={color} strokeWidth="1" strokeDasharray="3,3" opacity="0.6" /> : null}{hoveredPoint ? <circle cx={hoveredPoint.x} cy={hoveredPoint.y} r="4" fill={color} stroke="var(--panel)" strokeWidth="2" /> : null}</svg></div></section>
+  return <section className="dashboard-chart"><header><span>{title}</span><strong style={{ color }}>{hoveredPoint ? `${formatValue(hoveredPoint.value, unit)} — ${formatTime(hoveredPoint.timestamp, timeSpan)}` : formatValue(visibleData.at(-1)?.value ?? 0, unit)}</strong></header><div className="dashboard-chart-area" ref={chartRef} onMouseMove={onMouseMove} onMouseLeave={() => onHoverChange(null)}><svg width={width} height={height} role="img" aria-label={`${title} history`}><defs><linearGradient id={fillId} x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor={color} stopOpacity="0.25" /><stop offset="100%" stopColor={color} stopOpacity="0.02" /></linearGradient></defs>{yTicks.map((tick) => <g key={tick.y}><line x1={padding.left} y1={tick.y} x2={padding.left + chartWidth} y2={tick.y} className="chart-grid-line" /><text x={padding.left - 6} y={tick.y + 3} textAnchor="end" className="chart-label">{formatValue(tick.value, unit)}</text></g>)}{xTicks.map((tick, index) => <text key={tick.x} x={tick.x} y={padding.top + chartHeight + 18} textAnchor={index === 0 ? 'start' : index === xTicks.length - 1 ? 'end' : 'middle'} className="chart-label">{formatTime(tick.timestamp, timeSpan)}</text>)}{segments.map((segment, index) => { const line = linePath(segment); const area = line ? `${line} L ${segment.at(-1)?.x} ${padding.top + chartHeight} L ${segment[0].x} ${padding.top + chartHeight} Z` : ''; return <g key={index}>{area ? <path d={area} fill={`url(#${fillId})`} /> : null}{line ? <path d={line} fill="none" stroke={color} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /> : segment[0] ? <circle cx={segment[0].x} cy={segment[0].y} r="3" fill={color} /> : null}</g>})}{hoverX !== null ? <line x1={hoverX} y1={padding.top} x2={hoverX} y2={padding.top + chartHeight} stroke={color} strokeWidth="1" strokeDasharray="3,3" opacity="0.6" /> : null}{hoveredPoint ? <circle cx={hoveredPoint.x} cy={hoveredPoint.y} r="4" fill={color} stroke="var(--panel)" strokeWidth="2" /> : null}</svg></div></section>
 }
 
 type ChartPoint = DataPoint & { x: number; y: number }
@@ -71,7 +73,8 @@ function linePath(points: ChartPoint[]) {
   return points.map((point, index) => `${index === 0 ? 'M' : 'L'} ${point.x} ${point.y}`).join(' ')
 }
 
-function formatValue(value: number) {
+function formatValue(value: number, unit: 'ms' | 'count') {
+  if (unit === 'count') return Math.round(value).toLocaleString()
   return value < 1000 ? `${Math.round(value)}ms` : `${(value / 1000).toFixed(1)}s`
 }
 
