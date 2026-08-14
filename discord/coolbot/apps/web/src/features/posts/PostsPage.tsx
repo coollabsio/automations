@@ -52,7 +52,7 @@ export function PostsPage() {
                       <div className="post-copy"><div className="post-title">{post.title}</div></div>
                     </div>
                   </td>
-                  <td><div className="owner"><span className="owner-avatar">{post.initials}</span>{post.owner}</div></td>
+                  <td><div className="owner"><img className="owner-avatar" src={post.avatarUrl} alt="" />{post.owner}</div></td>
                   <td><span className="product"><span className="product-dot" style={{ background: post.productColor }} />{post.product}</span></td>
                   <td><span className={`status ${statusClass(post.status)}`}>{post.status}</span></td>
                   <td>{post.updatedAt}</td>
