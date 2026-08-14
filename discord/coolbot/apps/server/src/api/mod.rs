@@ -1,0 +1,24 @@
+mod realtime;
+mod stats;
+
+use std::sync::Arc;
+
+use anyhow::{Context, Result};
+use axum::{Router, routing::get};
+use tracing::info;
+
+use crate::bot::State;
+
+pub async fn serve(state: Arc<State>) -> Result<()> {
+    let app = Router::new()
+        .route("/api/stats", get(stats::snapshot))
+        .route("/api/realtime", get(realtime::upgrade))
+        .with_state(state);
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:3000")
+        .await
+        .context("failed to bind dashboard API to 127.0.0.1:3000")?;
+    info!(address = "127.0.0.1:3000", "Dashboard API listening");
+    axum::serve(listener, app)
+        .await
+        .context("dashboard API server failed")
+}

@@ -9,9 +9,9 @@ use serenity::{
 use tracing::{error, info, warn};
 
 use crate::bot::{
-    Handler, commands, developer_review, doc_search, incomplete_post, paging, post_recovery,
-    presence, private_details, solved_workflow, startup, suggest_solved, support_post,
-    tag_automation,
+    Handler, commands, developer_review, doc_search, incomplete_post, metrics, paging,
+    post_recovery, presence, private_details, solved_workflow, startup, suggest_solved,
+    support_post, tag_automation,
 };
 
 #[async_trait]
@@ -20,6 +20,7 @@ impl EventHandler for Handler {
         let _ = self.state.user_id.set(ready.user.id);
         presence::apply(&ctx, &self.state);
         presence::start_reconciler(ctx.clone(), Arc::clone(&self.state));
+        metrics::start(ctx.clone(), Arc::clone(&self.state));
 
         if self.state.initialized.swap(true, Ordering::AcqRel) {
             self.state.reconnects.fetch_add(1, Ordering::Relaxed);
@@ -74,9 +75,11 @@ impl EventHandler for Handler {
     }
 
     async fn interaction_create(&self, ctx: Context, interaction: Interaction) {
+        metrics::record_interaction(&self.state, interaction.id().get());
         match interaction {
             Interaction::Command(command) => {
                 if let Err(error) = commands::handle(&ctx, &command, &self.state).await {
+                    metrics::record_error(&self.state);
                     error!(command = %command.data.name, %error, "Command execution failed");
                     support_post::report_error(
                         &ctx,

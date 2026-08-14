@@ -3,6 +3,7 @@ mod developer_review;
 mod doc_search;
 mod events;
 mod incomplete_post;
+mod metrics;
 mod move_to_community;
 mod paging;
 mod post_owner;
@@ -36,6 +37,8 @@ use tracing::info;
 
 use crate::config::{Config, Environment, Settings};
 
+pub use metrics::StatsSnapshot;
+
 pub struct State {
     config: Config,
     database: SqlitePool,
@@ -43,6 +46,8 @@ pub struct State {
     guild_id: GuildId,
     initialized: AtomicBool,
     incomplete_worker_started: AtomicBool,
+    metrics: metrics::Metrics,
+    metrics_worker_started: AtomicBool,
     closure_worker_started: AtomicBool,
     documentation_worker_started: AtomicBool,
     document_selections: Mutex<HashMap<u64, crate::database::documentation::Entry>>,
@@ -72,6 +77,8 @@ pub async fn run(settings: Settings, database: SqlitePool) -> Result<()> {
         environment: settings.environment,
         initialized: AtomicBool::new(false),
         incomplete_worker_started: AtomicBool::new(false),
+        metrics: metrics::Metrics::new(),
+        metrics_worker_started: AtomicBool::new(false),
         closure_worker_started: AtomicBool::new(false),
         documentation_worker_started: AtomicBool::new(false),
         document_selections: Mutex::new(HashMap::new()),
@@ -105,8 +112,18 @@ pub async fn run(settings: Settings, database: SqlitePool) -> Result<()> {
         .map_err(|_| anyhow::anyhow!("Discord shard manager was already initialized"))?;
 
     info!(guild_id = %state.guild_id, "Starting Discord gateway client");
-    client
-        .start()
-        .await
-        .context("Discord gateway client stopped unexpectedly")
+    tokio::select! {
+        result = crate::api::serve(Arc::clone(&state)) => result.context("dashboard API stopped unexpectedly"),
+        result = client.start() => result.context("Discord gateway client stopped unexpectedly"),
+    }
+}
+
+impl State {
+    pub fn stats_snapshot(&self, hours: f64) -> StatsSnapshot {
+        self.metrics.snapshot(self, hours)
+    }
+
+    pub fn stats_events(&self) -> tokio::sync::broadcast::Receiver<()> {
+        self.metrics.subscribe()
+    }
 }
