@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ArrowLeft, ArrowRight, Filter, Link, Refresh, Search } from 'reicon-react'
+import { ArrowLeft, ArrowRight, Filter, Link, MessageText, Refresh, Search, Sort } from 'reicon-react'
 import { posts } from './posts'
 
 function statusClass(status: string) {
@@ -27,15 +27,15 @@ export function PostsPage() {
 
       <div className="content">
         <div className="toolbar">
-          <div className="toolbar-left">
-            <label className="search">
-              <Search size={16} />
-              <span className="sr-only">Search posts</span>
-              <input className="search-input" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search posts, owners, or products..." />
-            </label>
+          <label className="search">
+            <Search size={16} />
+            <span className="sr-only">Search posts</span>
+            <input className="search-input" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search posts" />
+          </label>
+          <div className="toolbar-actions">
             <button className="button" type="button"><Filter size={15} weight="Filled" />Filter</button>
+            <button className="button" type="button"><Sort size={15} />Sort</button>
           </div>
-          <span className="result-count">{visiblePosts.length} posts</span>
         </div>
 
         <div className="table-shell">
@@ -44,7 +44,12 @@ export function PostsPage() {
             <tbody>
               {visiblePosts.map((post) => (
                 <tr key={post.id}>
-                  <td><div className="post-title">{post.title}</div><div className="post-id">#{post.id}</div></td>
+                  <td>
+                    <div className="post-cell">
+                      <span className="post-icon"><MessageText size={16} /></span>
+                      <div className="post-copy"><div className="post-title">{post.title}</div><div className="post-id">#{post.id}</div></div>
+                    </div>
+                  </td>
                   <td><div className="owner"><span className="owner-avatar">{post.initials}</span>{post.owner}</div></td>
                   <td><span className="product"><span className="product-dot" style={{ background: post.productColor }} />{post.product}</span></td>
                   <td><span className={`status ${statusClass(post.status)}`}>{post.status}</span></td>
