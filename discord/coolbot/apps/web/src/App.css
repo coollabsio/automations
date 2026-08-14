@@ -23,7 +23,7 @@
   align-items: center;
   border-right: 1px solid rgb(255 255 255 / 6%);
   border-bottom: 1px solid rgb(255 255 255 / 6%);
-  padding: 0 1rem;
+  padding: 0 1rem 0 1.375rem;
   white-space: nowrap;
   background: color-mix(in srgb, var(--panel) 95%, transparent);
   transition: width 200ms ease;
@@ -47,7 +47,7 @@
 .sidebar-footer { position: sticky; bottom: 0; display: flex; min-height: 3rem; align-items: center; justify-content: space-between; gap: 0.25rem; border-top: 1px solid rgb(255 255 255 / 6%); padding: 0.5rem 0.75rem; background: var(--panel); }
 .account-switcher { display: flex; width: min(9rem, 100%); min-width: 0; height: 2rem; align-items: center; gap: 0.375rem; border: 1px solid rgb(255 255 255 / 8%); border-radius: 999px; padding: 0 0.5rem; color: var(--fg); background: rgb(255 255 255 / 6%); box-shadow: 0 1px 2px rgb(0 0 0 / 5%); transition: background 150ms; }
 .account-switcher:hover { background: rgb(255 255 255 / 10%); }
-.account-avatar { display: flex; width: 1.25rem; height: 1.25rem; flex: 0 0 auto; align-items: center; justify-content: center; border-radius: 999px; color: var(--fg); background: rgb(255 255 255 / 10%); font-size: 11px; font-weight: 600; }
+.account-avatar { display: block; width: 1.25rem; height: 1.25rem; flex: 0 0 auto; border-radius: 999px; object-fit: cover; }
 .account-name { min-width: 0; overflow: hidden; flex: 1; font-size: 12px; font-weight: 500; text-align: left; text-overflow: ellipsis; white-space: nowrap; }
 .account-chevron { flex: 0 0 auto; color: var(--fg-faint); }
 .collapse-button, .topbar-menu { display: inline-flex; width: 2rem; height: 2rem; flex: 0 0 auto; align-items: center; justify-content: center; border: 0; border-radius: 0.375rem; padding: 0; color: var(--fg-faint); background: transparent; transition: color 150ms, background 150ms; }

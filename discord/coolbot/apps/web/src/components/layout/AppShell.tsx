@@ -108,9 +108,9 @@ export function AppShell({ children, activePage, sidebarOpen, onSidebarOpenChang
         </nav>
 
         <div className="sidebar-footer">
-          <button className="account-switcher" type="button" title="Coolify Team">
-            <span className="account-avatar">C</span>
-            <span className="account-name sidebar-label">Coolify Team</span>
+          <button className="account-switcher" type="button" title="ShadowArcanist">
+            <img className="account-avatar" src="https://avatars.githubusercontent.com/u/162910371?v=4" alt="" />
+            <span className="account-name sidebar-label">ShadowArcanist</span>
             <ChevronDown className="sidebar-label account-chevron" size={14} />
           </button>
           <button className="collapse-button" type="button" title="Toggle sidebar" aria-label="Toggle sidebar" onClick={() => setCollapsed((value) => !value)}>
