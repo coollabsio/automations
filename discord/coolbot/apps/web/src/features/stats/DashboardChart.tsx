@@ -9,7 +9,7 @@ type DashboardChartProps = {
   windowEnd: number
   hoverTimestamp: number | null
   onHoverChange: (timestamp: number | null) => void
-  unit?: 'ms' | 'count'
+  unit?: 'ms' | 'count' | 'perMinute'
   gapThresholdMs?: number
 }
 
@@ -73,8 +73,9 @@ function linePath(points: ChartPoint[]) {
   return points.map((point, index) => `${index === 0 ? 'M' : 'L'} ${point.x} ${point.y}`).join(' ')
 }
 
-function formatValue(value: number, unit: 'ms' | 'count') {
+function formatValue(value: number, unit: 'ms' | 'count' | 'perMinute') {
   if (unit === 'count') return Math.round(value).toLocaleString()
+  if (unit === 'perMinute') return `${value.toFixed(value < 10 ? 1 : 0)}/min`
   return value < 1000 ? `${Math.round(value)}ms` : `${(value / 1000).toFixed(1)}s`
 }
 
