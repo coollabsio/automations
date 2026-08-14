@@ -20,14 +20,14 @@
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
-  --app: #101010;
-  --panel: #101010;
+  --app: #0c0c0d;
+  --panel: oklch(10% 0 0);
   --surface: #161618;
   --raised: #1c1c1e;
   --selected: #26262a;
   --fg: #f2f2f2;
-  --fg-dim: #c8c8cc;
-  --fg-faint: #929298;
+  --fg-dim: #b4b4b8;
+  --fg-faint: #6e6e74;
   --hairline: rgb(255 255 255 / 8%);
   --hairline-strong: rgb(255 255 255 / 12%);
   --coollabs: #6b16ed;
@@ -41,6 +41,7 @@
 * { box-sizing: border-box; }
 html, body, #root { min-height: 100%; }
 body { margin: 0; min-width: 320px; background: var(--app); }
+body { font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11'; }
 button, input { font: inherit; }
 button { cursor: pointer; }
 a, button { -webkit-tap-highlight-color: transparent; }
