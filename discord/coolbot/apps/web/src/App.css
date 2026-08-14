@@ -225,7 +225,7 @@
 .post-detail-heading { display: flex; min-width: 0; align-items: center; gap: 0.75rem; }
 .post-detail-header .page-title { white-space: normal; }
 .post-discord-link { text-decoration: none; }
-.post-detail-stats { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.post-detail-stats { grid-template-columns: repeat(6, minmax(0, 1fr)); }
 .post-detail-stats > div { align-items: flex-start; }
 .post-detail-layout { display: grid; align-items: start; gap: 1rem; grid-template-columns: minmax(0, 1fr) 18rem; }
 .post-detail-main, .post-detail-side { display: flex; min-width: 0; flex-direction: column; gap: 1rem; }
