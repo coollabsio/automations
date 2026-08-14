@@ -18,8 +18,10 @@ export function AppShell({ children, sidebarOpen, onSidebarOpenChange }: AppShel
 
       <aside className={`sidebar${sidebarOpen ? ' open' : ''}`}>
         <div className="sidebar-header">
-          <div className="brand-name">Coolbot</div>
-          <div className="brand-version">v5.0.0</div>
+          <div className="brand-lockup">
+            <div className="brand-name">Coolbot</div>
+            <div className="brand-version">v5.0.0</div>
+          </div>
         </div>
 
         <nav className="sidebar-nav" aria-label="Main navigation">

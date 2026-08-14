@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { ArrowLeft, ArrowRight, Link, MessageText, Refresh } from 'reicon-react'
+import { ArrowLeft, ArrowRight, MessageText, Refresh, Sparkles } from 'reicon-react'
+import { DiscordIcon } from '../../components/icons/DiscordIcon'
 import { PostsToolbar, type PostSort } from './PostsToolbar'
 import { posts } from './posts'
 
@@ -41,7 +42,7 @@ export function PostsPage() {
 
         <div className="table-shell">
           <table className="posts-table">
-            <thead><tr><th>Post</th><th>Owner</th><th>Product</th><th>Status</th><th>Last activity</th><th><span className="sr-only">Open</span></th></tr></thead>
+            <thead><tr><th>Post</th><th>Owner</th><th>Product</th><th>Status</th><th>Last activity</th><th>Actions</th></tr></thead>
             <tbody>
               {visiblePosts.map((post) => (
                 <tr key={post.id}>
@@ -55,7 +56,12 @@ export function PostsPage() {
                   <td><span className="product"><span className="product-dot" style={{ background: post.productColor }} />{post.product}</span></td>
                   <td><span className={`status ${statusClass(post.status)}`}>{post.status}</span></td>
                   <td>{post.updatedAt}</td>
-                  <td><a className="post-link" href={post.url} aria-label={`Open ${post.title} in Discord`}><Link size={17} /></a></td>
+                  <td>
+                    <div className="row-actions">
+                      <a className="table-action" href={post.url} target="_blank" rel="noreferrer" aria-label={`Open ${post.title} in Discord`} title="Open in Discord"><DiscordIcon size={14} /></a>
+                      <button className="table-action" type="button" aria-label={`Open actions for ${post.title}`} title="Post actions"><Sparkles size={14} weight="Filled" /></button>
+                    </div>
+                  </td>
                 </tr>
               ))}
             </tbody>
