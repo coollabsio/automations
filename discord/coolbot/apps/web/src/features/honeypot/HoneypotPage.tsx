@@ -20,7 +20,7 @@ export function HoneypotPage({ path, onNavigate }: HoneypotPageProps) {
   const activeView = views.find((view) => view.path === path)?.id ?? 'overview'
   const [query, setQuery] = useState('')
   const normalizedQuery = query.trim().toLowerCase()
-  const visibleEvents = honeypotEvents.filter((event) => !normalizedQuery || `${event.member} ${event.action} ${event.dm} ${event.trigger}`.toLowerCase().includes(normalizedQuery))
+  const visibleEvents = honeypotEvents.filter((event) => !normalizedQuery || `${event.member} ${event.userId} ${event.action} ${event.dm} ${event.trigger}`.toLowerCase().includes(normalizedQuery))
   const events = usePagination(visibleEvents)
   const title = activeView === 'overview' ? 'Honeypot overview' : activeView === 'events' ? 'Honeypot events' : 'Honeypot configuration'
 
@@ -29,11 +29,11 @@ export function HoneypotPage({ path, onNavigate }: HoneypotPageProps) {
 
 function Overview() {
   const [hoverTimestamp, setHoverTimestamp] = useState<number | null>(null)
-  return <><section className="stats-summary"><Summary label="State" value="Enabled" /><Summary label="Default action" value="Kick" /><Summary label="Triggers" value="47" /><Summary label="Removed" value="46" /><Summary label="Honeypot channel" value="#general-chat" /><Summary label="Last trigger" value="18 min ago" /></section><DashboardChart title="Honeypot triggers" data={honeypotHistory} color="#f59e0b" unit="count" gapThresholdMs={36 * 60 * 60 * 1000} windowStart={honeypotHistory[0].timestamp} windowEnd={honeypotHistory.at(-1)!.timestamp} hoverTimestamp={hoverTimestamp} onHoverChange={setHoverTimestamp} /><section className="honeypot-recent"><h2 className="section-title">Recent events</h2><Events rows={honeypotEvents.slice(0, 5)} /></section></>
+  return <><section className="stats-summary honeypot-summary"><Summary label="State" value="Enabled" /><Summary label="Default action" value="Kick" /><Summary label="Triggers" value="47" /><Summary label="Removed" value="46" /><Summary label="Last trigger" value="18 min ago" /></section><DashboardChart title="Honeypot triggers" data={honeypotHistory} color="#f59e0b" unit="count" gapThresholdMs={36 * 60 * 60 * 1000} windowStart={honeypotHistory[0].timestamp} windowEnd={honeypotHistory.at(-1)!.timestamp} hoverTimestamp={hoverTimestamp} onHoverChange={setHoverTimestamp} /><section className="honeypot-recent"><h2 className="section-title">Recent events</h2><Events rows={honeypotEvents.slice(0, 5)} /></section></>
 }
 
 function Events({ rows, pagination }: { rows: HoneypotEvent[]; pagination?: ReturnType<typeof usePagination<HoneypotEvent>>['pagination'] }) {
-  return <div className="table-shell"><table className="posts-table honeypot-events-table"><thead><tr><th>User</th><th>Action</th><th>DM</th><th>Trigger</th><th>Triggered</th></tr></thead><tbody>{rows.map((event) => <tr key={event.id}><td><div className="owner"><img className="owner-avatar" src={event.avatarUrl} alt="" />{event.member}</div></td><td><span className="metadata-badge">{event.action}</span></td><td><span className={`status ${event.dm === 'Sent' ? 'solved' : ''}`}>{event.dm}</span></td><td>{event.trigger}</td><td>{event.triggeredAt}</td></tr>)}</tbody></table>{pagination ? <TablePagination {...pagination} /> : null}</div>
+  return <div className="table-shell"><table className="posts-table honeypot-events-table"><thead><tr><th>User</th><th>User ID</th><th>Action</th><th>DM</th><th>Trigger</th><th>Triggered</th></tr></thead><tbody>{rows.map((event) => <tr key={event.id}><td><div className="owner"><img className="owner-avatar" src={event.avatarUrl} alt="" />{event.member}</div></td><td><code className="database-object-name">{event.userId}</code></td><td><span className="metadata-badge">{event.action}</span></td><td><span className={`status ${event.dm === 'Sent' ? 'solved' : ''}`}>{event.dm}</span></td><td>{event.trigger}</td><td>{event.triggeredAt}</td></tr>)}</tbody></table>{pagination ? <TablePagination {...pagination} /> : null}</div>
 }
 
 function Configuration() {
