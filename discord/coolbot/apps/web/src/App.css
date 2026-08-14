@@ -121,8 +121,10 @@
 .workflow-timing { display: flex; flex-direction: column; gap: 0.1875rem; white-space: nowrap; }
 .workflow-timing strong { color: var(--warning); font-size: 11px; font-weight: 500; }
 .page-title-cell { display: flex; min-width: 0; flex-direction: column; gap: 0.1875rem; }
-.page-title-cell > span { max-width: 24rem; overflow: hidden; color: var(--fg); font-size: 13px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
-.page-title-cell code { color: var(--fg-faint); font-family: var(--mono); font-size: 10.5px; }
+.page-title-cell > span { max-width: 19rem; overflow: hidden; color: var(--fg); font-size: 13px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.paging-table th:first-child, .paging-table td:first-child { width: 22rem; }
+.paging-table th:not(:first-child), .paging-table td:not(:first-child) { white-space: nowrap; }
+.knowledge-link { display: block; max-width: 30rem; overflow: hidden; color: var(--fg-faint); font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
 .priority-badge { display: inline-flex; height: 1.5rem; align-items: center; border: 1px solid rgb(255 255 255 / 12%); border-radius: 999px; padding: 0 0.5rem; color: var(--fg-dim); background: rgb(255 255 255 / 7%); font-size: 12px; font-weight: 500; }
 .priority-badge.urgent { color: #f87171; background: rgb(248 113 113 / 10%); }
 .priority-badge.high { color: var(--warning); background: rgb(252 212 82 / 9%); }
