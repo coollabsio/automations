@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { CheckCircle, Clock, Copy, List, Refresh, Settings } from 'reicon-react'
+import { Clock, Copy, List, Refresh, Settings } from 'reicon-react'
 import { DiscordIcon } from '../../components/icons/DiscordIcon'
 import { TableToolbar } from '../../components/tables/TableToolbar'
 import { TablePagination } from '../../components/tables/TablePagination'
@@ -7,12 +7,11 @@ import { ConfigurationRow } from '../../components/settings/ConfigurationRow'
 import { pages, type PageRecord } from './pagingData'
 
 type PagingPageProps = { path: string; onNavigate: (path: string) => void }
-type PagingView = 'pages' | 'active' | 'acknowledged' | 'configuration'
+type PagingView = 'pages' | 'active' | 'configuration'
 
 const views: { id: PagingView; path: string; label: string; icon: typeof List }[] = [
   { id: 'pages', path: '/paging', label: 'Pages', icon: List },
   { id: 'active', path: '/paging/active', label: 'Active', icon: Clock },
-  { id: 'acknowledged', path: '/paging/acknowledged', label: 'Acknowledged', icon: CheckCircle },
   { id: 'configuration', path: '/paging/configuration', label: 'Configuration', icon: Settings },
 ]
 
@@ -25,9 +24,9 @@ export function PagingPage({ path, onNavigate }: PagingPageProps) {
   const [query, setQuery] = useState('')
   const normalizedQuery = query.trim().toLowerCase()
   const visiblePages = pages
-    .filter((page) => activeView === 'active' ? page.status === 'Pending' : activeView === 'acknowledged' ? page.status === 'Acknowledged' : true)
+    .filter((page) => activeView === 'active' ? page.status === 'Pending' : true)
     .filter((page) => !normalizedQuery || `${page.id} ${page.title} ${page.requester} ${page.status}`.toLowerCase().includes(normalizedQuery))
-  const title = activeView === 'pages' ? 'Pages' : activeView === 'active' ? 'Active pages' : activeView === 'acknowledged' ? 'Acknowledged pages' : 'Paging configuration'
+  const title = activeView === 'pages' ? 'Pages' : activeView === 'active' ? 'Active pages' : 'Paging configuration'
 
   return (
     <div className="secondary-workspace">
