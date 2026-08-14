@@ -1,8 +1,8 @@
 export const attentionItems = [
-  { label: 'Developer reviews', value: '3', detail: 'One post is still waiting for additional details', tone: 'review', path: '/developer-reviews' },
-  { label: 'Posts awaiting replies', value: '6', detail: 'Members are waiting for a moderator or community response', tone: 'open', path: '/workflows/incomplete-posts' },
-  { label: 'Closures within one hour', value: '4', detail: 'Solved posts will be locked and archived automatically', tone: 'open', path: '/workflows' },
-  { label: 'Incomplete posts', value: '2', detail: 'Post authors have not provided the required information', tone: 'review', path: '/workflows/incomplete-posts' },
+  { title: 'Webhook notifications are missing deployment details', owner: 'Alex Rivers', avatarUrl: 'https://cdn.discordapp.com/embed/avatars/1.png', product: 'Shoutrrr', reason: 'Developer review', tone: 'review', waiting: '18 min', path: '/developer-reviews' },
+  { title: 'Application cannot connect to an external database', owner: 'Noah Kim', avatarUrl: 'https://cdn.discordapp.com/embed/avatars/2.png', product: 'Coolify', reason: 'Incomplete', tone: 'open', waiting: '2 hours', path: '/workflows/incomplete-posts' },
+  { title: 'Deployment is stuck after updating the Docker image', owner: 'Mia Chen', avatarUrl: 'https://cdn.discordapp.com/embed/avatars/0.png', product: 'Coolify', reason: 'Closes soon', tone: 'open', waiting: '42 min', path: '/workflows' },
+  { title: 'Repository permissions are not refreshed automatically', owner: 'Sara Holt', avatarUrl: 'https://cdn.discordapp.com/embed/avatars/3.png', product: 'Jean', reason: 'Developer review', tone: 'review', waiting: '3 hours', path: '/developer-reviews' },
 ]
 
 export const recentActivity = [
