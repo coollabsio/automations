@@ -1,6 +1,7 @@
 import { useState } from 'react'
-import { Refresh, Search } from 'reicon-react'
+import { Refresh } from 'reicon-react'
 import { DiscordIcon } from '../../components/icons/DiscordIcon'
+import { TableToolbar } from '../../components/tables/TableToolbar'
 
 const reviews = [
   { id: '1', title: 'Webhook notifications are missing deployment details', owner: 'Alex Rivers', avatarUrl: 'https://cdn.discordapp.com/embed/avatars/1.png', product: 'Shoutrrr', productColor: '#38bdf8', userType: 'Self-hosted user', status: 'Review requested', requestedAt: '18 min ago', url: '#' },
@@ -20,9 +21,7 @@ export function DeveloperReviewsPage() {
         <button className="button" type="button"><Refresh size={15} />Refresh</button>
       </header>
       <div className="content">
-        <div className="toolbar">
-          <label className="search"><Search size={16} /><span className="sr-only">Search developer reviews</span><input className="search-input" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search developer reviews" /></label>
-        </div>
+        <TableToolbar placeholder="Search developer reviews" count={`${visibleReviews.length} reviews`} query={query} onQueryChange={setQuery} filters={['All reviews', 'Review requested', 'Waiting for details']} />
         <div className="table-shell">
           <table className="posts-table">
             <thead><tr><th>Post</th><th>Owner</th><th>Product</th><th>User type</th><th>Status</th><th>Requested</th><th>Actions</th></tr></thead>

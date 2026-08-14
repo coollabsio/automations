@@ -1,6 +1,7 @@
 import { useState } from 'react'
-import { Calendar, CloseCircle, LockKeyhole, MessageX, Refresh, Search, Sparkles, TimeBack } from 'reicon-react'
+import { Calendar, CloseCircle, LockKeyhole, MessageX, Refresh, Sparkles, TimeBack } from 'reicon-react'
 import { DiscordIcon } from '../../components/icons/DiscordIcon'
+import { TableToolbar } from '../../components/tables/TableToolbar'
 import { workflowPages, type WorkflowItem, type WorkflowPageId } from './workflowData'
 
 type WorkflowsPageProps = {
@@ -39,10 +40,7 @@ export function WorkflowsPage({ path, onNavigate }: WorkflowsPageProps) {
           <button className="button" type="button"><Refresh size={15} />Refresh</button>
         </header>
         <div className="content">
-          <div className="toolbar">
-            <label className="search"><Search size={16} /><span className="sr-only">Search {activePage.title.toLowerCase()}</span><input className="search-input" value={query} onChange={(event) => setQuery(event.target.value)} placeholder={`Search ${activePage.title.toLowerCase()}`} /></label>
-            <span className="workflow-count">{visibleItems.length} {activePage.countLabel}</span>
-          </div>
+          <TableToolbar placeholder={`Search ${activePage.title.toLowerCase()}`} count={`${visibleItems.length} ${activePage.countLabel}`} query={query} onQueryChange={setQuery} filters={['All items', 'Pending', 'Needs attention']} />
           <WorkflowTable items={visibleItems} timingHeading={activePage.timingHeading} cancellable={activePage.id === 'scheduled'} onCancel={(id) => setRemovedIds((current) => [...current, id])} />
         </div>
       </section>

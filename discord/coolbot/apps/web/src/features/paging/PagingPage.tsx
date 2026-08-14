@@ -1,6 +1,7 @@
 import { useState } from 'react'
-import { CheckCircle, Clock, Copy, List, Refresh, Search, Settings } from 'reicon-react'
+import { CheckCircle, Clock, Copy, List, Refresh, Settings } from 'reicon-react'
 import { DiscordIcon } from '../../components/icons/DiscordIcon'
+import { TableToolbar } from '../../components/tables/TableToolbar'
 import { pages, type PageRecord } from './pagingData'
 
 type PagingPageProps = { path: string; onNavigate: (path: string) => void }
@@ -32,7 +33,7 @@ export function PagingPage({ path, onNavigate }: PagingPageProps) {
       <section className="secondary-page">
         <header className="page-header"><div><h1 className="page-title">{title}</h1><p className="page-description">{activeView === 'configuration' ? 'Current ntfy delivery and retention settings' : 'Operational pages sent through ntfy and acknowledged from Discord'}</p></div>{activeView !== 'configuration' ? <button className="button" type="button"><Refresh size={15} />Refresh</button> : null}</header>
         <div className="content">
-          {activeView === 'configuration' ? <PagingConfiguration /> : <><div className="toolbar"><label className="search"><Search size={16} /><span className="sr-only">Search pages</span><input className="search-input" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search pages" /></label><span className="workflow-count">{visiblePages.length} pages</span></div><PagingTable rows={visiblePages} /></>}
+          {activeView === 'configuration' ? <PagingConfiguration /> : <><TableToolbar placeholder="Search pages" count={`${visiblePages.length} pages`} query={query} onQueryChange={setQuery} filters={['All pages', 'Pending', 'Acknowledged', 'Failed']} /><PagingTable rows={visiblePages} /></>}
         </div>
       </section>
     </div>
