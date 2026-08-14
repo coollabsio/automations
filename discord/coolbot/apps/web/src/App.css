@@ -59,9 +59,10 @@
 .breadcrumb-switcher > summary { display: flex; height: 2rem; min-width: 0; align-items: center; gap: 0.375rem; border-radius: 0.375rem; padding: 0 0.5rem; color: var(--fg); opacity: 0.7; cursor: pointer; transition: background 150ms, opacity 150ms; }
 .breadcrumb-switcher > summary:hover { background: rgb(255 255 255 / 5%); opacity: 1; }
 .breadcrumb-switcher > summary svg { width: 1rem; height: 1rem; flex: 0 0 auto; color: var(--fg-faint); }
-.breadcrumb-switcher .dropdown-panel { right: auto; left: 0; min-width: 13rem; max-height: min(24rem, calc(100vh - 4.5rem)); overflow-y: auto; }
-.breadcrumb-switcher .dropdown-option { text-decoration: none; }
-.breadcrumb-switcher .dropdown-option.active { color: var(--fg); background: rgb(255 255 255 / 7%); font-weight: 500; }
+.breadcrumb-switcher .breadcrumb-panel { right: auto; left: 0; min-width: 13rem; max-height: min(24rem, calc(100vh - 4.5rem)); }
+.breadcrumb-switcher .listbox-option { text-decoration: none; }
+.breadcrumb-switcher .listbox-option.active { color: var(--fg); background: rgb(255 255 255 / 7%); font-weight: 500; }
+.breadcrumb-secondary { min-width: 0; overflow: hidden; padding: 0 0.5rem; text-overflow: ellipsis; white-space: nowrap; }
 .breadcrumb-divider { padding: 0 0.125rem; color: var(--fg-faint); }
 .topbar-menu { display: none; }
 .main-content { width: 100%; max-width: 1400px; margin: 0 auto; padding: 5.4375rem 1rem 2.5rem 2.5rem; }

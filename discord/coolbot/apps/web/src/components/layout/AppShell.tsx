@@ -24,16 +24,18 @@ const pageDestinations = [
 
 type AppShellProps = {
   children: ReactNode
+  path: string
   activePage: 'Overview' | 'Posts' | 'Developer reviews' | 'Workflows' | 'Knowledge base' | 'Paging' | 'Logs' | 'Messages' | 'Moderation' | 'Honeypot' | 'Verification' | 'Members' | 'Contributors' | 'Configuration' | 'Stats' | 'Commands' | 'Database'
   sidebarOpen: boolean
   onSidebarOpenChange: (open: boolean) => void
   onNavigate: (path: string) => void
 }
 
-export function AppShell({ children, activePage, sidebarOpen, onSidebarOpenChange, onNavigate }: AppShellProps) {
+export function AppShell({ children, path, activePage, sidebarOpen, onSidebarOpenChange, onNavigate }: AppShellProps) {
   const [collapsed, setCollapsed] = useState(false)
   const breadcrumbMenu = useRef<HTMLDetailsElement>(null)
   useCloseDropdowns(breadcrumbMenu)
+  const secondaryPage = secondaryBreadcrumb(path)
 
   return (
     <div className={`app-shell${collapsed ? ' sidebar-collapsed' : ''}`}>
@@ -147,8 +149,9 @@ export function AppShell({ children, activePage, sidebarOpen, onSidebarOpenChang
           <button className="topbar-menu" type="button" aria-label="Open navigation" onClick={() => onSidebarOpenChange(true)}><Menu size={18} /></button>
           <details className="dropdown breadcrumb-switcher" ref={breadcrumbMenu}>
             <summary title="Switch page"><strong>{activePage}</strong><BreadcrumbChevron /></summary>
-            <div className="dropdown-panel"><div className="dropdown-label">Pages</div>{pageDestinations.map((page) => <a key={page.path} className={`dropdown-option${page.label === activePage ? ' active' : ''}`} href={page.path} onClick={(event) => { event.preventDefault(); breadcrumbMenu.current?.removeAttribute('open'); onNavigate(page.path) }}>{page.label}</a>)}</div>
+            <div className="listbox-panel breadcrumb-panel"><div className="dropdown-label">Pages</div>{pageDestinations.map((page) => <a key={page.path} className={`listbox-option${page.label === activePage ? ' active' : ''}`} href={page.path} onClick={(event) => { event.preventDefault(); breadcrumbMenu.current?.removeAttribute('open'); onNavigate(page.path) }}>{page.label}</a>)}</div>
           </details>
+          {secondaryPage ? <><span className="breadcrumb-divider">/</span><strong className="breadcrumb-secondary">{secondaryPage}</strong></> : null}
         </header>
         <div className="main-content">{children}</div>
       </main>
@@ -158,4 +161,27 @@ export function AppShell({ children, activePage, sidebarOpen, onSidebarOpenChang
 
 function BreadcrumbChevron() {
   return <svg aria-hidden="true" viewBox="0 0 24 24" fill="none"><path d="m8 9 4-4 4 4m0 6-4 4-4-4" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
+}
+
+
+const secondaryRoots = [
+  { path: '/workflows', defaultLabel: 'Scheduled closures' },
+  { path: '/knowledge-base', defaultLabel: 'Entries' },
+  { path: '/paging', defaultLabel: 'Pages' },
+  { path: '/logs', defaultLabel: 'All activity' },
+  { path: '/messages', defaultLabel: 'Autoresponses' },
+  { path: '/moderation', defaultLabel: 'Rules' },
+  { path: '/honeypot', defaultLabel: 'Overview' },
+  { path: '/verification', defaultLabel: 'Overview' },
+  { path: '/settings', defaultLabel: 'General' },
+  { path: '/contributors', defaultLabel: 'Overview' },
+  { path: '/database', defaultLabel: 'Overview' },
+] as const
+
+function secondaryBreadcrumb(path: string) {
+  const root = secondaryRoots.find((candidate) => path === candidate.path || path.startsWith(`${candidate.path}/`))
+  if (!root || path === root.path) return root?.defaultLabel ?? null
+  const segment = path.slice(root.path.length + 1).split('/')[0]
+  if (segment === 'people') return 'Contributors'
+  return segment.split('-').map((word) => `${word.charAt(0).toUpperCase()}${word.slice(1)}`).join(' ')
 }
