@@ -216,7 +216,7 @@
 .pagination-size-group { display: flex; align-items: center; gap: 0.5rem; margin-right: 0.5rem; }
 .pagination-size { width: 3.5rem; }
 .pagination-size .listbox-trigger { height: 1.75rem; border-radius: 0.375rem; padding: 0 0.4375rem 0 0.625rem; font-size: 11px; }
-.pagination-size .listbox-panel { right: 0; min-width: 3.5rem; }
+.pagination-size .listbox-panel { top: auto; right: 0; bottom: calc(100% + 0.25rem); min-width: 3.5rem; }
 .pagination-size .listbox-option { min-height: 1.75rem; font-size: 11px; }
 .pagination-size.disabled { opacity: 0.5; }
 .post-title-link { display: block; text-decoration: none; }
