@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
 import { Check, Search } from 'reicon-react'
+import { useCloseDropdowns } from './useCloseDropdowns'
 
 type TableToolbarProps = {
   placeholder: string
@@ -16,6 +17,7 @@ export function TableToolbar({ placeholder, count, query, onQueryChange, filters
   const [sort, setSort] = useState(sorts[0])
   const filterMenu = useRef<HTMLDetailsElement>(null)
   const sortMenu = useRef<HTMLDetailsElement>(null)
+  useCloseDropdowns(filterMenu, sortMenu)
   const value = query ?? localQuery
   const changeQuery = onQueryChange ?? setLocalQuery
 

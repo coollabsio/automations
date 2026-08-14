@@ -1,5 +1,6 @@
 import { useRef } from 'react'
 import { Check, Search } from 'reicon-react'
+import { useCloseDropdowns } from '../../components/tables/useCloseDropdowns'
 
 export type PostSort = 'newest' | 'oldest' | 'title' | 'product'
 
@@ -26,6 +27,7 @@ const sorts: { label: string; value: PostSort }[] = [
 export function PostsToolbar(props: PostsToolbarProps) {
   const filterMenu = useRef<HTMLDetailsElement>(null)
   const sortMenu = useRef<HTMLDetailsElement>(null)
+  useCloseDropdowns(filterMenu, sortMenu)
   const activeFilters = Number(props.product !== products[0]) + Number(props.status !== statuses[0])
 
   function selectFilter(kind: 'product' | 'status', value: string) {
