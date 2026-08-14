@@ -1,5 +1,5 @@
 import { useRef } from 'react'
-import { Check, Filter, Search, Sort } from 'reicon-react'
+import { Check, Search } from 'reicon-react'
 
 export type PostSort = 'newest' | 'oldest' | 'title' | 'product'
 
@@ -47,17 +47,17 @@ export function PostsToolbar(props: PostsToolbarProps) {
         <input className="search-input" value={props.query} onChange={(event) => props.onQueryChange(event.target.value)} placeholder="Search posts" />
       </label>
       <div className="toolbar-actions">
-        <details className="dropdown" ref={filterMenu}>
-          <summary className="button"><Filter size={15} weight="Filled" />Filter{activeFilters > 0 ? <span className="filter-count">{activeFilters}</span> : null}</summary>
-          <div className="dropdown-panel filter-panel">
+        <details className="dropdown table-listbox" ref={filterMenu}>
+          <summary className="listbox-trigger"><span className="listbox-trigger-label">{activeFilters > 0 ? `${activeFilters} filters` : 'All posts'}</span><ListboxChevron /></summary>
+          <div className="listbox-panel filter-panel">
             <DropdownGroup label="Product" options={products} selected={props.product} onSelect={(value) => selectFilter('product', value)} />
             <div className="dropdown-divider" />
             <DropdownGroup label="Status" options={statuses} selected={props.status} onSelect={(value) => selectFilter('status', value)} />
           </div>
         </details>
-        <details className="dropdown" ref={sortMenu}>
-          <summary className="button"><Sort size={15} />Sort</summary>
-          <div className="dropdown-panel sort-panel">
+        <details className="dropdown table-listbox" ref={sortMenu}>
+          <summary className="listbox-trigger"><span className="listbox-trigger-label">{sorts.find((option) => option.value === props.sort)?.label}</span><ListboxChevron /></summary>
+          <div className="listbox-panel sort-panel">
             {sorts.map((option) => <DropdownOption key={option.value} label={option.label} selected={props.sort === option.value} onClick={() => selectSort(option.value)} />)}
           </div>
         </details>
@@ -71,5 +71,9 @@ function DropdownGroup({ label, options, selected, onSelect }: { label: string; 
 }
 
 function DropdownOption({ label, selected, onClick }: { label: string; selected: boolean; onClick: () => void }) {
-  return <button className="dropdown-option" type="button" onClick={onClick}><span>{label}</span>{selected ? <Check size={14} /> : null}</button>
+  return <button className="listbox-option" type="button" onClick={onClick}><span>{label}</span>{selected ? <Check size={14} /> : null}</button>
+}
+
+function ListboxChevron() {
+  return <svg aria-hidden="true" viewBox="0 0 24 24" fill="none"><path d="m8 9 4-4 4 4m0 6-4 4-4-4" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
 }

@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { Check, Filter, Search, Sort } from 'reicon-react'
+import { Check, Search } from 'reicon-react'
 
 type TableToolbarProps = {
   placeholder: string
@@ -19,5 +19,9 @@ export function TableToolbar({ placeholder, count, query, onQueryChange, filters
   const value = query ?? localQuery
   const changeQuery = onQueryChange ?? setLocalQuery
 
-  return <div className="toolbar"><label className="search"><Search size={16} /><span className="sr-only">{placeholder}</span><input className="search-input" value={value} onChange={(event) => changeQuery(event.target.value)} placeholder={placeholder} /></label><div className="toolbar-actions"><span className="workflow-count">{count}</span><details className="dropdown" ref={filterMenu}><summary className="button"><Filter size={15} />Filter</summary><div className="dropdown-panel sort-panel">{filters.map((option) => <button key={option} className="dropdown-option" type="button" onClick={() => { setFilter(option); filterMenu.current?.removeAttribute('open') }}><span>{option}</span>{filter === option ? <Check size={14} /> : null}</button>)}</div></details><details className="dropdown" ref={sortMenu}><summary className="button"><Sort size={15} />Sort</summary><div className="dropdown-panel sort-panel">{sorts.map((option) => <button key={option} className="dropdown-option" type="button" onClick={() => { setSort(option); sortMenu.current?.removeAttribute('open') }}><span>{option}</span>{sort === option ? <Check size={14} /> : null}</button>)}</div></details></div></div>
+  return <div className="toolbar"><label className="search"><Search size={16} /><span className="sr-only">{placeholder}</span><input className="search-input" value={value} onChange={(event) => changeQuery(event.target.value)} placeholder={placeholder} /></label><div className="toolbar-actions"><span className="workflow-count">{count}</span><details className="dropdown table-listbox" ref={filterMenu}><summary className="listbox-trigger"><span className="listbox-trigger-label">{filter}</span><ListboxChevron /></summary><div className="listbox-panel">{filters.map((option) => <button key={option} className="listbox-option" type="button" onClick={() => { setFilter(option); filterMenu.current?.removeAttribute('open') }}><span>{option}</span>{filter === option ? <Check size={14} /> : null}</button>)}</div></details><details className="dropdown table-listbox" ref={sortMenu}><summary className="listbox-trigger"><span className="listbox-trigger-label">{sort}</span><ListboxChevron /></summary><div className="listbox-panel">{sorts.map((option) => <button key={option} className="listbox-option" type="button" onClick={() => { setSort(option); sortMenu.current?.removeAttribute('open') }}><span>{option}</span>{sort === option ? <Check size={14} /> : null}</button>)}</div></details></div></div>
+}
+
+function ListboxChevron() {
+  return <svg aria-hidden="true" viewBox="0 0 24 24" fill="none"><path d="m8 9 4-4 4 4m0 6-4 4-4-4" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
 }
