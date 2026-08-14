@@ -335,3 +335,6 @@
 .honeypot-events-table { min-width: 68rem; }
 .honeypot-events-table td { white-space: nowrap; }
 .honeypot-recent { margin-top: 1rem; }
+.verification-table { min-width: 78rem; }
+.verification-table td { white-space: nowrap; }
+.verification-recent { margin-top: 1rem; }
