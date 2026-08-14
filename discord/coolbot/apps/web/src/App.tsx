@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { AppShell } from './components/layout/AppShell'
 import { DeveloperReviewsPage } from './features/developer-reviews/DeveloperReviewsPage'
 import { KnowledgeBasePage } from './features/knowledge-base/KnowledgeBasePage'
+import { LogsPage } from './features/activity-logs/LogsPage'
 import { PagingPage } from './features/paging/PagingPage'
 import { PostsPage } from './features/posts/PostsPage'
 import { WorkflowsPage } from './features/workflows/WorkflowsPage'
@@ -27,11 +28,12 @@ function App() {
   const isWorkflows = path.startsWith('/workflows')
   const isKnowledgeBase = path.startsWith('/knowledge-base')
   const isPaging = path.startsWith('/paging')
-  const activePage = isDeveloperReviews ? 'Developer reviews' : isWorkflows ? 'Workflows' : isKnowledgeBase ? 'Knowledge base' : isPaging ? 'Paging' : 'Posts'
+  const isLogs = path.startsWith('/logs')
+  const activePage = isDeveloperReviews ? 'Developer reviews' : isWorkflows ? 'Workflows' : isKnowledgeBase ? 'Knowledge base' : isPaging ? 'Paging' : isLogs ? 'Logs' : 'Posts'
 
   return (
     <AppShell activePage={activePage} sidebarOpen={sidebarOpen} onSidebarOpenChange={setSidebarOpen} onNavigate={navigate}>
-      {isDeveloperReviews ? <DeveloperReviewsPage /> : isWorkflows ? <WorkflowsPage path={path} onNavigate={navigate} /> : isKnowledgeBase ? <KnowledgeBasePage path={path} onNavigate={navigate} /> : isPaging ? <PagingPage path={path} onNavigate={navigate} /> : <PostsPage />}
+      {isDeveloperReviews ? <DeveloperReviewsPage /> : isWorkflows ? <WorkflowsPage path={path} onNavigate={navigate} /> : isKnowledgeBase ? <KnowledgeBasePage path={path} onNavigate={navigate} /> : isPaging ? <PagingPage path={path} onNavigate={navigate} /> : isLogs ? <LogsPage path={path} onNavigate={navigate} /> : <PostsPage />}
     </AppShell>
   )
 }
