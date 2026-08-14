@@ -22,12 +22,12 @@ function App() {
   }
 
   const isDeveloperReviews = path === '/developer-reviews'
-  const isWorkflows = path === '/workflows'
+  const isWorkflows = path.startsWith('/workflows')
   const activePage = isDeveloperReviews ? 'Developer reviews' : isWorkflows ? 'Workflows' : 'Posts'
 
   return (
     <AppShell activePage={activePage} sidebarOpen={sidebarOpen} onSidebarOpenChange={setSidebarOpen} onNavigate={navigate}>
-      {isDeveloperReviews ? <DeveloperReviewsPage /> : isWorkflows ? <WorkflowsPage /> : <PostsPage />}
+      {isDeveloperReviews ? <DeveloperReviewsPage /> : isWorkflows ? <WorkflowsPage path={path} onNavigate={navigate} /> : <PostsPage />}
     </AppShell>
   )
 }

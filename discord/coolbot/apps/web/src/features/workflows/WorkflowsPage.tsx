@@ -1,63 +1,67 @@
 import { useState } from 'react'
 import { CloseCircle, Refresh, Search } from 'reicon-react'
 import { DiscordIcon } from '../../components/icons/DiscordIcon'
+import { workflowPages, type WorkflowItem, type WorkflowPageId } from './workflowData'
 
-type ScheduledClosure = {
-  id: string
-  title: string
-  owner: string
-  avatarUrl: string
-  product: string
-  productColor: string
-  closeAt: string
-  remaining: string
-  url: string
+type WorkflowsPageProps = {
+  path: string
+  onNavigate: (path: string) => void
 }
 
-const initialClosures: ScheduledClosure[] = [
-  { id: '1', title: 'Deployment is stuck after updating the Docker image', owner: 'Mia Chen', avatarUrl: 'https://cdn.discordapp.com/embed/avatars/0.png', product: 'Coolify', productColor: '#6b16ed', closeAt: 'Today, 18:42', remaining: '42 minutes', url: '#' },
-  { id: '2', title: 'Custom domain returns a certificate mismatch', owner: 'Owen Park', avatarUrl: 'https://cdn.discordapp.com/embed/avatars/4.png', product: 'Coolify', productColor: '#6b16ed', closeAt: 'Today, 19:06', remaining: '1 hour', url: '#' },
-  { id: '3', title: 'Repository permissions are not refreshed automatically', owner: 'Sara Holt', avatarUrl: 'https://cdn.discordapp.com/embed/avatars/3.png', product: 'Jean', productColor: '#f97316', closeAt: 'Today, 19:31', remaining: '1 hour 25 minutes', url: '#' },
-]
+function pageIdFromPath(path: string): WorkflowPageId {
+  const page = workflowPages.find((candidate) => candidate.path === path)
+  return page?.id ?? 'scheduled'
+}
 
-export function WorkflowsPage() {
+export function WorkflowsPage({ path, onNavigate }: WorkflowsPageProps) {
+  const activePage = workflowPages.find((page) => page.id === pageIdFromPath(path)) ?? workflowPages[0]
   const [query, setQuery] = useState('')
-  const [closures, setClosures] = useState(initialClosures)
+  const [removedIds, setRemovedIds] = useState<string[]>([])
   const normalizedQuery = query.trim().toLowerCase()
-  const visibleClosures = closures.filter((closure) => !normalizedQuery || `${closure.title} ${closure.owner} ${closure.product}`.toLowerCase().includes(normalizedQuery))
+  const visibleItems = activePage.items
+    .filter((item) => !removedIds.includes(item.id))
+    .filter((item) => !normalizedQuery || `${item.title} ${item.owner} ${item.product} ${item.state}`.toLowerCase().includes(normalizedQuery))
 
   return (
     <>
       <header className="page-header">
-        <div><h1 className="page-title">Scheduled closures</h1><p className="page-description">Posts waiting for the automatic close and lock workflow</p></div>
+        <div><h1 className="page-title">{activePage.title}</h1><p className="page-description">{activePage.description}</p></div>
         <button className="button" type="button"><Refresh size={15} />Refresh</button>
       </header>
+      <nav className="workflow-tabs" aria-label="Workflow pages">
+        {workflowPages.map((page) => <a key={page.id} className={`workflow-tab${page.id === activePage.id ? ' active' : ''}`} href={page.path} aria-current={page.id === activePage.id ? 'page' : undefined} onClick={(event) => { event.preventDefault(); setQuery(''); onNavigate(page.path) }}>{page.tab}</a>)}
+      </nav>
       <div className="content">
         <div className="toolbar">
-          <label className="search"><Search size={16} /><span className="sr-only">Search scheduled closures</span><input className="search-input" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search scheduled closures" /></label>
-          <span className="workflow-count">{closures.length} scheduled</span>
+          <label className="search"><Search size={16} /><span className="sr-only">Search {activePage.title.toLowerCase()}</span><input className="search-input" value={query} onChange={(event) => setQuery(event.target.value)} placeholder={`Search ${activePage.title.toLowerCase()}`} /></label>
+          <span className="workflow-count">{visibleItems.length} {activePage.countLabel}</span>
         </div>
-        <div className="table-shell">
-          <table className="posts-table">
-            <thead><tr><th>Post</th><th>Owner</th><th>Product</th><th>State</th><th>Closes at</th><th>Remaining</th><th>Actions</th></tr></thead>
-            <tbody>{visibleClosures.map((closure) => (
-              <tr key={closure.id}>
-                <td><div className="post-title">{closure.title}</div></td>
-                <td><div className="owner"><img className="owner-avatar" src={closure.avatarUrl} alt="" />{closure.owner}</div></td>
-                <td><span className="product"><span className="product-dot" style={{ background: closure.productColor }} />{closure.product}</span></td>
-                <td><span className="status open">Scheduled</span></td>
-                <td>{closure.closeAt}</td>
-                <td><span className="remaining-time">{closure.remaining}</span></td>
-                <td><div className="row-actions">
-                  <a className="table-action" href={closure.url} target="_blank" rel="noreferrer" aria-label={`Open ${closure.title} in Discord`} title="Open in Discord"><DiscordIcon size={14} /></a>
-                  <button className="table-action destructive-action" type="button" aria-label={`Cancel closure for ${closure.title}`} title="Cancel scheduled closure" onClick={() => setClosures((current) => current.filter((item) => item.id !== closure.id))}><CloseCircle size={15} /></button>
-                </div></td>
-              </tr>
-            ))}</tbody>
-          </table>
-          <div className="table-footer"><span>Showing {visibleClosures.length} of {closures.length}</span></div>
-        </div>
+        <WorkflowTable items={visibleItems} timingHeading={activePage.timingHeading} cancellable={activePage.id === 'scheduled'} onCancel={(id) => setRemovedIds((current) => [...current, id])} />
       </div>
     </>
+  )
+}
+
+function WorkflowTable({ items, timingHeading, cancellable, onCancel }: { items: WorkflowItem[]; timingHeading: string; cancellable: boolean; onCancel: (id: string) => void }) {
+  return (
+    <div className="table-shell">
+      <table className="posts-table">
+        <thead><tr><th>Post</th><th>Owner</th><th>Product</th><th>State</th><th>{timingHeading}</th><th>Actions</th></tr></thead>
+        <tbody>{items.map((item) => (
+          <tr key={item.id}>
+            <td><div className="post-title">{item.title}</div></td>
+            <td><div className="owner"><img className="owner-avatar" src={item.avatarUrl} alt="" />{item.owner}</div></td>
+            <td><span className="product"><span className="product-dot" style={{ background: item.productColor }} />{item.product}</span></td>
+            <td><span className={`status ${item.stateTone}`}>{item.state}</span></td>
+            <td><div className="workflow-timing"><span>{item.timing}</span>{item.timingDetail ? <strong>{item.timingDetail}</strong> : null}</div></td>
+            <td><div className="row-actions">
+              <a className="table-action" href={item.url} target="_blank" rel="noreferrer" aria-label={`Open ${item.title} in Discord`} title="Open in Discord"><DiscordIcon size={14} /></a>
+              {cancellable ? <button className="table-action destructive-action" type="button" aria-label={`Cancel closure for ${item.title}`} title="Cancel scheduled closure" onClick={() => onCancel(item.id)}><CloseCircle size={15} /></button> : null}
+            </div></td>
+          </tr>
+        ))}</tbody>
+      </table>
+      <div className="table-footer"><span>Showing {items.length} of {items.length}</span></div>
+    </div>
   )
 }
