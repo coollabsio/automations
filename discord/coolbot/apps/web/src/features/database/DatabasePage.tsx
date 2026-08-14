@@ -7,14 +7,14 @@ import { usePagination } from '../../components/tables/usePagination'
 import { cleanupPolicies, databaseTables, migrations, type CleanupPolicy, type DatabaseTable, type Migration } from './databaseData'
 
 type DatabasePageProps = { path: string; onNavigate: (path: string) => void }
-type DatabaseView = 'overview' | 'tables' | 'migrations' | 'cleanup' | 'maintenance'
+type DatabaseView = 'overview' | 'tables' | 'migrations' | 'cleanup' | 'configuration'
 
 const views: { id: DatabaseView; path: string; label: string; icon: typeof Database }[] = [
   { id: 'overview', path: '/database', label: 'Overview', icon: Activity },
   { id: 'tables', path: '/database/tables', label: 'Tables', icon: List },
   { id: 'migrations', path: '/database/migrations', label: 'Migrations', icon: Layers },
   { id: 'cleanup', path: '/database/cleanup', label: 'Cleanup', icon: Trash },
-  { id: 'maintenance', path: '/database/maintenance', label: 'Maintenance', icon: Settings },
+  { id: 'configuration', path: '/database/configuration', label: 'Configuration', icon: Settings },
 ]
 
 export function DatabasePage({ path, onNavigate }: DatabasePageProps) {
@@ -27,9 +27,9 @@ export function DatabasePage({ path, onNavigate }: DatabasePageProps) {
   const tables = usePagination(visibleTables)
   const migrationPage = usePagination(visibleMigrations)
   const cleanupPage = usePagination(visibleCleanupPolicies)
-  const title = activeView === 'overview' ? 'Database overview' : activeView === 'tables' ? 'Tables' : activeView === 'migrations' ? 'Migrations' : activeView === 'cleanup' ? 'Automatic cleanup' : 'Database maintenance'
+  const title = activeView === 'overview' ? 'Database overview' : activeView === 'tables' ? 'Tables' : activeView === 'migrations' ? 'Migrations' : activeView === 'cleanup' ? 'Automatic cleanup' : 'Database configuration'
 
-  return <div className="secondary-workspace"><aside className="secondary-navigation"><nav className="secondary-menu" aria-label="Database pages"><div className="secondary-menu-title">Database</div>{views.map((view) => { const Icon = view.icon; return <a key={view.id} className={`secondary-menu-item${activeView === view.id ? ' active' : ''}`} href={view.path} aria-current={activeView === view.id ? 'page' : undefined} onClick={(event) => { event.preventDefault(); setQuery(''); onNavigate(view.path) }}><Icon size={18} /><span>{view.label}</span></a> })}</nav></aside><section className="secondary-page"><header className="page-header"><div><h1 className="page-title">{title}</h1><p className="page-description">{description(activeView)}</p></div>{activeView === 'overview' ? <button className="button" type="button"><Refresh size={15} />Refresh</button> : activeView === 'cleanup' ? <button className="button" type="button"><Trash size={15} />Run cleanup</button> : activeView === 'maintenance' ? <button className="button" type="button"><Database size={15} />Run integrity check</button> : null}</header>{activeView === 'overview' ? <Overview /> : activeView === 'tables' ? <><TableToolbar placeholder="Search tables" query={query} onQueryChange={setQuery} filters={['All tables', 'Healthy', 'Empty']} sorts={['Most rows', 'Recently written', 'Name']} /><Tables rows={tables.items} pagination={tables.pagination} /></> : activeView === 'migrations' ? <><TableToolbar placeholder="Search migrations" query={query} onQueryChange={setQuery} filters={['All migrations', 'Applied', 'Pending']} sorts={['Newest first', 'Oldest first', 'Duration']} /><Migrations rows={migrationPage.items} pagination={migrationPage.pagination} /></> : activeView === 'cleanup' ? <Cleanup rows={cleanupPage.items} pagination={cleanupPage.pagination} query={query} onQueryChange={setQuery} /> : <Maintenance />}</section></div>
+  return <div className="secondary-workspace"><aside className="secondary-navigation"><nav className="secondary-menu" aria-label="Database pages"><div className="secondary-menu-title">Database</div>{views.map((view) => { const Icon = view.icon; return <a key={view.id} className={`secondary-menu-item${activeView === view.id ? ' active' : ''}`} href={view.path} aria-current={activeView === view.id ? 'page' : undefined} onClick={(event) => { event.preventDefault(); setQuery(''); onNavigate(view.path) }}><Icon size={18} /><span>{view.label}</span></a> })}</nav></aside><section className="secondary-page"><header className="page-header"><div><h1 className="page-title">{title}</h1><p className="page-description">{description(activeView)}</p></div>{activeView === 'overview' ? <button className="button" type="button"><Refresh size={15} />Refresh</button> : activeView === 'cleanup' ? <button className="button" type="button"><Trash size={15} />Run cleanup</button> : activeView === 'configuration' ? <button className="button" type="button"><Database size={15} />Run integrity check</button> : null}</header>{activeView === 'overview' ? <Overview /> : activeView === 'tables' ? <><TableToolbar placeholder="Search tables" query={query} onQueryChange={setQuery} filters={['All tables', 'Healthy', 'Empty']} sorts={['Most rows', 'Recently written', 'Name']} /><Tables rows={tables.items} pagination={tables.pagination} /></> : activeView === 'migrations' ? <><TableToolbar placeholder="Search migrations" query={query} onQueryChange={setQuery} filters={['All migrations', 'Applied', 'Pending']} sorts={['Newest first', 'Oldest first', 'Duration']} /><Migrations rows={migrationPage.items} pagination={migrationPage.pagination} /></> : activeView === 'cleanup' ? <Cleanup rows={cleanupPage.items} pagination={cleanupPage.pagination} query={query} onQueryChange={setQuery} /> : <DatabaseConfiguration />}</section></div>
 }
 
 function Overview() {
@@ -50,7 +50,7 @@ function Cleanup({ rows, pagination, query, onQueryChange }: { rows: CleanupPoli
   return <><section className="stats-summary cleanup-summary"><Summary label="State" value="Enabled" /><Summary label="Schedule" value="Daily at 3:00 AM" /><Summary label="Next run" value="In 7 hours" /><Summary label="Eligible rows" value={eligibleRows.toLocaleString()} /><Summary label="Last removed" value="27 rows" /><Summary label="Last reclaimed" value="16 KB" /></section><TableToolbar placeholder="Search cleanup policies" query={query} onQueryChange={onQueryChange} filters={['All policies', 'Enabled', 'Paused', 'Has eligible rows']} sorts={['Most eligible', 'Shortest retention', 'Dataset']} /><div className="table-shell"><table className="posts-table cleanup-table"><thead><tr><th>Dataset</th><th>Cleanup target</th><th>Retention</th><th>Eligible rows</th><th>Last cleanup</th><th>State</th></tr></thead><tbody>{rows.map((policy) => <tr key={policy.dataset}><td><code className="database-object-name">{policy.dataset}</code></td><td>{policy.purpose}</td><td>{policy.retention}</td><td>{policy.eligibleRows.toLocaleString()}</td><td>{policy.lastCleanup}</td><td><span className={`status ${policy.state === 'Enabled' ? 'solved' : ''}`}>{policy.state}</span></td></tr>)}</tbody></table><TablePagination {...pagination} /></div></>
 }
 
-function Maintenance() {
+function DatabaseConfiguration() {
   return <div className="configuration-list"><ConfigurationRow label="Integrity check" description="Validates the complete SQLite database structure and content." value="Healthy" badge /><ConfigurationRow label="WAL checkpoint" description="Moves committed WAL pages back into the main database file." value="1 hour ago" /><ConfigurationRow label="WAL size" description="Current size of the write-ahead log waiting for checkpointing." value="24 KB" /><ConfigurationRow label="Last optimize" description="Most recent refresh of SQLite query planner statistics." value="Yesterday at 3:00 AM" /></div>
 }
 
@@ -62,6 +62,6 @@ function description(view: DatabaseView) {
   if (view === 'tables') return 'Persistent bot state organized by domain table'
   if (view === 'migrations') return 'Sequential schema changes applied by the Rust server'
   if (view === 'cleanup') return 'Retention policies that remove obsolete workflow and operational data'
-  if (view === 'maintenance') return 'SQLite integrity, WAL, and query planner maintenance'
+  if (view === 'configuration') return 'SQLite integrity, WAL, and query planner configuration'
   return 'SQLite storage health and activity for the current environment'
 }
