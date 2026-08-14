@@ -54,7 +54,7 @@ export function AppShell({ children, sidebarOpen, onSidebarOpenChange }: AppShel
           <button className="topbar-menu" type="button" aria-label="Open navigation" onClick={() => onSidebarOpenChange(true)}><Menu size={18} /></button>
           <span>Support</span><span className="breadcrumb-divider">/</span><strong>Posts</strong>
         </header>
-        {children}
+        <div className="main-content">{children}</div>
       </main>
     </div>
   )
