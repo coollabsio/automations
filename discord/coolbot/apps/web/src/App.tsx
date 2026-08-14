@@ -11,6 +11,7 @@ import { OverviewPage } from './features/overview/OverviewPage'
 import { StatsPage } from './features/stats/StatsPage'
 import { PagingPage } from './features/paging/PagingPage'
 import { PostsPage } from './features/posts/PostsPage'
+import { PostDetailsPage } from './features/posts/PostDetailsPage'
 import { WorkflowsPage } from './features/workflows/WorkflowsPage'
 import './App.css'
 
@@ -38,14 +39,15 @@ function App() {
   const isMessages = path.startsWith('/messages')
   const isModeration = path.startsWith('/moderation')
   const isSettings = path.startsWith('/settings')
-  const isPosts = path === '/posts'
+  const isPosts = path.startsWith('/posts')
+  const postId = path.startsWith('/posts/') ? path.slice('/posts/'.length) : null
   const isStats = path === '/stats'
   const isCommands = path === '/commands'
   const activePage = isDeveloperReviews ? 'Developer reviews' : isWorkflows ? 'Workflows' : isKnowledgeBase ? 'Knowledge base' : isPaging ? 'Paging' : isLogs ? 'Logs' : isMessages ? 'Messages' : isModeration ? 'Moderation' : isSettings ? 'Configuration' : isStats ? 'Stats' : isCommands ? 'Commands' : isPosts ? 'Posts' : 'Overview'
 
   return (
     <AppShell activePage={activePage} sidebarOpen={sidebarOpen} onSidebarOpenChange={setSidebarOpen} onNavigate={navigate}>
-      {isDeveloperReviews ? <DeveloperReviewsPage /> : isWorkflows ? <WorkflowsPage path={path} onNavigate={navigate} /> : isKnowledgeBase ? <KnowledgeBasePage path={path} onNavigate={navigate} /> : isPaging ? <PagingPage path={path} onNavigate={navigate} /> : isLogs ? <LogsPage path={path} onNavigate={navigate} /> : isMessages ? <MessagesPage path={path} onNavigate={navigate} /> : isModeration ? <ModerationPage path={path} onNavigate={navigate} /> : isSettings ? <SettingsPage path={path} onNavigate={navigate} /> : isStats ? <StatsPage /> : isCommands ? <CommandsPage /> : isPosts ? <PostsPage onNavigate={navigate} /> : <OverviewPage onNavigate={navigate} />}
+      {isDeveloperReviews ? <DeveloperReviewsPage /> : isWorkflows ? <WorkflowsPage path={path} onNavigate={navigate} /> : isKnowledgeBase ? <KnowledgeBasePage path={path} onNavigate={navigate} /> : isPaging ? <PagingPage path={path} onNavigate={navigate} /> : isLogs ? <LogsPage path={path} onNavigate={navigate} /> : isMessages ? <MessagesPage path={path} onNavigate={navigate} /> : isModeration ? <ModerationPage path={path} onNavigate={navigate} /> : isSettings ? <SettingsPage path={path} onNavigate={navigate} /> : isStats ? <StatsPage /> : isCommands ? <CommandsPage /> : postId ? <PostDetailsPage postId={postId} onNavigate={navigate} /> : isPosts ? <PostsPage onNavigate={navigate} /> : <OverviewPage onNavigate={navigate} />}
     </AppShell>
   )
 }
