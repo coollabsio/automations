@@ -1,8 +1,6 @@
 import { useState } from 'react'
-import { ArrowLeft, ArrowRight, Filter, Link, Menu, Refresh, Search } from 'reicon-react'
+import { ArrowLeft, ArrowRight, Filter, Link, Refresh, Search } from 'reicon-react'
 import { posts } from './posts'
-
-type PostsPageProps = { onOpenSidebar: () => void }
 
 function statusClass(status: string) {
   if (status === 'Solved') return 'solved'
@@ -10,7 +8,7 @@ function statusClass(status: string) {
   return 'open'
 }
 
-export function PostsPage({ onOpenSidebar }: PostsPageProps) {
+export function PostsPage() {
   const [query, setQuery] = useState('')
   const normalizedQuery = query.trim().toLowerCase()
   const visiblePosts = normalizedQuery
@@ -21,13 +19,8 @@ export function PostsPage({ onOpenSidebar }: PostsPageProps) {
     <>
       <header className="page-header">
         <div>
-          <div className="page-title-row">
-            <button className="icon-button mobile-menu" type="button" aria-label="Open navigation" onClick={onOpenSidebar}>
-              <Menu size={18} />
-            </button>
-            <h1 className="page-title">Support posts</h1>
-          </div>
-          <p className="page-description">Review and manage support conversations across every product.</p>
+          <h1 className="page-title">Posts</h1>
+          <p className="page-description">{posts.length} support posts across all products</p>
         </div>
         <button className="button" type="button"><Refresh size={15} />Refresh</button>
       </header>

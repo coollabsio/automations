@@ -8,7 +8,7 @@ function App() {
 
   return (
     <AppShell sidebarOpen={sidebarOpen} onSidebarOpenChange={setSidebarOpen}>
-      <PostsPage onOpenSidebar={() => setSidebarOpen(true)} />
+      <PostsPage />
     </AppShell>
   )
 }
