@@ -1,9 +1,9 @@
 import { useState, type ReactNode } from 'react'
-import { Activity, Alarm, Bolt, BookOpen, Bug, ChevronDown, CodeSquare, Database, FileText, Home, Menu, MessageText, Search, Send, Settings, Shield, ShieldCheck, SidebarLeft, SlashSquare, Users } from 'reicon-react'
+import { Activity, Alarm, Award, Bolt, BookOpen, Bug, ChevronDown, CodeSquare, Database, FileText, Home, Menu, MessageText, Search, Send, Settings, Shield, ShieldCheck, SidebarLeft, SlashSquare, Users } from 'reicon-react'
 
 type AppShellProps = {
   children: ReactNode
-  activePage: 'Overview' | 'Posts' | 'Developer reviews' | 'Workflows' | 'Knowledge base' | 'Paging' | 'Logs' | 'Messages' | 'Moderation' | 'Honeypot' | 'Verification' | 'Members' | 'Configuration' | 'Stats' | 'Commands' | 'Database'
+  activePage: 'Overview' | 'Posts' | 'Developer reviews' | 'Workflows' | 'Knowledge base' | 'Paging' | 'Logs' | 'Messages' | 'Moderation' | 'Honeypot' | 'Verification' | 'Members' | 'Contributors' | 'Configuration' | 'Stats' | 'Commands' | 'Database'
   sidebarOpen: boolean
   onSidebarOpenChange: (open: boolean) => void
   onNavigate: (path: string) => void
@@ -74,6 +74,10 @@ export function AppShell({ children, activePage, sidebarOpen, onSidebarOpenChang
             <Users size={18} />
             <span className="sidebar-label">Members</span>
           </a>
+          <a className={`nav-item${activePage === 'Contributors' ? ' active' : ''}`} href="/contributors" aria-current={activePage === 'Contributors' ? 'page' : undefined} title="Contributors" onClick={(event) => { event.preventDefault(); onNavigate('/contributors') }}>
+            <Award size={18} />
+            <span className="sidebar-label">Contributors</span>
+          </a>
           <div className="nav-section">Operations</div>
           <a className={`nav-item${activePage === 'Paging' ? ' active' : ''}`} href="/paging" aria-current={activePage === 'Paging' ? 'page' : undefined} title="Paging" onClick={(event) => { event.preventDefault(); onNavigate('/paging') }}>
             <Alarm size={18} />
@@ -118,7 +122,7 @@ export function AppShell({ children, activePage, sidebarOpen, onSidebarOpenChang
       <main className="main">
         <header className="topbar">
           <button className="topbar-menu" type="button" aria-label="Open navigation" onClick={() => onSidebarOpenChange(true)}><Menu size={18} /></button>
-          {activePage === 'Overview' ? <strong>Overview</strong> : <><span>{activePage === 'Members' ? 'Community' : activePage === 'Database' ? 'Data' : activePage === 'Paging' ? 'Operations' : activePage === 'Logs' || activePage === 'Configuration' || activePage === 'Stats' || activePage === 'Commands' ? 'Bot' : activePage === 'Messages' || activePage === 'Moderation' || activePage === 'Honeypot' || activePage === 'Verification' ? 'Automation' : 'Support'}</span><span className="breadcrumb-divider">/</span><strong>{activePage}</strong></>}
+          {activePage === 'Overview' ? <strong>Overview</strong> : <><span>{activePage === 'Members' || activePage === 'Contributors' ? 'Community' : activePage === 'Database' ? 'Data' : activePage === 'Paging' ? 'Operations' : activePage === 'Logs' || activePage === 'Configuration' || activePage === 'Stats' || activePage === 'Commands' ? 'Bot' : activePage === 'Messages' || activePage === 'Moderation' || activePage === 'Honeypot' || activePage === 'Verification' ? 'Automation' : 'Support'}</span><span className="breadcrumb-divider">/</span><strong>{activePage}</strong></>}
         </header>
         <div className="main-content">{children}</div>
       </main>

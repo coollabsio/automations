@@ -339,3 +339,7 @@
 .verification-table td { white-space: nowrap; }
 .verification-recent { margin-top: 1rem; }
 .member-toolbar { justify-content: flex-end; }
+.contributors-table { min-width: 66rem; }
+.repositories-table { min-width: 48rem; }
+.contributors-table td, .repositories-table td { white-space: nowrap; }
+.contributors-recent { margin-top: 1rem; }
