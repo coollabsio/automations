@@ -10,12 +10,24 @@ vars:
 
 tasks:
   dev:
-    desc: Run the Discord bot in development mode
+    desc: Run the Discord bot and dashboard in development mode
+    deps:
+      - dev:server
+      - dev:web
+
+  dev:server:
+    internal: true
     dir: apps/server
     env:
       APP_ENV: dev
     cmds:
       - cargo watch -x run
+
+  dev:web:
+    internal: true
+    dir: apps/web
+    cmds:
+      - aubr dev
 
   deploy: # (ShadowArcanist stuff)
     desc: Deploy this project using the global CI/CD pipeline
