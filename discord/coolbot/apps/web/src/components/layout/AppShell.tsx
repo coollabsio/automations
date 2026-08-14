@@ -3,7 +3,7 @@ import { Alarm, Bolt, BookOpen, ChevronDown, CodeSquare, FileText, Menu, Message
 
 type AppShellProps = {
   children: ReactNode
-  activePage: 'Posts' | 'Developer reviews' | 'Workflows' | 'Knowledge base' | 'Paging' | 'Logs' | 'Messages' | 'Moderation' | 'Settings'
+  activePage: 'Posts' | 'Developer reviews' | 'Workflows' | 'Knowledge base' | 'Paging' | 'Logs' | 'Messages' | 'Moderation' | 'Configuration'
   sidebarOpen: boolean
   onSidebarOpenChange: (open: boolean) => void
   onNavigate: (path: string) => void
@@ -62,14 +62,14 @@ export function AppShell({ children, activePage, sidebarOpen, onSidebarOpenChang
             <Alarm size={18} />
             <span className="sidebar-label">Paging</span>
           </a>
+          <div className="nav-section">Bot</div>
+          <a className={`nav-item${activePage === 'Configuration' ? ' active' : ''}`} href="/settings" aria-current={activePage === 'Configuration' ? 'page' : undefined} title="Configuration" onClick={(event) => { event.preventDefault(); onNavigate('/settings') }}>
+            <Settings size={18} />
+            <span className="sidebar-label">Configuration</span>
+          </a>
           <a className={`nav-item${activePage === 'Logs' ? ' active' : ''}`} href="/logs" aria-current={activePage === 'Logs' ? 'page' : undefined} title="Logs" onClick={(event) => { event.preventDefault(); onNavigate('/logs') }}>
             <FileText size={18} />
             <span className="sidebar-label">Logs</span>
-          </a>
-          <div className="nav-section">Configuration</div>
-          <a className={`nav-item${activePage === 'Settings' ? ' active' : ''}`} href="/settings" aria-current={activePage === 'Settings' ? 'page' : undefined} title="Settings" onClick={(event) => { event.preventDefault(); onNavigate('/settings') }}>
-            <Settings size={18} />
-            <span className="sidebar-label">Settings</span>
           </a>
         </nav>
 
@@ -88,7 +88,7 @@ export function AppShell({ children, activePage, sidebarOpen, onSidebarOpenChang
       <main className="main">
         <header className="topbar">
           <button className="topbar-menu" type="button" aria-label="Open navigation" onClick={() => onSidebarOpenChange(true)}><Menu size={18} /></button>
-          <span>{activePage === 'Paging' || activePage === 'Logs' ? 'Operations' : activePage === 'Messages' || activePage === 'Moderation' ? 'Automation' : activePage === 'Settings' ? 'Configuration' : 'Support'}</span><span className="breadcrumb-divider">/</span><strong>{activePage}</strong>
+          <span>{activePage === 'Paging' ? 'Operations' : activePage === 'Logs' || activePage === 'Configuration' ? 'Bot' : activePage === 'Messages' || activePage === 'Moderation' ? 'Automation' : 'Support'}</span><span className="breadcrumb-divider">/</span><strong>{activePage}</strong>
         </header>
         <div className="main-content">{children}</div>
       </main>
