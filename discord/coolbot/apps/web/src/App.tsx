@@ -5,6 +5,7 @@ import { KnowledgeBasePage } from './features/knowledge-base/KnowledgeBasePage'
 import { LogsPage } from './features/activity-logs/LogsPage'
 import { MessagesPage } from './features/messages/MessagesPage'
 import { ModerationPage } from './features/moderation/ModerationPage'
+import { SettingsPage } from './features/settings/SettingsPage'
 import { PagingPage } from './features/paging/PagingPage'
 import { PostsPage } from './features/posts/PostsPage'
 import { WorkflowsPage } from './features/workflows/WorkflowsPage'
@@ -33,11 +34,12 @@ function App() {
   const isLogs = path.startsWith('/logs')
   const isMessages = path.startsWith('/messages')
   const isModeration = path.startsWith('/moderation')
-  const activePage = isDeveloperReviews ? 'Developer reviews' : isWorkflows ? 'Workflows' : isKnowledgeBase ? 'Knowledge base' : isPaging ? 'Paging' : isLogs ? 'Logs' : isMessages ? 'Messages' : isModeration ? 'Moderation' : 'Posts'
+  const isSettings = path.startsWith('/settings')
+  const activePage = isDeveloperReviews ? 'Developer reviews' : isWorkflows ? 'Workflows' : isKnowledgeBase ? 'Knowledge base' : isPaging ? 'Paging' : isLogs ? 'Logs' : isMessages ? 'Messages' : isModeration ? 'Moderation' : isSettings ? 'Settings' : 'Posts'
 
   return (
     <AppShell activePage={activePage} sidebarOpen={sidebarOpen} onSidebarOpenChange={setSidebarOpen} onNavigate={navigate}>
-      {isDeveloperReviews ? <DeveloperReviewsPage /> : isWorkflows ? <WorkflowsPage path={path} onNavigate={navigate} /> : isKnowledgeBase ? <KnowledgeBasePage path={path} onNavigate={navigate} /> : isPaging ? <PagingPage path={path} onNavigate={navigate} /> : isLogs ? <LogsPage path={path} onNavigate={navigate} /> : isMessages ? <MessagesPage path={path} onNavigate={navigate} /> : isModeration ? <ModerationPage path={path} onNavigate={navigate} /> : <PostsPage />}
+      {isDeveloperReviews ? <DeveloperReviewsPage /> : isWorkflows ? <WorkflowsPage path={path} onNavigate={navigate} /> : isKnowledgeBase ? <KnowledgeBasePage path={path} onNavigate={navigate} /> : isPaging ? <PagingPage path={path} onNavigate={navigate} /> : isLogs ? <LogsPage path={path} onNavigate={navigate} /> : isMessages ? <MessagesPage path={path} onNavigate={navigate} /> : isModeration ? <ModerationPage path={path} onNavigate={navigate} /> : isSettings ? <SettingsPage path={path} onNavigate={navigate} /> : <PostsPage />}
     </AppShell>
   )
 }
