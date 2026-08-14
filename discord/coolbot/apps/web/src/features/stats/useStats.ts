@@ -74,7 +74,7 @@ export function useStats(hours: number) {
     }
 
     void refresh()
-    connect()
+    reconnectTimer = window.setTimeout(connect, 0)
 
     return () => {
       disposed = true

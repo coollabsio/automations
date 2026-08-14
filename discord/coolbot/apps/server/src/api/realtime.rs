@@ -32,6 +32,7 @@ pub async fn upgrade(State(state): State<Arc<BotState>>, websocket: WebSocketUpg
 async fn run(mut socket: WebSocket, state: Arc<BotState>) {
     let mut events = state.stats_events();
     let mut heartbeat = tokio::time::interval(Duration::from_secs(30));
+    heartbeat.tick().await;
     let mut subscribed = false;
     loop {
         tokio::select! {
