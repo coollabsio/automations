@@ -135,7 +135,7 @@
 .log-expand.active svg { transform: rotate(180deg); }
 .log-parent-row.expanded td { border-bottom: 0; }
 .log-detail-row:hover { background: transparent !important; }
-.log-detail-row td { height: auto; padding: 0 1rem 1rem; white-space: normal !important; }
+.log-detail-row td { height: auto; padding: 1rem; white-space: normal !important; }
 .log-detail { padding: 0; }
 .log-detail strong { color: var(--fg); font-size: 11px; font-weight: 600; }
 .log-detail p { margin: 0.375rem 0 0; color: var(--fg-dim); font-size: 12px; line-height: 1.5; }
