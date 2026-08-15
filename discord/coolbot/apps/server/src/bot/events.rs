@@ -51,6 +51,38 @@ impl EventHandler for Handler {
         }
     }
 
+    async fn guild_member_update(
+        &self,
+        _: Context,
+        _: Option<Member>,
+        _: Option<Member>,
+        event: serenity::all::GuildMemberUpdateEvent,
+    ) {
+        metrics::record_received_event(&self.state);
+        if event.guild_id != self.state.guild_id || !self.state.config.contributors.enabled {
+            return;
+        }
+        let Ok(role_id) = self.state.config.contributors.role_id() else {
+            return;
+        };
+        let result = if event.roles.contains(&role_id) {
+            crate::database::contributors::record_manual(
+                &self.state.database,
+                event.user.id,
+                event.user.display_name(),
+                event.user.avatar_url().as_deref(),
+            )
+            .await
+        } else {
+            crate::database::contributors::remove_claim(&self.state.database, event.user.id).await
+        };
+        if let Err(error) = result {
+            error!(user_id = %event.user.id, %error, "Contributor role holder update failed");
+        } else {
+            self.state.notify_contributor_update();
+        }
+    }
+
     async fn ratelimit(&self, data: RatelimitInfo) {
         metrics::record_received_event(&self.state);
         metrics::record_rate_limit(&self.state);

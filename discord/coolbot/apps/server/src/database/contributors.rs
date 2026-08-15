@@ -99,6 +99,25 @@ pub async fn record_claim(
     Ok(())
 }
 
+pub async fn record_manual(
+    pool: &SqlitePool,
+    user_id: UserId,
+    discord_name: &str,
+    avatar_url: Option<&str>,
+) -> Result<()> {
+    sqlx::query("INSERT OR IGNORE INTO contributor_claims (discord_user_id, discord_name, avatar_url, granted_through) VALUES (?, ?, ?, 'Manual')")
+        .bind(user_id.get() as i64).bind(discord_name).bind(avatar_url).execute(pool).await?;
+    Ok(())
+}
+
+pub async fn remove_claim(pool: &SqlitePool, user_id: UserId) -> Result<()> {
+    sqlx::query("DELETE FROM contributor_claims WHERE discord_user_id = ?")
+        .bind(user_id.get() as i64)
+        .execute(pool)
+        .await?;
+    Ok(())
+}
+
 pub async fn claims(pool: &SqlitePool) -> Result<Vec<Claim>> {
     Ok(sqlx::query_as("SELECT discord_user_id, discord_name, avatar_url, github_username, repository_count, granted_through, granted_at FROM contributor_claims ORDER BY granted_at DESC")
         .fetch_all(pool).await?)
