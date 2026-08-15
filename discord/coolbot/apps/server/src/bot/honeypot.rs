@@ -1,6 +1,9 @@
 use anyhow::{Context as _, Result};
 use serenity::{
-    all::{Context, CreateEmbed, CreateMessage, Message, MessageId},
+    all::{
+        Context, CreateActionRow, CreateButton, CreateEmbed, CreateEmbedFooter, CreateMessage,
+        Message, MessageId,
+    },
     http::{LightMethod, Request, Route},
 };
 use tracing::warn;
@@ -52,12 +55,29 @@ pub async fn handle_message(ctx: &Context, message: &Message, state: &State) -> 
         .err()
         .map(|error| format!("Message deletion failed: {error}"));
     let dm_sent = if config.dm_enabled {
-        Some(message.author.direct_message(&ctx.http, CreateMessage::new().embed(
-            CreateEmbed::new()
-                .title("Honeypot triggered")
-                .description("You were removed from the Coolify Discord server after sending a message in a honeypot channel. This may indicate that your Discord account or session has been compromised. Secure your account, revoke unknown sessions, scan your device, and only rejoin after confirming the account is safe.")
-                .color(0xF0_B232),
-        )).await.is_ok())
+        Some(
+            message
+                .author
+                .direct_message(
+                    &ctx.http,
+                    CreateMessage::new()
+                        .embed(
+                            CreateEmbed::new()
+                                .title("You were removed from coolLabs community")
+                                .description("The coolLabs community automoderation system kicked you from the community for sending a message in the honeypot channel.")
+                                .color(0xFF_2C4E)
+                                .footer(CreateEmbedFooter::new(
+                                    "This is an automated message. Replies are not monitored.",
+                                )),
+                        )
+                        .components(vec![CreateActionRow::Buttons(vec![
+                            CreateButton::new_link("https://coollabs.io/discord")
+                                .label("Join back coolLabs community"),
+                        ])]),
+                )
+                .await
+                .is_ok(),
+        )
     } else {
         None
     };
@@ -154,11 +174,10 @@ fn warning_payload(count: i64) -> serde_json::Value {
         "allowed_mentions": { "parse": [] },
         "components": [{
             "type": 17,
-            "accent_color": 15773746,
+            "accent_color": 16723022,
             "components": [
-                { "type": 10, "content": "# DO NOT SEND MESSAGES IN THIS CHANNEL" },
-                { "type": 14, "divider": true, "spacing": 1 },
-                { "type": 10, "content": "This channel is used to catch compromised accounts and spam bots. **Any message sent here will result in automatic removal.**" },
+                { "type": 10, "content": "# STOP. DO NOT TYPE HERE.\nThis channel exists solely to identify bots, hacked accounts, and individuals with an irresistible urge to press the big red button.\n\n- If you can read this, don't type.\n- If you type, you get banned.\n- If you're a bot, thanks for your cooperation." },
+                { "type": 12, "items": [{ "media": { "url": "https://cdn.coollabs.io/discord/andras-images/stop.webp" } }] },
                 { "type": 1, "components": [{ "type": 2, "style": 2, "custom_id": "honeypot_count", "label": format!("Kicks: {count}"), "emoji": { "name": "🍯" }, "disabled": true }] }
             ]
         }]
