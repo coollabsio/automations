@@ -1,3 +1,4 @@
+mod database;
 mod realtime;
 mod stats;
 
@@ -12,6 +13,7 @@ use crate::bot::State;
 pub async fn serve(state: Arc<State>) -> Result<()> {
     let app = Router::new()
         .route("/api/stats", get(stats::snapshot))
+        .route("/api/database/cleanup", get(database::cleanup_status))
         .route("/api/realtime", get(realtime::upgrade))
         .with_state(state);
     let listener = tokio::net::TcpListener::bind("127.0.0.1:3000")

@@ -41,7 +41,7 @@ pub use metrics::StatsSnapshot;
 
 pub struct State {
     config: Config,
-    database: SqlitePool,
+    pub(crate) database: SqlitePool,
     environment: Environment,
     guild_id: GuildId,
     initialized: AtomicBool,
@@ -71,13 +71,13 @@ pub struct Handler {
 
 pub async fn run(settings: Settings, database: SqlitePool) -> Result<()> {
     let state = Arc::new(State {
-        database,
+        database: database.clone(),
         guild_id: settings.config.discord.guild_id()?,
         config: settings.config,
         environment: settings.environment,
         initialized: AtomicBool::new(false),
         incomplete_worker_started: AtomicBool::new(false),
-        metrics: metrics::Metrics::new(),
+        metrics: metrics::Metrics::new(database.clone()),
         metrics_worker_started: AtomicBool::new(false),
         closure_worker_started: AtomicBool::new(false),
         documentation_worker_started: AtomicBool::new(false),
@@ -95,6 +95,7 @@ pub async fn run(settings: Settings, database: SqlitePool) -> Result<()> {
         webhook_lock: tokio::sync::Mutex::new(()),
         user_id: OnceLock::new(),
     });
+    crate::database::cleanup::start(state.database.clone());
     let handler = Handler {
         state: Arc::clone(&state),
     };
@@ -119,8 +120,8 @@ pub async fn run(settings: Settings, database: SqlitePool) -> Result<()> {
 }
 
 impl State {
-    pub fn stats_snapshot(&self, hours: f64) -> StatsSnapshot {
-        self.metrics.snapshot(self, hours)
+    pub async fn stats_snapshot(&self, hours: f64) -> anyhow::Result<StatsSnapshot> {
+        self.metrics.snapshot(self, hours).await
     }
 
     pub fn stats_events(&self) -> tokio::sync::broadcast::Receiver<()> {

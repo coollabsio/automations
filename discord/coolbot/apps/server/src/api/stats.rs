@@ -18,7 +18,12 @@ pub async fn snapshot(
     State(state): State<Arc<BotState>>,
     Query(query): Query<StatsQuery>,
 ) -> Json<StatsSnapshot> {
-    Json(state.stats_snapshot(query.hours))
+    Json(
+        state
+            .stats_snapshot(query.hours)
+            .await
+            .expect("failed to load dashboard statistics"),
+    )
 }
 
 fn default_hours() -> f64 {
