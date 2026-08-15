@@ -47,6 +47,7 @@ pub struct State {
     pub(crate) guild_id: GuildId,
     command_updates: broadcast::Sender<()>,
     member_updates: broadcast::Sender<()>,
+    paging_updates: broadcast::Sender<()>,
     current_members: AtomicU64,
     registered_commands: RwLock<HashSet<String>>,
     initialized: AtomicBool,
@@ -77,11 +78,13 @@ pub struct Handler {
 pub async fn run(settings: Settings, database: SqlitePool) -> Result<()> {
     let (command_updates, _) = broadcast::channel(32);
     let (member_updates, _) = broadcast::channel(32);
+    let (paging_updates, _) = broadcast::channel(32);
     let state = Arc::new(State {
         database: database.clone(),
         guild_id: settings.config.discord.guild_id()?,
         command_updates,
         member_updates,
+        paging_updates,
         current_members: AtomicU64::new(0),
         registered_commands: RwLock::new(HashSet::new()),
         config: settings.config,
@@ -180,6 +183,14 @@ impl State {
 
     pub(crate) fn notify_member_update(&self) {
         let _ = self.member_updates.send(());
+    }
+
+    pub(crate) fn paging_events(&self) -> broadcast::Receiver<()> {
+        self.paging_updates.subscribe()
+    }
+
+    pub(crate) fn notify_paging_update(&self) {
+        let _ = self.paging_updates.send(());
     }
 
     pub(crate) fn intent_access_verified(&self) -> bool {

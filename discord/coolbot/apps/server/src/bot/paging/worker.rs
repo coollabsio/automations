@@ -34,6 +34,8 @@ pub fn start(ctx: Context, state: Arc<State>) {
         let mut delay = 1;
         if let Err(error) = pages::recover_acknowledgements(&state.database).await {
             error!(%error, "Failed to recover interrupted page acknowledgements");
+        } else {
+            state.notify_paging_update();
         }
         loop {
             match subscribe(&ctx, &state).await {
@@ -136,6 +138,7 @@ async fn process(ctx: &Context, state: &State, line: &[u8]) -> Result<()> {
         return Err(error);
     }
     pages::finish_acknowledgement(&state.database, &page.id, &response, &event_id).await?;
+    state.notify_paging_update();
     pages::set_cursor(&state.database, &event_id).await?;
     Ok(())
 }
@@ -161,6 +164,8 @@ async fn expiry_loop(ctx: Context, state: Arc<State>) {
                     .await;
                     if let Err(error) = result {
                         error!(page_id = %page.id, %error, "Failed to expire page");
+                    } else {
+                        state.notify_paging_update();
                     }
                 }
             }

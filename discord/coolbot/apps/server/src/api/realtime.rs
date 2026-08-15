@@ -33,11 +33,13 @@ async fn run(mut socket: WebSocket, state: Arc<BotState>) {
     let mut stats_events = state.stats_events();
     let mut command_events = state.command_events();
     let mut member_events = state.member_events();
+    let mut paging_events = state.paging_events();
     let mut heartbeat = tokio::time::interval(Duration::from_secs(30));
     heartbeat.tick().await;
     let mut stats_subscribed = false;
     let mut commands_subscribed = false;
     let mut members_subscribed = false;
+    let mut paging_subscribed = false;
     loop {
         tokio::select! {
             message = socket.recv() => match message {
@@ -47,6 +49,7 @@ async fn run(mut socket: WebSocket, state: Arc<BotState>) {
                         stats_subscribed = subscribing && message.topics.iter().any(|topic| topic == "stats");
                         commands_subscribed = subscribing && message.topics.iter().any(|topic| topic == "commands");
                         members_subscribed = subscribing && message.topics.iter().any(|topic| topic == "members");
+                        paging_subscribed = subscribing && message.topics.iter().any(|topic| topic == "paging");
                     }
                 }
                 Some(Ok(Message::Close(_))) | None | Some(Err(_)) => break,
@@ -64,6 +67,11 @@ async fn run(mut socket: WebSocket, state: Arc<BotState>) {
             },
             event = member_events.recv(), if members_subscribed => {
                 if event.is_err() || send_update(&mut socket, "members", "members.updated").await.is_err() {
+                    break;
+                }
+            },
+            event = paging_events.recv(), if paging_subscribed => {
+                if event.is_err() || send_update(&mut socket, "paging", "paging.updated").await.is_err() {
                     break;
                 }
             },

@@ -46,6 +46,7 @@ pub async fn command(ctx: &Context, command: &CommandInteraction, state: &State)
     let since = now() - state.config.paging.duplicate_cooldown_minutes as i64 * 60;
     let duplicate = pages::recent_matching(&state.database, title, since).await?;
     pages::insert(&state.database, &page).await?;
+    state.notify_paging_update();
     if let Some(previous) = duplicate {
         return reply(ctx, command, presentation::duplicate(&previous, &page.id)).await;
     }
@@ -90,6 +91,7 @@ pub async fn component(
     }
     if action == "cancel" {
         pages::set_status(&state.database, page_id, "cancelled").await?;
+        state.notify_paging_update();
         component
             .edit_response(
                 &ctx.http,
@@ -119,6 +121,7 @@ async fn send(
     mut message: serenity::all::Message,
 ) -> Result<()> {
     pages::set_status(&state.database, &page.id, "sending").await?;
+    state.notify_paging_update();
     message
         .edit(
             &ctx.http,
@@ -127,6 +130,7 @@ async fn send(
         .await?;
     if let Err(error) = publisher::send(state, &page, &message.link()).await {
         pages::set_status(&state.database, &page.id, "failed").await?;
+        state.notify_paging_update();
         message
             .edit(
                 &ctx.http,
@@ -141,6 +145,7 @@ async fn send(
         return Err(error);
     }
     pages::mark_pending(&state.database, &page.id, message.id.get()).await?;
+    state.notify_paging_update();
     message
         .edit(&ctx.http, presentation::edit(presentation::pending(&page)))
         .await?;
@@ -162,6 +167,11 @@ fn new_page(
             || command.user.name.clone(),
             |member| member.display_name().to_owned(),
         ),
+        requester_avatar_url: command
+            .member
+            .as_deref()
+            .and_then(|member| member.avatar_url())
+            .or_else(|| command.user.avatar_url()),
         channel_id: command.channel_id.get() as i64,
         message_id: None,
         title: title.trim().to_owned(),
