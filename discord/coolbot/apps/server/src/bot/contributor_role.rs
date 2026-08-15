@@ -138,10 +138,29 @@ pub async fn modal(ctx: &Context, modal: &ModalInteraction, state: &State) -> Re
     }
     modal.defer_ephemeral(&ctx.http).await?;
     let username = modal_value(modal).context("GitHub username is missing")?;
-    let token = contributors::verification_token(&state.database, modal.user.id)
-        .await?
-        .context("Your verification token expired. Run /claim-contributor-role again.")?;
-    let profile = github_profile(username).await?;
+    let Some(token) = contributors::verification_token(&state.database, modal.user.id).await?
+    else {
+        return edit_modal(
+            ctx,
+            modal,
+            error_embed(
+                "Verification expired",
+                "Run `/claim-contributor-role` again to generate a new verification token.",
+            ),
+        )
+        .await;
+    };
+    let profile = match github_profile(username).await {
+        Ok(profile) => profile,
+        Err(error) => {
+            return edit_modal(
+                ctx,
+                modal,
+                error_embed("GitHub account unavailable", &format!("{error:#}")),
+            )
+            .await;
+        }
+    };
     if !profile
         .bio
         .as_deref()
@@ -151,17 +170,39 @@ pub async fn modal(ctx: &Context, modal: &ModalInteraction, state: &State) -> Re
     }
     let mut repositories = contributors::repositories_for(&state.database, &profile.login).await?;
     if repositories.is_empty() {
-        repositories =
-            live_repositories(&profile.login, &state.config.contributors.repositories).await?;
+        repositories = match live_repositories(
+            &profile.login,
+            &state.config.contributors.repositories,
+        )
+        .await
+        {
+            Ok(repositories) => repositories,
+            Err(error) => {
+                return edit_modal(
+                    ctx,
+                    modal,
+                    error_embed(
+                        "Contribution check unavailable",
+                        &format!(
+                            "GitHub could not complete the live contribution check: {error:#}"
+                        ),
+                    ),
+                )
+                .await;
+            }
+        };
     }
     if repositories.is_empty() {
         return edit_modal(ctx, modal, error_embed("No contribution found", "Your GitHub account was verified, but no commits or merged pull requests were found in the configured repositories. Recent contributions are checked live, so you do not need to wait for the scheduled sync.")).await;
     }
     let member = state.guild_id.member(&ctx.http, modal.user.id).await?;
-    member
+    if let Err(error) = member
         .add_role(&ctx.http, state.config.contributors.role_id()?)
         .await
-        .context("failed to grant Contributor role")?;
+    {
+        edit_modal(ctx, modal, error_embed("Role assignment failed", "Your GitHub contribution was verified, but Coolbot could not assign the Contributor role. Please contact a moderator.")).await?;
+        return Err(error).context("failed to grant Contributor role");
+    }
     contributors::record_claim(
         &state.database,
         modal.user.id,
