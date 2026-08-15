@@ -18,12 +18,15 @@ pub async fn resolve(
         .message(&ctx.http, thread.id.get())
         .await
         .context("failed to load support post starter message")?;
-    let owner = if starter.author.id == bot_id {
-        starter
-            .mentions
-            .first()
-            .map(|user| user.id)
-            .context("bot-created support post does not mention its owner")?
+    let owner = if starter.author.id == bot_id || starter.webhook_id.is_some() {
+        if let Some(owner) = starter.mentions.first().map(|user| user.id) {
+            owner
+        } else {
+            tokio::time::sleep(std::time::Duration::from_millis(250)).await;
+            post_owners::find(pool, thread.id)
+                .await?
+                .context("bot-created support post owner was not recorded")?
+        }
     } else {
         starter.author.id
     };
@@ -37,14 +40,21 @@ pub async fn remember_starter(
     starter: &Message,
     bot_id: UserId,
 ) -> Result<()> {
-    let owner = if starter.author.id == bot_id {
-        starter
-            .mentions
-            .first()
-            .map(|user| user.id)
-            .context("bot-created support post does not mention its owner")?
+    let owner = if starter.author.id == bot_id || starter.webhook_id.is_some() {
+        let Some(owner) = starter.mentions.first().map(|user| user.id) else {
+            return Ok(());
+        };
+        owner
     } else {
         starter.author.id
     };
+    post_owners::remember(pool, thread_id, owner).await
+}
+
+pub async fn remember(
+    pool: &SqlitePool,
+    thread_id: serenity::all::ChannelId,
+    owner: UserId,
+) -> Result<()> {
     post_owners::remember(pool, thread_id, owner).await
 }

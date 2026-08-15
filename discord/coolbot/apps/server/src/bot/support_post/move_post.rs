@@ -63,6 +63,9 @@ pub async fn run(
         .context("failed to create destination forum post through relay webhook")?
         .context("Discord did not return the relay starter message")?;
     let thread_id = starter.channel_id;
+    crate::bot::post_owner::remember(&state.database, thread_id, replied.author.id)
+        .await
+        .context("failed to record relayed support post owner")?;
 
     let copy_result = copy_remainder(
         ctx,
