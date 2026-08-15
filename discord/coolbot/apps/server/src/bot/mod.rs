@@ -40,9 +40,9 @@ use crate::config::{Config, Environment, Settings};
 pub use metrics::StatsSnapshot;
 
 pub struct State {
-    config: Config,
+    pub(crate) config: Config,
     pub(crate) database: SqlitePool,
-    environment: Environment,
+    pub(crate) environment: Environment,
     guild_id: GuildId,
     initialized: AtomicBool,
     incomplete_worker_started: AtomicBool,
