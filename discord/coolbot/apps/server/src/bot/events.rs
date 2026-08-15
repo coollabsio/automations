@@ -13,7 +13,7 @@ use tracing::{error, info, warn};
 use crate::bot::{
     Handler, commands, contributor_role, developer_review, doc_search, honeypot, incomplete_post,
     metrics, paging, post_recovery, presence, private_details, solved_workflow, startup,
-    suggest_solved, support_index, support_post, tag_automation,
+    suggest_solved, support_index, support_post, tag_automation, verification,
 };
 
 #[async_trait]
@@ -127,6 +127,9 @@ impl EventHandler for Handler {
         if let Err(error) = honeypot::ensure_warning(&ctx, &self.state).await {
             error!(%error, "Honeypot warning message update failed");
         }
+        if let Err(error) = verification::ensure_panel(&ctx, &self.state).await {
+            error!(%error, "Verification panel update failed");
+        }
         support_post::validate_webhooks(&ctx, &self.state).await;
         if let Err(error) = support_index::backfill_active(&ctx, &self.state).await {
             error!(%error, "Active support post backfill failed");
@@ -205,6 +208,15 @@ impl EventHandler for Handler {
                 }
             }
             Interaction::Component(component) => {
+                if let Err(error) = verification::component(&ctx, &component, &self.state).await {
+                    error!(%error, "Verification interaction failed");
+                    support_post::report_error(
+                        &ctx,
+                        &self.state,
+                        format!("Verification interaction failed: {error:#}"),
+                    )
+                    .await;
+                }
                 if let Err(error) = contributor_role::component(&ctx, &component).await {
                     error!(%error, "Contributor role interaction failed");
                 }

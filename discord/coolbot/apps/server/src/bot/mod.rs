@@ -19,6 +19,7 @@ mod support_index;
 mod support_note;
 mod support_post;
 mod tag_automation;
+mod verification;
 
 use std::{
     collections::{HashMap, HashSet},
@@ -57,6 +58,7 @@ pub struct State {
     log_updates: broadcast::Sender<()>,
     paging_updates: broadcast::Sender<()>,
     post_updates: broadcast::Sender<()>,
+    verification_updates: broadcast::Sender<()>,
     current_members: AtomicU64,
     registered_commands: RwLock<HashSet<String>>,
     initialized: AtomicBool,
@@ -94,6 +96,7 @@ pub async fn run(settings: Settings, database: SqlitePool) -> Result<()> {
     let (log_updates, _) = broadcast::channel(32);
     let (paging_updates, _) = broadcast::channel(32);
     let (post_updates, _) = broadcast::channel(32);
+    let (verification_updates, _) = broadcast::channel(32);
     let state = Arc::new(State {
         database: database.clone(),
         guild_id: settings.config.discord.guild_id()?,
@@ -106,6 +109,7 @@ pub async fn run(settings: Settings, database: SqlitePool) -> Result<()> {
         log_updates,
         paging_updates,
         post_updates,
+        verification_updates,
         current_members: AtomicU64::new(0),
         registered_commands: RwLock::new(HashSet::new()),
         config: settings.config,
@@ -283,6 +287,13 @@ impl State {
 
     pub(crate) fn notify_post_update(&self) {
         let _ = self.post_updates.send(());
+    }
+
+    pub(crate) fn verification_events(&self) -> broadcast::Receiver<()> {
+        self.verification_updates.subscribe()
+    }
+    pub(crate) fn notify_verification_update(&self) {
+        let _ = self.verification_updates.send(());
     }
 
     pub(crate) fn intent_access_verified(&self) -> bool {

@@ -12,6 +12,7 @@ mod posts;
 mod realtime;
 mod settings;
 mod stats;
+mod verification;
 
 use std::sync::Arc;
 
@@ -27,6 +28,7 @@ use crate::bot::State;
 pub async fn serve(state: Arc<State>) -> Result<()> {
     let app = Router::new()
         .route("/api/stats", get(stats::snapshot))
+        .route("/api/verification", get(verification::snapshot))
         .route("/api/commands", get(commands::list))
         .route("/api/contributors", get(contributors::snapshot))
         .route("/api/contributors/sync", post(contributors::sync))
