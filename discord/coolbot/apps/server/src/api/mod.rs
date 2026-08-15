@@ -1,4 +1,5 @@
 mod commands;
+mod contributors;
 mod database;
 mod developer_reviews;
 mod discord;
@@ -27,6 +28,8 @@ pub async fn serve(state: Arc<State>) -> Result<()> {
     let app = Router::new()
         .route("/api/stats", get(stats::snapshot))
         .route("/api/commands", get(commands::list))
+        .route("/api/contributors", get(contributors::snapshot))
+        .route("/api/contributors/sync", post(contributors::sync))
         .route("/api/developer-reviews", get(developer_reviews::list))
         .route("/api/members", get(members::snapshot))
         .route("/api/logs", get(logs::list))

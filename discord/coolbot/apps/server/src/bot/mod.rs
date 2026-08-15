@@ -1,4 +1,5 @@
 pub(crate) mod commands;
+mod contributor_role;
 pub(crate) mod developer_review;
 mod doc_search;
 mod events;
@@ -49,6 +50,7 @@ pub struct State {
     pub(crate) guild_id: GuildId,
     dashboard_context: OnceLock<serenity::all::Context>,
     command_updates: broadcast::Sender<()>,
+    contributor_updates: broadcast::Sender<()>,
     documentation_updates: broadcast::Sender<()>,
     member_updates: broadcast::Sender<()>,
     honeypot_updates: broadcast::Sender<()>,
@@ -59,6 +61,7 @@ pub struct State {
     registered_commands: RwLock<HashSet<String>>,
     initialized: AtomicBool,
     incomplete_worker_started: AtomicBool,
+    pub(crate) contributor_worker_started: AtomicBool,
     metrics: metrics::Metrics,
     metrics_worker_started: AtomicBool,
     closure_worker_started: AtomicBool,
@@ -84,6 +87,7 @@ pub struct Handler {
 
 pub async fn run(settings: Settings, database: SqlitePool) -> Result<()> {
     let (command_updates, _) = broadcast::channel(32);
+    let (contributor_updates, _) = broadcast::channel(32);
     let (documentation_updates, _) = broadcast::channel(32);
     let (member_updates, _) = broadcast::channel(32);
     let (honeypot_updates, _) = broadcast::channel(32);
@@ -95,6 +99,7 @@ pub async fn run(settings: Settings, database: SqlitePool) -> Result<()> {
         guild_id: settings.config.discord.guild_id()?,
         dashboard_context: OnceLock::new(),
         command_updates,
+        contributor_updates,
         documentation_updates,
         member_updates,
         honeypot_updates,
@@ -107,6 +112,7 @@ pub async fn run(settings: Settings, database: SqlitePool) -> Result<()> {
         environment: settings.environment,
         initialized: AtomicBool::new(false),
         incomplete_worker_started: AtomicBool::new(false),
+        contributor_worker_started: AtomicBool::new(false),
         metrics: metrics::Metrics::new(database.clone()),
         metrics_worker_started: AtomicBool::new(false),
         closure_worker_started: AtomicBool::new(false),
@@ -176,6 +182,17 @@ impl State {
 
     pub(crate) fn command_events(&self) -> broadcast::Receiver<()> {
         self.command_updates.subscribe()
+    }
+
+    pub(crate) fn contributor_events(&self) -> broadcast::Receiver<()> {
+        self.contributor_updates.subscribe()
+    }
+    pub(crate) fn notify_contributor_update(&self) {
+        let _ = self.contributor_updates.send(());
+    }
+
+    pub(crate) async fn sync_contributors(&self) -> anyhow::Result<usize> {
+        contributor_role::sync(self).await
     }
 
     pub(crate) fn notify_command_update(&self) {

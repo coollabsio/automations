@@ -32,6 +32,7 @@ pub async fn upgrade(State(state): State<Arc<BotState>>, websocket: WebSocketUpg
 async fn run(mut socket: WebSocket, state: Arc<BotState>) {
     let mut stats_events = state.stats_events();
     let mut command_events = state.command_events();
+    let mut contributor_events = state.contributor_events();
     let mut documentation_events = state.documentation_events();
     let mut member_events = state.member_events();
     let mut honeypot_events = state.honeypot_events();
@@ -42,6 +43,7 @@ async fn run(mut socket: WebSocket, state: Arc<BotState>) {
     heartbeat.tick().await;
     let mut stats_subscribed = false;
     let mut commands_subscribed = false;
+    let mut contributors_subscribed = false;
     let mut documentation_subscribed = false;
     let mut members_subscribed = false;
     let mut honeypot_subscribed = false;
@@ -56,6 +58,7 @@ async fn run(mut socket: WebSocket, state: Arc<BotState>) {
                         let subscribing = message.action == "subscribe";
                         stats_subscribed = subscribing && message.topics.iter().any(|topic| topic == "stats");
                         commands_subscribed = subscribing && message.topics.iter().any(|topic| topic == "commands");
+                        contributors_subscribed = subscribing && message.topics.iter().any(|topic| topic == "contributors");
                         documentation_subscribed = subscribing && message.topics.iter().any(|topic| topic == "knowledge-base");
                         members_subscribed = subscribing && message.topics.iter().any(|topic| topic == "members");
                         honeypot_subscribed = subscribing && message.topics.iter().any(|topic| topic == "honeypot");
@@ -76,6 +79,9 @@ async fn run(mut socket: WebSocket, state: Arc<BotState>) {
                 if event.is_err() || send_update(&mut socket, "commands", "commands.updated").await.is_err() {
                     break;
                 }
+            },
+            event = contributor_events.recv(), if contributors_subscribed => {
+                if event.is_err() || send_update(&mut socket, "contributors", "contributors.updated").await.is_err() { break; }
             },
             event = documentation_events.recv(), if documentation_subscribed => {
                 if event.is_err() || send_update(&mut socket, "knowledge-base", "knowledge-base.updated").await.is_err() {

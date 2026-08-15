@@ -11,9 +11,9 @@ use serenity::{
 use tracing::{error, info, warn};
 
 use crate::bot::{
-    Handler, commands, developer_review, doc_search, honeypot, incomplete_post, metrics, paging,
-    post_recovery, presence, private_details, solved_workflow, startup, suggest_solved,
-    support_index, support_post, tag_automation,
+    Handler, commands, contributor_role, developer_review, doc_search, honeypot, incomplete_post,
+    metrics, paging, post_recovery, presence, private_details, solved_workflow, startup,
+    suggest_solved, support_index, support_post, tag_automation,
 };
 
 #[async_trait]
@@ -91,6 +91,7 @@ impl EventHandler for Handler {
         post_recovery::start(ctx.clone(), Arc::clone(&self.state));
         doc_search::start(ctx.clone(), Arc::clone(&self.state));
         paging::start(ctx.clone(), Arc::clone(&self.state));
+        contributor_role::start(Arc::clone(&self.state));
         if let Err(error) = honeypot::ensure_warning(&ctx, &self.state).await {
             error!(%error, "Honeypot warning message update failed");
         }
@@ -172,6 +173,9 @@ impl EventHandler for Handler {
                 }
             }
             Interaction::Component(component) => {
+                if let Err(error) = contributor_role::component(&ctx, &component).await {
+                    error!(%error, "Contributor role interaction failed");
+                }
                 if let Err(error) = honeypot::component(&ctx, &component).await {
                     error!(%error, "Honeypot counter interaction failed");
                 }
@@ -256,6 +260,15 @@ impl EventHandler for Handler {
                 self.state.notify_post_update();
             }
             Interaction::Modal(modal) => {
+                if let Err(error) = contributor_role::modal(&ctx, &modal, &self.state).await {
+                    error!(%error, "Contributor role verification failed");
+                    support_post::report_error(
+                        &ctx,
+                        &self.state,
+                        format!("Contributor role verification failed: {error:#}"),
+                    )
+                    .await;
+                }
                 if let Err(error) = developer_review::modal(&ctx, &modal, &self.state).await {
                     error!(%error, "Developer review submission failed");
                     support_post::report_error(
