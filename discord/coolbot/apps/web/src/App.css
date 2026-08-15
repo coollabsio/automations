@@ -342,3 +342,5 @@
 
 .section-description { margin: -0.5rem 0 0.75rem; color: var(--fg-faint); font-size: 12px; }
 .intent-labels { display: flex !important; flex-direction: row !important; align-items: center; gap: 0.5rem !important; }
+
+.settings-subvalue { margin-top: 0.35rem; color: var(--fg-faint); font-family: var(--mono); font-size: 10px; }
