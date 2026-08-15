@@ -11,7 +11,6 @@ pub mod pages;
 pub mod post_owners;
 pub mod post_timeline;
 pub mod private_details;
-pub mod recent_member_messages;
 pub mod recovery;
 pub mod suggestions;
 pub mod support_posts;

@@ -8,10 +8,7 @@ use serenity::{
 };
 use tracing::warn;
 
-use crate::{
-    bot::State,
-    database::{honeypot, recent_member_messages},
-};
+use crate::{bot::State, database::honeypot};
 
 pub async fn handle_message(ctx: &Context, message: &Message, state: &State) -> Result<bool> {
     let config = &state.config.honeypot;
@@ -80,20 +77,10 @@ pub async fn handle_message(ctx: &Context, message: &Message, state: &State) -> 
         None
     };
 
-    let action_result = state
-        .guild_id
-        .kick_with_reason(
-            &ctx.http,
-            message.author.id,
-            "Triggered the configured honeypot channel",
-        )
-        .await;
+    let action_result = softban(ctx, state, message).await;
     let mut errors = Vec::new();
     if let Err(error) = &action_result {
-        errors.push(format!("Kick failed: {error}"));
-    }
-    if let Err(error) = delete_recent_messages(ctx, state, message.author.id).await {
-        errors.push(format!("Recent message cleanup failed: {error:#}"));
+        errors.push(format!("Softban failed: {error:#}"));
     }
     let error = (!errors.is_empty()).then(|| errors.join("; "));
     honeypot::complete(
@@ -112,42 +99,28 @@ pub async fn handle_message(ctx: &Context, message: &Message, state: &State) -> 
     }
     if let Err(error) = action_result {
         anyhow::bail!(
-            "failed to kick honeypot user {}: {error}",
+            "failed to softban honeypot user {}: {error:#}",
             message.author.id
         );
     }
     Ok(true)
 }
 
-async fn delete_recent_messages(
-    ctx: &Context,
-    state: &State,
-    user_id: serenity::all::UserId,
-) -> Result<()> {
-    let messages = recent_member_messages::for_user(&state.database, user_id).await?;
-    let mut deleted = Vec::new();
-    let mut failures = Vec::new();
-    for message in messages {
-        match message
-            .channel_id
-            .delete_message(&ctx.http, message.message_id)
-            .await
-        {
-            Ok(()) => deleted.push(message.message_id),
-            Err(error) => failures.push(format!(
-                "{}/{}: {error}",
-                message.channel_id, message.message_id
-            )),
-        }
-    }
-    recent_member_messages::remove(&state.database, &deleted).await?;
-    if !failures.is_empty() {
-        anyhow::bail!(
-            "could not delete {} message(s): {}",
-            failures.len(),
-            failures.join("; ")
-        );
-    }
+async fn softban(ctx: &Context, state: &State, message: &Message) -> Result<()> {
+    let request = Request::new(
+        Route::GuildBan {
+            guild_id: state.guild_id,
+            user_id: message.author.id,
+        },
+        LightMethod::Put,
+    )
+    .params(Some(vec![(
+        "delete_message_seconds",
+        (6 * 60 * 60).to_string(),
+    )]));
+    ctx.http.request(request).await?.error_for_status()?;
+    tokio::time::sleep(std::time::Duration::from_millis(250)).await;
+    state.guild_id.unban(&ctx.http, message.author.id).await?;
     Ok(())
 }
 

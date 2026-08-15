@@ -283,19 +283,6 @@ impl EventHandler for Handler {
     async fn message(&self, ctx: Context, message: Message) {
         let _processing = metrics::track_event_processing(&self.state);
         metrics::record_received_event(&self.state);
-        if message.guild_id == Some(self.state.guild_id) && !message.author.bot {
-            if let Err(error) = crate::database::recent_member_messages::record(
-                &self.state.database,
-                message.id,
-                message.channel_id,
-                message.author.id,
-                message.timestamp.unix_timestamp(),
-            )
-            .await
-            {
-                error!(message_id = %message.id, %error, "Recent member message tracking failed");
-            }
-        }
         match honeypot::handle_message(&ctx, &message, &self.state).await {
             Ok(true) => return,
             Ok(false) => {}
@@ -399,14 +386,6 @@ impl EventHandler for Handler {
     ) {
         let _processing = metrics::track_event_processing(&self.state);
         metrics::record_received_event(&self.state);
-        if let Err(error) = crate::database::recent_member_messages::remove(
-            &self.state.database,
-            &[deleted_message_id],
-        )
-        .await
-        {
-            error!(message_id = %deleted_message_id, %error, "Deleted message tracking cleanup failed");
-        }
         if let Err(error) = post_recovery::starter_deleted(
             &ctx,
             &self.state,
@@ -435,14 +414,6 @@ impl EventHandler for Handler {
     ) {
         let _processing = metrics::track_event_processing(&self.state);
         metrics::record_received_event(&self.state);
-        if let Err(error) = crate::database::recent_member_messages::remove(
-            &self.state.database,
-            &deleted_message_ids,
-        )
-        .await
-        {
-            error!(%error, "Bulk-deleted message tracking cleanup failed");
-        }
         if deleted_message_ids
             .iter()
             .any(|id| id.get() == channel_id.get())
