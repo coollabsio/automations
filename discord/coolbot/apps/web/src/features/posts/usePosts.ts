@@ -37,6 +37,17 @@ export type PostDetail = {
   solvedSuggestedAt: number | null
   privateDetailsPending: boolean
   developerReviewPending: boolean
+  developerReviewTypes: { key: string; label: string }[]
+  timeline: { kind: string; description: string; occurredAt: number }[]
+}
+
+export async function runPostAction(id: string, action: string, userType?: string) {
+  const response = await fetch(`/api/posts/${id}/actions`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ action, userType }),
+  })
+  if (!response.ok) throw new Error(await response.text() || `Action failed with ${response.status}`)
 }
 
 export function usePosts(parameters: { query: string; product: string; status: string; sort: PostSort; page: number; pageSize: number }) {
