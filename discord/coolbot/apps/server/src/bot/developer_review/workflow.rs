@@ -70,7 +70,7 @@ pub async fn escalate(
         )
         .await
         .context("failed to send developer review alert")?;
-    developer_reviews::save_alert(&state.database, thread_id, alert.id).await?;
+    developer_reviews::save_alert(&state.database, thread_id, alert.id, user_type_key).await?;
     thread_id.send_message(
         &ctx.http,
         CreateMessage::new().embed(

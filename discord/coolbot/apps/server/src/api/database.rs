@@ -218,6 +218,10 @@ fn table_purposes() -> HashMap<&'static str, &'static str> {
         ),
         ("post_timeline", "Recorded support-post workflow events"),
         (
+            "developer_review_history",
+            "Developer review workflow history",
+        ),
+        (
             "activity_logs",
             "Structured dashboard activity and error history",
         ),

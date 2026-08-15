@@ -8,6 +8,7 @@ use tracing::error;
 const RETENTION_MILLIS: i64 = 24 * 60 * 60 * 1_000;
 const CLEANUP_INTERVAL_MILLIS: i64 = 24 * 60 * 60 * 1_000;
 const THIRTY_DAYS_SECONDS: i64 = 30 * 24 * 60 * 60;
+const REVIEW_RETENTION_SECONDS: i64 = 90 * 24 * 60 * 60;
 const MEMBER_RETENTION_MILLIS: i64 = 120 * 24 * 60 * 60 * 1_000;
 const TASK: &str = "database_retention";
 
@@ -80,8 +81,10 @@ pub async fn run(database: &SqlitePool) -> Result<CleanupStatus> {
             .bind(started_at - MEMBER_RETENTION_MILLIS).execute(&mut *transaction).await?;
         let logs = sqlx::query("DELETE FROM activity_logs WHERE occurred_at < ?")
             .bind(started_at / 1_000 - THIRTY_DAYS_SECONDS).execute(&mut *transaction).await?;
+        let reviews = sqlx::query("DELETE FROM developer_review_history WHERE resolved_at IS NOT NULL AND resolved_at < ?")
+            .bind(started_at / 1_000 - REVIEW_RETENTION_SECONDS).execute(&mut *transaction).await?;
         transaction.commit().await?;
-        Ok::<u64, sqlx::Error>(metrics.rows_affected() + suggestions.rows_affected() + pages.rows_affected() + members.rows_affected() + logs.rows_affected())
+        Ok::<u64, sqlx::Error>(metrics.rows_affected() + suggestions.rows_affected() + pages.rows_affected() + members.rows_affected() + logs.rows_affected() + reviews.rows_affected())
     }.await;
     match cleanup {
         Ok(rows_removed) => {
@@ -134,6 +137,12 @@ pub async fn status(database: &SqlitePool) -> Result<CleanupStatus> {
             .bind(unix_millis() / 1_000 - THIRTY_DAYS_SECONDS)
             .fetch_one(database)
             .await?;
+    let reviews_eligible = sqlx::query_scalar::<_, i64>(
+        "SELECT COUNT(*) FROM developer_review_history WHERE resolved_at IS NOT NULL AND resolved_at < ?",
+    )
+    .bind(unix_millis() / 1_000 - REVIEW_RETENTION_SECONDS)
+    .fetch_one(database)
+    .await?;
 
     let (task_status, last_started_at, last_completed_at, next_run_at, rows_removed, task_error) =
         if let Some(row) = row {
@@ -193,6 +202,14 @@ pub async fn status(database: &SqlitePool) -> Result<CleanupStatus> {
                 purpose: "Structured dashboard activity and error history",
                 retention: "30 days",
                 eligible_rows: logs_eligible,
+                last_cleanup_at: last_completed_at,
+                state: "Enabled",
+            },
+            CleanupPolicy {
+                dataset: "developer_review_history",
+                purpose: "Resolved developer review workflow history",
+                retention: "90 days",
+                eligible_rows: reviews_eligible,
                 last_cleanup_at: last_completed_at,
                 state: "Enabled",
             },
