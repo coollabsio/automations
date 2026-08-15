@@ -8,7 +8,10 @@ use serenity::{
 };
 use tracing::warn;
 
-use crate::{bot::State, database::honeypot};
+use crate::{
+    bot::State,
+    database::{honeypot, recent_member_messages},
+};
 
 pub async fn handle_message(ctx: &Context, message: &Message, state: &State) -> Result<bool> {
     let config = &state.config.honeypot;
@@ -49,11 +52,6 @@ pub async fn handle_message(ctx: &Context, message: &Message, state: &State) -> 
         return Ok(true);
     }
 
-    let delete_error = message
-        .delete(&ctx.http)
-        .await
-        .err()
-        .map(|error| format!("Message deletion failed: {error}"));
     let dm_sent = if config.dm_enabled {
         Some(
             message
@@ -91,11 +89,11 @@ pub async fn handle_message(ctx: &Context, message: &Message, state: &State) -> 
         )
         .await;
     let mut errors = Vec::new();
-    if let Some(error) = delete_error {
-        errors.push(error);
-    }
     if let Err(error) = &action_result {
         errors.push(format!("Kick failed: {error}"));
+    }
+    if let Err(error) = delete_recent_messages(ctx, state, message.author.id).await {
+        errors.push(format!("Recent message cleanup failed: {error:#}"));
     }
     let error = (!errors.is_empty()).then(|| errors.join("; "));
     honeypot::complete(
@@ -119,6 +117,38 @@ pub async fn handle_message(ctx: &Context, message: &Message, state: &State) -> 
         );
     }
     Ok(true)
+}
+
+async fn delete_recent_messages(
+    ctx: &Context,
+    state: &State,
+    user_id: serenity::all::UserId,
+) -> Result<()> {
+    let messages = recent_member_messages::for_user(&state.database, user_id).await?;
+    let mut deleted = Vec::new();
+    let mut failures = Vec::new();
+    for message in messages {
+        match message
+            .channel_id
+            .delete_message(&ctx.http, message.message_id)
+            .await
+        {
+            Ok(()) => deleted.push(message.message_id),
+            Err(error) => failures.push(format!(
+                "{}/{}: {error}",
+                message.channel_id, message.message_id
+            )),
+        }
+    }
+    recent_member_messages::remove(&state.database, &deleted).await?;
+    if !failures.is_empty() {
+        anyhow::bail!(
+            "could not delete {} message(s): {}",
+            failures.len(),
+            failures.join("; ")
+        );
+    }
+    Ok(())
 }
 
 pub async fn ensure_warning(ctx: &Context, state: &State) -> Result<()> {
