@@ -129,6 +129,7 @@ pub async fn ensure_warning(ctx: &Context, state: &State) -> Result<()> {
         )
         .body(Some(serde_json::to_vec(&payload)?));
         if ctx.http.request(request).await.is_ok() {
+            channel_id.unpin(&ctx.http, message_id).await?;
             return Ok(());
         }
     }
@@ -144,9 +145,6 @@ pub async fn ensure_warning(ctx: &Context, state: &State) -> Result<()> {
         .context("Discord did not return the honeypot warning message ID")?;
     sqlx::query("INSERT INTO app_metadata (key, value, updated_at) VALUES ('honeypot_warning_message_id', ?, unixepoch()) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at")
         .bind(message_id).execute(&state.database).await?;
-    channel_id
-        .pin(&ctx.http, MessageId::new(message_id.parse()?))
-        .await?;
     Ok(())
 }
 
