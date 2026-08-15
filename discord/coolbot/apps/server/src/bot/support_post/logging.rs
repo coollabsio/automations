@@ -7,6 +7,7 @@ use tracing::warn;
 use crate::bot::State;
 
 pub(crate) async fn report_error(ctx: &Context, state: &State, detail: String) {
+    crate::bot::metrics::record_error(state);
     let Ok(channel_id) = state.config.logging.error_thread_id() else {
         return;
     };
