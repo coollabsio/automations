@@ -2,7 +2,8 @@ use std::sync::{Arc, atomic::Ordering};
 
 use serenity::{
     all::{
-        ChannelId, Context, EventHandler, GuildId, Interaction, Message, MessageId, Ready, User,
+        ChannelId, Context, EventHandler, Guild, GuildId, Interaction, Member, Message, MessageId,
+        Ready, User,
     },
     async_trait,
     http::RatelimitInfo,
@@ -17,6 +18,39 @@ use crate::bot::{
 
 #[async_trait]
 impl EventHandler for Handler {
+    async fn guild_create(&self, _: Context, guild: Guild, _: Option<bool>) {
+        let _processing = metrics::track_event_processing(&self.state);
+        metrics::record_received_event(&self.state);
+        if guild.id != self.state.guild_id {
+            return;
+        }
+        self.state.set_current_members(guild.member_count);
+        match crate::database::member_statistics::set_count(
+            &self.state.database,
+            guild.member_count,
+        )
+        .await
+        {
+            Ok(()) => self.state.notify_member_update(),
+            Err(error) => error!(%error, "Initial member count update failed"),
+        }
+    }
+
+    async fn guild_member_addition(&self, _: Context, new_member: Member) {
+        let _processing = metrics::track_event_processing(&self.state);
+        metrics::record_received_event(&self.state);
+        if new_member.guild_id != self.state.guild_id {
+            return;
+        }
+        let count = self.state.member_joined();
+        match crate::database::member_statistics::record_join(&self.state.database, count).await {
+            Ok(()) => self.state.notify_member_update(),
+            Err(error) => {
+                error!(user_id = %new_member.user.id, %error, "Member join statistics update failed")
+            }
+        }
+    }
+
     async fn ratelimit(&self, data: RatelimitInfo) {
         metrics::record_received_event(&self.state);
         metrics::record_rate_limit(&self.state);
@@ -359,6 +393,17 @@ impl EventHandler for Handler {
     ) {
         let _processing = metrics::track_event_processing(&self.state);
         metrics::record_received_event(&self.state);
+        if guild_id == self.state.guild_id {
+            let count = self.state.member_left();
+            match crate::database::member_statistics::record_leave(&self.state.database, count)
+                .await
+            {
+                Ok(()) => self.state.notify_member_update(),
+                Err(error) => {
+                    error!(user_id = %user.id, %error, "Member leave statistics update failed")
+                }
+            }
+        }
         if let Err(error) = post_recovery::owner_left(&ctx, &self.state, guild_id, &user).await {
             error!(user_id = %user.id, %error, "Departed owner post recovery failed");
             support_post::report_error(

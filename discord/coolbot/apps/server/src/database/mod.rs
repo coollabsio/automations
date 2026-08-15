@@ -4,6 +4,7 @@ pub mod command_statistics;
 pub mod developer_reviews;
 pub mod documentation;
 pub mod incomplete_posts;
+pub mod member_statistics;
 pub mod pages;
 pub mod post_owners;
 pub mod private_details;

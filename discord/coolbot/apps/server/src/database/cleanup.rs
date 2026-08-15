@@ -8,6 +8,7 @@ use tracing::error;
 const RETENTION_MILLIS: i64 = 24 * 60 * 60 * 1_000;
 const CLEANUP_INTERVAL_MILLIS: i64 = 24 * 60 * 60 * 1_000;
 const THIRTY_DAYS_SECONDS: i64 = 30 * 24 * 60 * 60;
+const MEMBER_RETENTION_MILLIS: i64 = 120 * 24 * 60 * 60 * 1_000;
 const TASK: &str = "database_retention";
 
 #[derive(Serialize)]
@@ -75,8 +76,10 @@ pub async fn run(database: &SqlitePool) -> Result<CleanupStatus> {
             .bind(started_at / 1_000 - THIRTY_DAYS_SECONDS).execute(&mut *transaction).await?;
         let pages = sqlx::query("DELETE FROM pages WHERE created_at < ? AND status IN ('acknowledged', 'failed', 'expired', 'cancelled')")
             .bind(started_at / 1_000 - THIRTY_DAYS_SECONDS).execute(&mut *transaction).await?;
+        let members = sqlx::query("DELETE FROM member_statistics WHERE day_started_at < ?")
+            .bind(started_at - MEMBER_RETENTION_MILLIS).execute(&mut *transaction).await?;
         transaction.commit().await?;
-        Ok::<u64, sqlx::Error>(metrics.rows_affected() + suggestions.rows_affected() + pages.rows_affected())
+        Ok::<u64, sqlx::Error>(metrics.rows_affected() + suggestions.rows_affected() + pages.rows_affected() + members.rows_affected())
     }.await;
     match cleanup {
         Ok(rows_removed) => {
@@ -118,6 +121,12 @@ pub async fn status(database: &SqlitePool) -> Result<CleanupStatus> {
     let pages_eligible = sqlx::query_scalar::<_, i64>(
         "SELECT COUNT(*) FROM pages WHERE created_at < ? AND status IN ('acknowledged', 'failed', 'expired', 'cancelled')",
     ).bind(unix_millis() / 1_000 - THIRTY_DAYS_SECONDS).fetch_one(database).await?;
+    let members_eligible = sqlx::query_scalar::<_, i64>(
+        "SELECT COUNT(*) FROM member_statistics WHERE day_started_at < ?",
+    )
+    .bind(unix_millis() - MEMBER_RETENTION_MILLIS)
+    .fetch_one(database)
+    .await?;
 
     let (task_status, last_started_at, last_completed_at, next_run_at, rows_removed, task_error) =
         if let Some(row) = row {
@@ -145,6 +154,14 @@ pub async fn status(database: &SqlitePool) -> Result<CleanupStatus> {
                 purpose: "Expired dashboard metric buckets",
                 retention: "24 hours",
                 eligible_rows,
+                last_cleanup_at: last_completed_at,
+                state: "Enabled",
+            },
+            CleanupPolicy {
+                dataset: "member_statistics",
+                purpose: "Aggregate Discord membership history",
+                retention: "120 days",
+                eligible_rows: members_eligible,
                 last_cleanup_at: last_completed_at,
                 state: "Enabled",
             },

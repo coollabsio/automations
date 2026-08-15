@@ -1,6 +1,7 @@
 mod commands;
 mod database;
 mod discord;
+mod members;
 mod realtime;
 mod settings;
 mod stats;
@@ -20,6 +21,7 @@ pub async fn serve(state: Arc<State>) -> Result<()> {
     let app = Router::new()
         .route("/api/stats", get(stats::snapshot))
         .route("/api/commands", get(commands::list))
+        .route("/api/members", get(members::snapshot))
         .route("/api/settings", get(settings::snapshot))
         .route("/api/discord/intents", get(discord::intents))
         .route("/api/database", get(database::snapshot))

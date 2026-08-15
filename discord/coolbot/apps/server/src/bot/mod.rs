@@ -46,6 +46,8 @@ pub struct State {
     pub(crate) environment: Environment,
     pub(crate) guild_id: GuildId,
     command_updates: broadcast::Sender<()>,
+    member_updates: broadcast::Sender<()>,
+    current_members: AtomicU64,
     registered_commands: RwLock<HashSet<String>>,
     initialized: AtomicBool,
     incomplete_worker_started: AtomicBool,
@@ -74,10 +76,13 @@ pub struct Handler {
 
 pub async fn run(settings: Settings, database: SqlitePool) -> Result<()> {
     let (command_updates, _) = broadcast::channel(32);
+    let (member_updates, _) = broadcast::channel(32);
     let state = Arc::new(State {
         database: database.clone(),
         guild_id: settings.config.discord.guild_id()?,
         command_updates,
+        member_updates,
+        current_members: AtomicU64::new(0),
         registered_commands: RwLock::new(HashSet::new()),
         config: settings.config,
         environment: settings.environment,
@@ -147,6 +152,34 @@ impl State {
 
     pub(crate) fn notify_command_update(&self) {
         let _ = self.command_updates.send(());
+    }
+
+    pub(crate) fn current_members(&self) -> u64 {
+        self.current_members.load(Ordering::Acquire)
+    }
+
+    pub(crate) fn set_current_members(&self, count: u64) {
+        self.current_members.store(count, Ordering::Release);
+    }
+
+    pub(crate) fn member_joined(&self) -> u64 {
+        self.current_members.fetch_add(1, Ordering::AcqRel) + 1
+    }
+
+    pub(crate) fn member_left(&self) -> u64 {
+        self.current_members
+            .fetch_update(Ordering::AcqRel, Ordering::Acquire, |count| {
+                count.checked_sub(1)
+            })
+            .map_or(0, |previous| previous - 1)
+    }
+
+    pub(crate) fn member_events(&self) -> broadcast::Receiver<()> {
+        self.member_updates.subscribe()
+    }
+
+    pub(crate) fn notify_member_update(&self) {
+        let _ = self.member_updates.send(());
     }
 
     pub(crate) fn intent_access_verified(&self) -> bool {
