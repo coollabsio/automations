@@ -33,6 +33,7 @@ use serenity::{
     gateway::ShardManager,
 };
 use sqlx::SqlitePool;
+use tokio::sync::broadcast;
 use tracing::info;
 
 use crate::config::{Config, Environment, Settings};
@@ -44,6 +45,7 @@ pub struct State {
     pub(crate) database: SqlitePool,
     pub(crate) environment: Environment,
     pub(crate) guild_id: GuildId,
+    command_updates: broadcast::Sender<()>,
     registered_commands: RwLock<HashSet<String>>,
     initialized: AtomicBool,
     incomplete_worker_started: AtomicBool,
@@ -71,9 +73,11 @@ pub struct Handler {
 }
 
 pub async fn run(settings: Settings, database: SqlitePool) -> Result<()> {
+    let (command_updates, _) = broadcast::channel(32);
     let state = Arc::new(State {
         database: database.clone(),
         guild_id: settings.config.discord.guild_id()?,
+        command_updates,
         registered_commands: RwLock::new(HashSet::new()),
         config: settings.config,
         environment: settings.environment,
@@ -134,6 +138,15 @@ impl State {
             .registered_commands
             .write()
             .expect("registered commands lock poisoned") = commands;
+        let _ = self.command_updates.send(());
+    }
+
+    pub(crate) fn command_events(&self) -> broadcast::Receiver<()> {
+        self.command_updates.subscribe()
+    }
+
+    pub(crate) fn notify_command_update(&self) {
+        let _ = self.command_updates.send(());
     }
 
     pub(crate) fn intent_access_verified(&self) -> bool {

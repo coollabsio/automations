@@ -30,23 +30,32 @@ pub async fn upgrade(State(state): State<Arc<BotState>>, websocket: WebSocketUpg
 }
 
 async fn run(mut socket: WebSocket, state: Arc<BotState>) {
-    let mut events = state.stats_events();
+    let mut stats_events = state.stats_events();
+    let mut command_events = state.command_events();
     let mut heartbeat = tokio::time::interval(Duration::from_secs(30));
     heartbeat.tick().await;
-    let mut subscribed = false;
+    let mut stats_subscribed = false;
+    let mut commands_subscribed = false;
     loop {
         tokio::select! {
             message = socket.recv() => match message {
                 Some(Ok(Message::Text(text))) => {
                     if let Ok(message) = serde_json::from_str::<ClientMessage>(&text) {
-                        subscribed = message.action == "subscribe" && message.topics.iter().any(|topic| topic == "stats");
+                        let subscribing = message.action == "subscribe";
+                        stats_subscribed = subscribing && message.topics.iter().any(|topic| topic == "stats");
+                        commands_subscribed = subscribing && message.topics.iter().any(|topic| topic == "commands");
                     }
                 }
                 Some(Ok(Message::Close(_))) | None | Some(Err(_)) => break,
                 _ => {}
             },
-            event = events.recv(), if subscribed => {
-                if event.is_err() || send_update(&mut socket).await.is_err() {
+            event = stats_events.recv(), if stats_subscribed => {
+                if event.is_err() || send_update(&mut socket, "stats", "stats.updated").await.is_err() {
+                    break;
+                }
+            },
+            event = command_events.recv(), if commands_subscribed => {
+                if event.is_err() || send_update(&mut socket, "commands", "commands.updated").await.is_err() {
                     break;
                 }
             },
@@ -59,16 +68,20 @@ async fn run(mut socket: WebSocket, state: Arc<BotState>) {
     }
 }
 
-async fn send_update(socket: &mut WebSocket) -> Result<(), axum::Error> {
+async fn send_update(
+    socket: &mut WebSocket,
+    topic: &'static str,
+    kind: &'static str,
+) -> Result<(), axum::Error> {
     let event = ServerEvent {
         version: 1,
-        topic: "stats",
-        kind: "stats.updated",
+        topic,
+        kind,
     };
     socket
         .send(Message::Text(
             serde_json::to_string(&event)
-                .expect("stats event serialization failed")
+                .expect("realtime event serialization failed")
                 .into(),
         ))
         .await

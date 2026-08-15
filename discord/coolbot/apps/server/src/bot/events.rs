@@ -109,6 +109,8 @@ impl EventHandler for Handler {
                         ),
                     )
                     .await;
+                } else {
+                    self.state.notify_command_update();
                 }
                 if let Err(error) = result {
                     error!(command = %command.data.name, %error, "Command execution failed");
