@@ -5,7 +5,10 @@ mod stats;
 use std::sync::Arc;
 
 use anyhow::{Context, Result};
-use axum::{Router, routing::get};
+use axum::{
+    Router,
+    routing::{get, post},
+};
 use tracing::info;
 
 use crate::bot::State;
@@ -13,6 +16,8 @@ use crate::bot::State;
 pub async fn serve(state: Arc<State>) -> Result<()> {
     let app = Router::new()
         .route("/api/stats", get(stats::snapshot))
+        .route("/api/database", get(database::snapshot))
+        .route("/api/database/integrity", post(database::integrity))
         .route(
             "/api/database/cleanup",
             get(database::cleanup_status).post(database::run_cleanup),
