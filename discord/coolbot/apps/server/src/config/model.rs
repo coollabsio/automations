@@ -14,7 +14,36 @@ pub struct Config {
     pub authorization: AuthorizationConfig,
     pub private_details: PrivateDetailsConfig,
     pub paging: PagingConfig,
+    pub honeypot: HoneypotConfig,
     pub products: BTreeMap<String, ProductConfig>,
+}
+
+#[derive(Clone, Debug, Deserialize)]
+pub struct HoneypotConfig {
+    pub enabled: bool,
+    channel_id: String,
+    pub action: HoneypotAction,
+    pub dm_enabled: bool,
+}
+
+#[derive(Clone, Copy, Debug, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum HoneypotAction {
+    Kick,
+}
+
+impl HoneypotConfig {
+    pub fn channel_id(&self) -> Result<ChannelId> {
+        parse_id(&self.channel_id, "honeypot.channel_id").map(ChannelId::new)
+    }
+}
+
+impl HoneypotAction {
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Kick => "kick",
+        }
+    }
 }
 
 #[derive(Clone, Debug, Deserialize)]

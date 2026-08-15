@@ -34,6 +34,7 @@ async fn run(mut socket: WebSocket, state: Arc<BotState>) {
     let mut command_events = state.command_events();
     let mut documentation_events = state.documentation_events();
     let mut member_events = state.member_events();
+    let mut honeypot_events = state.honeypot_events();
     let mut log_events = state.log_events();
     let mut paging_events = state.paging_events();
     let mut post_events = state.post_events();
@@ -43,6 +44,7 @@ async fn run(mut socket: WebSocket, state: Arc<BotState>) {
     let mut commands_subscribed = false;
     let mut documentation_subscribed = false;
     let mut members_subscribed = false;
+    let mut honeypot_subscribed = false;
     let mut logs_subscribed = false;
     let mut paging_subscribed = false;
     let mut posts_subscribed = false;
@@ -56,6 +58,7 @@ async fn run(mut socket: WebSocket, state: Arc<BotState>) {
                         commands_subscribed = subscribing && message.topics.iter().any(|topic| topic == "commands");
                         documentation_subscribed = subscribing && message.topics.iter().any(|topic| topic == "knowledge-base");
                         members_subscribed = subscribing && message.topics.iter().any(|topic| topic == "members");
+                        honeypot_subscribed = subscribing && message.topics.iter().any(|topic| topic == "honeypot");
                         logs_subscribed = subscribing && message.topics.iter().any(|topic| topic == "logs");
                         paging_subscribed = subscribing && message.topics.iter().any(|topic| topic == "paging");
                         posts_subscribed = subscribing && message.topics.iter().any(|topic| topic == "posts");
@@ -81,6 +84,11 @@ async fn run(mut socket: WebSocket, state: Arc<BotState>) {
             },
             event = member_events.recv(), if members_subscribed => {
                 if event.is_err() || send_update(&mut socket, "members", "members.updated").await.is_err() {
+                    break;
+                }
+            },
+            event = honeypot_events.recv(), if honeypot_subscribed => {
+                if event.is_err() || send_update(&mut socket, "honeypot", "honeypot.updated").await.is_err() {
                     break;
                 }
             },

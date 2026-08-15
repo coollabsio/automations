@@ -2,6 +2,7 @@ pub(crate) mod commands;
 pub(crate) mod developer_review;
 mod doc_search;
 mod events;
+mod honeypot;
 pub(crate) mod incomplete_post;
 mod metrics;
 mod move_to_community;
@@ -50,6 +51,7 @@ pub struct State {
     command_updates: broadcast::Sender<()>,
     documentation_updates: broadcast::Sender<()>,
     member_updates: broadcast::Sender<()>,
+    honeypot_updates: broadcast::Sender<()>,
     log_updates: broadcast::Sender<()>,
     paging_updates: broadcast::Sender<()>,
     post_updates: broadcast::Sender<()>,
@@ -84,6 +86,7 @@ pub async fn run(settings: Settings, database: SqlitePool) -> Result<()> {
     let (command_updates, _) = broadcast::channel(32);
     let (documentation_updates, _) = broadcast::channel(32);
     let (member_updates, _) = broadcast::channel(32);
+    let (honeypot_updates, _) = broadcast::channel(32);
     let (log_updates, _) = broadcast::channel(32);
     let (paging_updates, _) = broadcast::channel(32);
     let (post_updates, _) = broadcast::channel(32);
@@ -94,6 +97,7 @@ pub async fn run(settings: Settings, database: SqlitePool) -> Result<()> {
         command_updates,
         documentation_updates,
         member_updates,
+        honeypot_updates,
         log_updates,
         paging_updates,
         post_updates,
@@ -221,6 +225,14 @@ impl State {
 
     pub(crate) fn notify_member_update(&self) {
         let _ = self.member_updates.send(());
+    }
+
+    pub(crate) fn honeypot_events(&self) -> broadcast::Receiver<()> {
+        self.honeypot_updates.subscribe()
+    }
+
+    pub(crate) fn notify_honeypot_update(&self) {
+        let _ = self.honeypot_updates.send(());
     }
 
     pub(crate) fn log_events(&self) -> broadcast::Receiver<()> {

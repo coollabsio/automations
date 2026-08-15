@@ -11,7 +11,7 @@ use serenity::{
 use tracing::{error, info, warn};
 
 use crate::bot::{
-    Handler, commands, developer_review, doc_search, incomplete_post, metrics, paging,
+    Handler, commands, developer_review, doc_search, honeypot, incomplete_post, metrics, paging,
     post_recovery, presence, private_details, solved_workflow, startup, suggest_solved,
     support_index, support_post, tag_automation,
 };
@@ -277,6 +277,23 @@ impl EventHandler for Handler {
     async fn message(&self, ctx: Context, message: Message) {
         let _processing = metrics::track_event_processing(&self.state);
         metrics::record_received_event(&self.state);
+        match honeypot::handle_message(&ctx, &message, &self.state).await {
+            Ok(true) => return,
+            Ok(false) => {}
+            Err(error) => {
+                error!(message_id = %message.id, %error, "Honeypot moderation failed");
+                support_post::report_error(
+                    &ctx,
+                    &self.state,
+                    format!(
+                        "Honeypot moderation failed for message {}: {error:#}",
+                        message.id
+                    ),
+                )
+                .await;
+                return;
+            }
+        }
         if let Err(error) = support_index::message(&self.state, &message).await {
             error!(message_id = %message.id, %error, "Support post index update failed");
         }

@@ -225,6 +225,7 @@ fn table_purposes() -> HashMap<&'static str, &'static str> {
             "documentation_sync_history",
             "Documentation synchronization history",
         ),
+        ("honeypot_events", "Honeypot moderation event history"),
         (
             "activity_logs",
             "Structured dashboard activity and error history",
