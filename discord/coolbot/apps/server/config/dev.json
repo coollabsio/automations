@@ -40,6 +40,19 @@
     "action": "kick",
     "dm_enabled": true
   },
+  "contributors": {
+    "enabled": true,
+    "role_id": "1451524815709274122",
+    "repositories": [
+      "coollabsio/coolify",
+      "coollabsio/coolify-docs",
+      "coollabsio/coolify-cli",
+      "coollabsio/coolify-examples",
+      "coollabsio/coolify.io"
+    ],
+    "sync_hours": 12,
+    "verification_expiry_minutes": 5
+  },
   "products": {
     "coolify": {
       "forums": {

@@ -15,7 +15,23 @@ pub struct Config {
     pub private_details: PrivateDetailsConfig,
     pub paging: PagingConfig,
     pub honeypot: HoneypotConfig,
+    pub contributors: ContributorConfig,
     pub products: BTreeMap<String, ProductConfig>,
+}
+
+#[derive(Clone, Debug, Deserialize)]
+pub struct ContributorConfig {
+    pub enabled: bool,
+    role_id: String,
+    pub repositories: Vec<String>,
+    pub sync_hours: u64,
+    pub verification_expiry_minutes: u64,
+}
+
+impl ContributorConfig {
+    pub fn role_id(&self) -> Result<RoleId> {
+        parse_id(&self.role_id, "contributors.role_id").map(RoleId::new)
+    }
 }
 
 #[derive(Clone, Debug, Deserialize)]
@@ -298,6 +314,20 @@ impl Config {
         self.logging.error_thread_id()?;
         self.authorization.authorized_role_id()?;
         self.private_details.channel_id()?;
+        self.contributors.role_id()?;
+        if self.contributors.enabled && self.contributors.repositories.is_empty() {
+            bail!("contributors.repositories must not be empty when enabled");
+        }
+        if self.contributors.sync_hours == 0 || self.contributors.verification_expiry_minutes == 0 {
+            bail!("contributors sync and verification intervals must be greater than zero");
+        }
+        if self.contributors.repositories.iter().any(|repository| {
+            repository
+                .split_once('/')
+                .is_none_or(|(owner, name)| owner.is_empty() || name.is_empty())
+        }) {
+            bail!("contributors.repositories entries must use owner/repository format");
+        }
         validate_http_url(&self.paging.base_url, "paging.base_url")?;
         if self.paging.duplicate_cooldown_minutes == 0 {
             bail!("paging.duplicate_cooldown_minutes must be greater than zero");

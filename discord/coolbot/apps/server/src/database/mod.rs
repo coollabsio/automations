@@ -2,6 +2,7 @@ pub mod activity_logs;
 pub mod cleanup;
 pub mod closures;
 pub mod command_statistics;
+pub mod contributors;
 pub mod developer_reviews;
 pub mod documentation;
 pub mod honeypot;
