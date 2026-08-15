@@ -354,3 +354,21 @@
 .settings-products-table th:nth-child(4), .settings-products-table td:nth-child(4) { width: 12rem; }
 .settings-forum-ids { color: var(--fg-dim); font-family: var(--mono); font-size: 10px; }
 .settings-user-types { display: flex; flex-wrap: wrap; gap: 0.375rem; }
+
+.dashboard-toast { position: fixed; z-index: 100; top: 4.25rem; right: 1.25rem; display: flex; max-width: min(24rem, calc(100vw - 2rem)); align-items: center; gap: 0.625rem; border: 1px solid rgb(255 255 255 / 12%); border-radius: 0.625rem; padding: 0.75rem 0.875rem; color: var(--fg); background: #181818; box-shadow: 0 12px 30px rgb(0 0 0 / 45%); font-size: 12px; animation: toast-in 160ms ease-out; }
+.dashboard-toast.success .toast-icon { color: var(--success); }
+.dashboard-toast.error .toast-icon { color: #f87171; }
+.toast-icon { display: flex; flex: 0 0 auto; }
+.post-detail-skeleton { min-height: 40rem; }
+.skeleton { display: block; border-radius: 0.375rem; background: linear-gradient(90deg, rgb(255 255 255 / 5%) 25%, rgb(255 255 255 / 9%) 50%, rgb(255 255 255 / 5%) 75%); background-size: 200% 100%; animation: skeleton-pulse 1.4s ease-in-out infinite; }
+.skeleton-title { width: min(24rem, 50vw); height: 1.5rem; }
+.skeleton-button { width: 8rem; height: 2rem; }
+.skeleton-label { width: 4.5rem; height: 0.625rem; }
+.skeleton-value { width: 6.5rem; height: 0.875rem; }
+.skeleton-panel { padding-bottom: 0.75rem; }
+.skeleton-panel-title { width: 7rem; height: 0.75rem; margin: 1rem; }
+.skeleton-row { display: flex; min-height: 3.5rem; align-items: center; justify-content: space-between; border-top: 1px solid rgb(255 255 255 / 7%); padding: 0.75rem 1rem; }
+.skeleton-badge { width: 4rem; height: 1.25rem; border-radius: 999px; }
+.skeleton-action { width: 9rem; height: 2rem; margin: 0.5rem 0.75rem; }
+@keyframes skeleton-pulse { to { background-position: -200% 0; } }
+@keyframes toast-in { from { opacity: 0; transform: translateY(-0.375rem); } }

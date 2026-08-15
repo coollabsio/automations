@@ -48,6 +48,7 @@ export async function runPostAction(id: string, action: string, userType?: strin
     body: JSON.stringify({ action, userType, userId }),
   })
   if (!response.ok) throw new Error(await response.text() || `Action failed with ${response.status}`)
+  return response.json() as Promise<{ message: string }>
 }
 
 export async function loadDeveloperReviewUsers(id: string) {

@@ -220,9 +220,15 @@ pub async fn action(
         .map_err(internal_error)?;
     }
     state.notify_post_update();
-    Ok(Json(ActionResult {
-        message: "Action completed.",
-    }))
+    let message = match request.action.as_str() {
+        "solve" => "Post marked as solved.",
+        "suggest-solved" => "Solved suggestion sent.",
+        "request-details" => "Information request sent.",
+        "developer-review" => "Developers alerted.",
+        "developer-review-request" => "Developer review details requested.",
+        _ => "Action completed.",
+    };
+    Ok(Json(ActionResult { message }))
 }
 
 pub async fn review_members(
