@@ -11,20 +11,23 @@ pub(crate) async fn report_error(ctx: &Context, state: &State, detail: String) {
     let Ok(channel_id) = state.config.logging.error_thread_id() else {
         return;
     };
-    if let Err(error) = channel_id
-        .send_message(
-            &ctx.http,
-            CreateMessage::new().embed(
-                CreateEmbed::new()
-                    .title("Support post error")
-                    .description(truncate(&detail, 4_000))
-                    .color(0xED4245),
-            ),
-        )
-        .await
-    {
-        warn!(%error, "Failed to send support post error log");
-    }
+    let http = ctx.http.clone();
+    tokio::spawn(async move {
+        if let Err(error) = channel_id
+            .send_message(
+                &http,
+                CreateMessage::new().embed(
+                    CreateEmbed::new()
+                        .title("Support post error")
+                        .description(truncate(&detail, 4_000))
+                        .color(0xED4245),
+                ),
+            )
+            .await
+        {
+            warn!(%error, "Failed to send support post error log");
+        }
+    });
 }
 
 pub(super) async fn report_dm_notice(
