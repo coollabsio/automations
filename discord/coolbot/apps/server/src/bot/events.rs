@@ -18,14 +18,12 @@ use crate::bot::{
 #[async_trait]
 impl EventHandler for Handler {
     async fn ratelimit(&self, data: RatelimitInfo) {
-        let _processing = metrics::track_event_processing(&self.state);
         metrics::record_received_event(&self.state);
         metrics::record_rate_limit(&self.state);
         warn!(path = %data.path, timeout_ms = data.timeout.as_millis(), global = data.global, "Discord REST rate limit reached");
     }
 
     async fn ready(&self, ctx: Context, ready: Ready) {
-        let _processing = metrics::track_event_processing(&self.state);
         metrics::record_received_event(&self.state);
         let _ = self.state.user_id.set(ready.user.id);
         presence::apply(&ctx, &self.state);
@@ -74,7 +72,6 @@ impl EventHandler for Handler {
     }
 
     async fn resume(&self, ctx: Context, _: serenity::all::ResumedEvent) {
-        let _processing = metrics::track_event_processing(&self.state);
         metrics::record_received_event(&self.state);
         self.state.reconnects.fetch_add(1, Ordering::Relaxed);
         *self
@@ -92,7 +89,6 @@ impl EventHandler for Handler {
         match interaction {
             Interaction::Command(command) => {
                 if let Err(error) = commands::handle(&ctx, &command, &self.state).await {
-                    metrics::record_error(&self.state);
                     error!(command = %command.data.name, %error, "Command execution failed");
                     support_post::report_error(
                         &ctx,
