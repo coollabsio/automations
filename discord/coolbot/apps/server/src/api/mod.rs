@@ -1,4 +1,5 @@
 mod database;
+mod discord;
 mod realtime;
 mod stats;
 
@@ -16,6 +17,7 @@ use crate::bot::State;
 pub async fn serve(state: Arc<State>) -> Result<()> {
     let app = Router::new()
         .route("/api/stats", get(stats::snapshot))
+        .route("/api/discord/intents", get(discord::intents))
         .route("/api/database", get(database::snapshot))
         .route("/api/database/integrity", post(database::integrity))
         .route(

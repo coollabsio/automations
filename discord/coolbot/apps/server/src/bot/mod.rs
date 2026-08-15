@@ -21,7 +21,7 @@ use std::{
     collections::{HashMap, HashSet},
     sync::{
         Arc, Mutex, OnceLock, RwLock,
-        atomic::{AtomicBool, AtomicU64},
+        atomic::{AtomicBool, AtomicU64, Ordering},
     },
     time::Instant,
 };
@@ -120,6 +120,10 @@ pub async fn run(settings: Settings, database: SqlitePool) -> Result<()> {
 }
 
 impl State {
+    pub(crate) fn intent_access_verified(&self) -> bool {
+        self.initialized.load(Ordering::Acquire)
+    }
+
     pub async fn stats_snapshot(&self, hours: f64) -> anyhow::Result<StatsSnapshot> {
         self.metrics.snapshot(self, hours).await
     }
