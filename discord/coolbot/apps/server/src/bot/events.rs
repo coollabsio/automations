@@ -152,6 +152,28 @@ impl EventHandler for Handler {
                 }
                 if result.is_ok() {
                     self.state.notify_post_update();
+                    let actor = command.user.display_name().to_owned();
+                    let command_name = format!("/{}", command.data.name);
+                    let details = format!("Command {command_name} completed successfully.");
+                    let url = format!(
+                        "https://discord.com/channels/{}/{}",
+                        self.state.guild_id, command.channel_id
+                    );
+                    if let Err(error) = self
+                        .state
+                        .record_log(crate::database::activity_logs::NewEntry {
+                            summary: "Command completed",
+                            level: "information",
+                            feature: "Command",
+                            actor: &actor,
+                            context: &command_name,
+                            details: &details,
+                            url: Some(&url),
+                        })
+                        .await
+                    {
+                        error!(%error, "Command activity log update failed");
+                    }
                 }
                 if let Err(error) = result {
                     error!(command = %command.data.name, %error, "Command execution failed");

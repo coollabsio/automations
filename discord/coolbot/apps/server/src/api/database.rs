@@ -217,5 +217,9 @@ fn table_purposes() -> HashMap<&'static str, &'static str> {
             "Dashboard index of configured product support posts",
         ),
         ("post_timeline", "Recorded support-post workflow events"),
+        (
+            "activity_logs",
+            "Structured dashboard activity and error history",
+        ),
     ])
 }

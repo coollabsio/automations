@@ -33,6 +33,7 @@ async fn run(mut socket: WebSocket, state: Arc<BotState>) {
     let mut stats_events = state.stats_events();
     let mut command_events = state.command_events();
     let mut member_events = state.member_events();
+    let mut log_events = state.log_events();
     let mut paging_events = state.paging_events();
     let mut post_events = state.post_events();
     let mut heartbeat = tokio::time::interval(Duration::from_secs(30));
@@ -40,6 +41,7 @@ async fn run(mut socket: WebSocket, state: Arc<BotState>) {
     let mut stats_subscribed = false;
     let mut commands_subscribed = false;
     let mut members_subscribed = false;
+    let mut logs_subscribed = false;
     let mut paging_subscribed = false;
     let mut posts_subscribed = false;
     loop {
@@ -51,6 +53,7 @@ async fn run(mut socket: WebSocket, state: Arc<BotState>) {
                         stats_subscribed = subscribing && message.topics.iter().any(|topic| topic == "stats");
                         commands_subscribed = subscribing && message.topics.iter().any(|topic| topic == "commands");
                         members_subscribed = subscribing && message.topics.iter().any(|topic| topic == "members");
+                        logs_subscribed = subscribing && message.topics.iter().any(|topic| topic == "logs");
                         paging_subscribed = subscribing && message.topics.iter().any(|topic| topic == "paging");
                         posts_subscribed = subscribing && message.topics.iter().any(|topic| topic == "posts");
                     }
@@ -70,6 +73,11 @@ async fn run(mut socket: WebSocket, state: Arc<BotState>) {
             },
             event = member_events.recv(), if members_subscribed => {
                 if event.is_err() || send_update(&mut socket, "members", "members.updated").await.is_err() {
+                    break;
+                }
+            },
+            event = log_events.recv(), if logs_subscribed => {
+                if event.is_err() || send_update(&mut socket, "logs", "logs.updated").await.is_err() {
                     break;
                 }
             },

@@ -228,6 +228,23 @@ pub async fn action(
         "developer-review-request" => "Developer review details requested.",
         _ => "Action completed.",
     };
+    let context = thread_id.to_string();
+    let url = format!(
+        "https://discord.com/channels/{}/{thread_id}",
+        state.guild_id
+    );
+    state
+        .record_log(crate::database::activity_logs::NewEntry {
+            summary: message,
+            level: "information",
+            feature: "Post workflow",
+            actor: "Dashboard",
+            context: &context,
+            details: message,
+            url: Some(&url),
+        })
+        .await
+        .map_err(internal_error)?;
     Ok(Json(ActionResult { message }))
 }
 

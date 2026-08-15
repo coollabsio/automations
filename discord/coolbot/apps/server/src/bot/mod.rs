@@ -49,6 +49,7 @@ pub struct State {
     dashboard_context: OnceLock<serenity::all::Context>,
     command_updates: broadcast::Sender<()>,
     member_updates: broadcast::Sender<()>,
+    log_updates: broadcast::Sender<()>,
     paging_updates: broadcast::Sender<()>,
     post_updates: broadcast::Sender<()>,
     current_members: AtomicU64,
@@ -81,6 +82,7 @@ pub struct Handler {
 pub async fn run(settings: Settings, database: SqlitePool) -> Result<()> {
     let (command_updates, _) = broadcast::channel(32);
     let (member_updates, _) = broadcast::channel(32);
+    let (log_updates, _) = broadcast::channel(32);
     let (paging_updates, _) = broadcast::channel(32);
     let (post_updates, _) = broadcast::channel(32);
     let state = Arc::new(State {
@@ -89,6 +91,7 @@ pub async fn run(settings: Settings, database: SqlitePool) -> Result<()> {
         dashboard_context: OnceLock::new(),
         command_updates,
         member_updates,
+        log_updates,
         paging_updates,
         post_updates,
         current_members: AtomicU64::new(0),
@@ -198,6 +201,23 @@ impl State {
 
     pub(crate) fn notify_member_update(&self) {
         let _ = self.member_updates.send(());
+    }
+
+    pub(crate) fn log_events(&self) -> broadcast::Receiver<()> {
+        self.log_updates.subscribe()
+    }
+
+    pub(crate) fn notify_log_update(&self) {
+        let _ = self.log_updates.send(());
+    }
+
+    pub(crate) async fn record_log(
+        &self,
+        entry: crate::database::activity_logs::NewEntry<'_>,
+    ) -> anyhow::Result<()> {
+        crate::database::activity_logs::record(&self.database, entry).await?;
+        self.notify_log_update();
+        Ok(())
     }
 
     pub(crate) fn paging_events(&self) -> broadcast::Receiver<()> {

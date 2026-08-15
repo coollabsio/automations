@@ -1,3 +1,4 @@
+pub mod activity_logs;
 pub mod cleanup;
 pub mod closures;
 pub mod command_statistics;

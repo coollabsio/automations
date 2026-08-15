@@ -78,8 +78,10 @@ pub async fn run(database: &SqlitePool) -> Result<CleanupStatus> {
             .bind(started_at / 1_000 - THIRTY_DAYS_SECONDS).execute(&mut *transaction).await?;
         let members = sqlx::query("DELETE FROM member_statistics WHERE day_started_at < ?")
             .bind(started_at - MEMBER_RETENTION_MILLIS).execute(&mut *transaction).await?;
+        let logs = sqlx::query("DELETE FROM activity_logs WHERE occurred_at < ?")
+            .bind(started_at / 1_000 - THIRTY_DAYS_SECONDS).execute(&mut *transaction).await?;
         transaction.commit().await?;
-        Ok::<u64, sqlx::Error>(metrics.rows_affected() + suggestions.rows_affected() + pages.rows_affected() + members.rows_affected())
+        Ok::<u64, sqlx::Error>(metrics.rows_affected() + suggestions.rows_affected() + pages.rows_affected() + members.rows_affected() + logs.rows_affected())
     }.await;
     match cleanup {
         Ok(rows_removed) => {
@@ -127,6 +129,11 @@ pub async fn status(database: &SqlitePool) -> Result<CleanupStatus> {
     .bind(unix_millis() - MEMBER_RETENTION_MILLIS)
     .fetch_one(database)
     .await?;
+    let logs_eligible =
+        sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM activity_logs WHERE occurred_at < ?")
+            .bind(unix_millis() / 1_000 - THIRTY_DAYS_SECONDS)
+            .fetch_one(database)
+            .await?;
 
     let (task_status, last_started_at, last_completed_at, next_run_at, rows_removed, task_error) =
         if let Some(row) = row {
@@ -178,6 +185,14 @@ pub async fn status(database: &SqlitePool) -> Result<CleanupStatus> {
                 purpose: "Finished paging delivery records",
                 retention: "30 days",
                 eligible_rows: pages_eligible,
+                last_cleanup_at: last_completed_at,
+                state: "Enabled",
+            },
+            CleanupPolicy {
+                dataset: "activity_logs",
+                purpose: "Structured dashboard activity and error history",
+                retention: "30 days",
+                eligible_rows: logs_eligible,
                 last_cleanup_at: last_completed_at,
                 state: "Enabled",
             },

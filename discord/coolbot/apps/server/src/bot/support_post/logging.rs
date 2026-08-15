@@ -8,6 +8,20 @@ use crate::bot::State;
 
 pub(crate) async fn report_error(ctx: &Context, state: &State, detail: String) {
     crate::bot::metrics::record_error(state);
+    if let Err(error) = state
+        .record_log(crate::database::activity_logs::NewEntry {
+            summary: detail.split(':').next().unwrap_or("Bot operation failed"),
+            level: "error",
+            feature: "Bot operation",
+            actor: "System",
+            context: "Discord",
+            details: &detail,
+            url: None,
+        })
+        .await
+    {
+        warn!(%error, "Failed to persist dashboard error log");
+    }
     let Ok(channel_id) = state.config.logging.error_thread_id() else {
         return;
     };
@@ -50,6 +64,21 @@ pub(super) async fn report_dm_notice(
         "- Post: [Open support post]({post_url})\n- User: `{user_id}`\n- Stage: `User notification`\n- Reason: `{reason}`\n- Discord code: `{}`",
         code.map_or_else(|| "unknown".to_string(), |code| code.to_string())
     );
+    let user_context = user_id.to_string();
+    if let Err(error) = state
+        .record_log(crate::database::activity_logs::NewEntry {
+            summary: "User notification could not be delivered",
+            level: "information",
+            feature: "Direct message",
+            actor: "System",
+            context: &user_context,
+            details: reason,
+            url: Some(post_url),
+        })
+        .await
+    {
+        warn!(%error, "Failed to persist dashboard information log");
+    }
     if let Err(log_error) = channel_id
         .send_message(
             &ctx.http,

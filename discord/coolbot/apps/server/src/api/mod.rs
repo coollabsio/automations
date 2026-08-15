@@ -1,6 +1,7 @@
 mod commands;
 mod database;
 mod discord;
+mod logs;
 mod members;
 mod paging;
 mod posts;
@@ -24,6 +25,7 @@ pub async fn serve(state: Arc<State>) -> Result<()> {
         .route("/api/stats", get(stats::snapshot))
         .route("/api/commands", get(commands::list))
         .route("/api/members", get(members::snapshot))
+        .route("/api/logs", get(logs::list))
         .route("/api/paging/pages", get(paging::pages))
         .route("/api/paging/configuration", get(paging::configuration))
         .route("/api/posts", get(posts::list))
