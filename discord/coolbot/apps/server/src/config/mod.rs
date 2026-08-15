@@ -13,6 +13,7 @@ pub use model::{
 pub struct Settings {
     pub environment: Environment,
     pub bot_token: String,
+    pub github_token: Option<String>,
     pub config: Config,
     pub paging: PagingSecrets,
 }
@@ -49,6 +50,7 @@ impl Settings {
         Ok(Self {
             environment,
             bot_token,
+            github_token: optional_env("GITHUB_TOKEN"),
             config,
             paging: PagingSecrets {
                 topic: optional_env("NTFY_TOPIC"),

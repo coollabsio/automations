@@ -49,6 +49,7 @@ pub struct State {
     pub(crate) database: SqlitePool,
     pub(crate) environment: Environment,
     pub(crate) guild_id: GuildId,
+    pub(crate) github_token: Option<String>,
     dashboard_context: OnceLock<serenity::all::Context>,
     command_updates: broadcast::Sender<()>,
     contributor_updates: broadcast::Sender<()>,
@@ -100,6 +101,7 @@ pub async fn run(settings: Settings, database: SqlitePool) -> Result<()> {
     let state = Arc::new(State {
         database: database.clone(),
         guild_id: settings.config.discord.guild_id()?,
+        github_token: settings.github_token,
         dashboard_context: OnceLock::new(),
         command_updates,
         contributor_updates,
