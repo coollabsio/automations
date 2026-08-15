@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ArrowRight, CheckCircle, CodeSquare, FileText, MessageText } from 'reicon-react'
+import { ArrowRight, CheckCircle, FileText } from 'reicon-react'
 import { DiscordIcon } from '../../components/icons/DiscordIcon'
 import { TablePagination } from '../../components/tables/TablePagination'
 import { TableToolbar } from '../../components/tables/TableToolbar'
@@ -7,8 +7,6 @@ import { useDeveloperReviews } from './useDeveloperReviews'
 
 const views = [
   { path: '/developer-reviews', label: 'Active reviews', status: 'active', icon: FileText },
-  { path: '/developer-reviews/awaiting-details', label: 'Awaiting details', status: 'waiting', icon: MessageText },
-  { path: '/developer-reviews/alerted', label: 'Developers alerted', status: 'alerted', icon: CodeSquare },
   { path: '/developer-reviews/history', label: 'History', status: 'resolved', icon: CheckCircle },
 ]
 
