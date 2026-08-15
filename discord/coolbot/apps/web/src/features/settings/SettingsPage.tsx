@@ -2,6 +2,7 @@ import { BookOpen, Package, Server, Settings } from 'reicon-react'
 import { ConfigurationRow } from '../../components/settings/ConfigurationRow'
 import { TableToolbar } from '../../components/tables/TableToolbar'
 import { TablePagination } from '../../components/tables/TablePagination'
+import { useDiscordIntents, type DiscordIntent } from './useDiscordIntents'
 
 type SettingsPageProps = { path: string; onNavigate: (path: string) => void }
 type SettingsView = 'general' | 'discord' | 'products' | 'integrations'
@@ -26,7 +27,12 @@ function GeneralSettings() {
 }
 
 function DiscordSettings() {
-  return <div className="configuration-list"><ConfigurationRow label="Guild" description="The only Discord server where Coolbot processes events and commands." value="1316051128026267730" /><ConfigurationRow label="Authorized role" description="Members with this role can run protected moderation and support commands." value="1334113037933613118" /><ConfigurationRow label="Private details channel" description="Sensitive details submitted through Discord are forwarded to this private team channel." value="1451459250936086578" /></div>
+  const intentStatus = useDiscordIntents()
+  return <><div className="configuration-list"><ConfigurationRow label="Guild" description="The only Discord server where Coolbot processes events and commands." value="1316051128026267730" /><ConfigurationRow label="Authorized role" description="Members with this role can run protected moderation and support commands." value="1334113037933613118" /><ConfigurationRow label="Private details channel" description="Sensitive details submitted through Discord are forwarded to this private team channel." value="1451459250936086578" /></div><section className="configuration-section"><h2 className="section-title">Gateway intents</h2><p className="section-description">Discord event access requested by Coolbot when establishing its gateway session.</p><div className="configuration-list"><ConfigurationRow label="Intent access" description="A successful ready event confirms Discord accepted every intent requested by this bot session." value={intentStatus?.summary ?? 'Checking intent access'} badge={intentStatus?.verified} />{intentStatus?.intents.map((intent) => <IntentRow key={intent.name} intent={intent} />)}</div></section></>
+}
+
+function IntentRow({ intent }: { intent: DiscordIntent }) {
+  return <div className="configuration-row"><div><strong>{intent.name}</strong><span>{intent.description}</span></div><div className="intent-labels"><span className="metadata-badge">{intent.privileged ? 'Privileged' : 'Standard'}</span><span className={`status ${intent.access === 'Available' ? 'solved' : ''}`}>{intent.access}</span></div></div>
 }
 
 function ProductsSettings() {

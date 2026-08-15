@@ -339,3 +339,6 @@
 .repositories-table { min-width: 48rem; }
 .contributors-table td, .repositories-table td { white-space: nowrap; }
 .contributors-recent { margin-top: 1rem; }
+
+.section-description { margin: -0.5rem 0 0.75rem; color: var(--fg-faint); font-size: 12px; }
+.intent-labels { display: flex !important; flex-direction: row !important; align-items: center; gap: 0.5rem !important; }
