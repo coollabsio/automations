@@ -149,6 +149,9 @@ impl EventHandler for Handler {
                 } else {
                     self.state.notify_command_update();
                 }
+                if result.is_ok() {
+                    self.state.notify_post_update();
+                }
                 if let Err(error) = result {
                     error!(command = %command.data.name, %error, "Command execution failed");
                     support_post::report_error(
@@ -243,6 +246,7 @@ impl EventHandler for Handler {
                     )
                     .await;
                 }
+                self.state.notify_post_update();
             }
             Interaction::Modal(modal) => {
                 if let Err(error) = developer_review::modal(&ctx, &modal, &self.state).await {
@@ -263,6 +267,7 @@ impl EventHandler for Handler {
                     )
                     .await;
                 }
+                self.state.notify_post_update();
             }
             _ => {}
         }
