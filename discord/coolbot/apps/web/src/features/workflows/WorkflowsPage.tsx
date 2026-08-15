@@ -65,7 +65,7 @@ function WorkflowTable({ items, timingHeading, cancellable, onCancel }: { items:
         <tbody>{items.map((item) => (
           <tr key={item.id}>
             <td><div className="post-title">{item.title}</div></td>
-            <td><div className="owner"><img className="owner-avatar" src={item.avatarUrl} alt="" />{item.owner}</div></td>
+            <td><div className="owner"><img loading="lazy" className="owner-avatar" src={item.avatarUrl} alt="" />{item.owner}</div></td>
             <td><span className="product"><span className="product-dot" style={{ background: item.productColor }} />{item.product}</span></td>
             <td><span className={`status ${item.stateTone}`}>{item.state}</span></td>
             <td><div className="workflow-timing"><span>{item.timing}</span>{item.timingDetail ? <strong>{item.timingDetail}</strong> : null}</div></td>

@@ -33,7 +33,7 @@ function Overview() {
 }
 
 function Attempts({ rows, pagination }: { rows: VerificationAttempt[]; pagination?: ReturnType<typeof usePagination<VerificationAttempt>>['pagination'] }) {
-  return <div className="table-shell"><table className="posts-table verification-table"><thead><tr><th>User</th><th>User ID</th><th>Result</th><th>Joined</th><th>Completed</th></tr></thead><tbody>{rows.map((attempt) => <tr key={attempt.id}><td><div className="owner"><img className="owner-avatar" src={attempt.avatarUrl} alt="" />{attempt.user}</div></td><td><code className="database-object-name">{attempt.userId}</code></td><td><span className={`status ${resultTone(attempt.result)}`}>{attempt.result}</span></td><td>{attempt.joinedAt}</td><td>{attempt.completedAt}</td></tr>)}</tbody></table>{pagination ? <TablePagination {...pagination} /> : null}</div>
+  return <div className="table-shell"><table className="posts-table verification-table"><thead><tr><th>User</th><th>User ID</th><th>Result</th><th>Joined</th><th>Completed</th></tr></thead><tbody>{rows.map((attempt) => <tr key={attempt.id}><td><div className="owner"><img loading="lazy" className="owner-avatar" src={attempt.avatarUrl} alt="" />{attempt.user}</div></td><td><code className="database-object-name">{attempt.userId}</code></td><td><span className={`status ${resultTone(attempt.result)}`}>{attempt.result}</span></td><td>{attempt.joinedAt}</td><td>{attempt.completedAt}</td></tr>)}</tbody></table>{pagination ? <TablePagination {...pagination} /> : null}</div>
 }
 
 function Configuration() {

@@ -2,7 +2,7 @@ import { useState } from 'react'
 
 export function usePagination<T>(items: T[]) {
   const [requestedPage, setRequestedPage] = useState(1)
-  const [pageSize, setPageSize] = useState(5)
+  const [pageSize, setPageSize] = useState(10)
   const pageCount = Math.max(1, Math.ceil(items.length / pageSize))
   const page = Math.min(requestedPage, pageCount)
   const start = (page - 1) * pageSize

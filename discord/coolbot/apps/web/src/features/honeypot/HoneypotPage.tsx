@@ -33,7 +33,7 @@ function Overview() {
 }
 
 function Events({ rows, pagination }: { rows: HoneypotEvent[]; pagination?: ReturnType<typeof usePagination<HoneypotEvent>>['pagination'] }) {
-  return <div className="table-shell"><table className="posts-table honeypot-events-table"><thead><tr><th>User</th><th>User ID</th><th>Action</th><th>DM</th><th>Trigger</th><th>Triggered</th></tr></thead><tbody>{rows.map((event) => <tr key={event.id}><td><div className="owner"><img className="owner-avatar" src={event.avatarUrl} alt="" />{event.member}</div></td><td><code className="database-object-name">{event.userId}</code></td><td><span className="metadata-badge">{event.action}</span></td><td><span className={`status ${event.dm === 'Sent' ? 'solved' : ''}`}>{event.dm}</span></td><td>{event.trigger}</td><td>{event.triggeredAt}</td></tr>)}</tbody></table>{pagination ? <TablePagination {...pagination} /> : null}</div>
+  return <div className="table-shell"><table className="posts-table honeypot-events-table"><thead><tr><th>User</th><th>User ID</th><th>Action</th><th>DM</th><th>Trigger</th><th>Triggered</th></tr></thead><tbody>{rows.map((event) => <tr key={event.id}><td><div className="owner"><img loading="lazy" className="owner-avatar" src={event.avatarUrl} alt="" />{event.member}</div></td><td><code className="database-object-name">{event.userId}</code></td><td><span className="metadata-badge">{event.action}</span></td><td><span className={`status ${event.dm === 'Sent' ? 'solved' : ''}`}>{event.dm}</span></td><td>{event.trigger}</td><td>{event.triggeredAt}</td></tr>)}</tbody></table>{pagination ? <TablePagination {...pagination} /> : null}</div>
 }
 
 function Configuration() {

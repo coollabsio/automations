@@ -134,7 +134,7 @@ export function AppShell({ children, path, activePage, sidebarOpen, onSidebarOpe
 
         <div className="sidebar-footer">
           <button className="account-switcher" type="button" title="ShadowArcanist">
-            <img className="account-avatar" src="https://avatars.githubusercontent.com/u/162910371?v=4" alt="" />
+            <img loading="lazy" className="account-avatar" src="https://avatars.githubusercontent.com/u/162910371?v=4" alt="" />
             <span className="account-name sidebar-label">ShadowArcanist</span>
             <ChevronDown className="sidebar-label account-chevron" size={14} />
           </button>

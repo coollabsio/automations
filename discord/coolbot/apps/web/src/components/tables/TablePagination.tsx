@@ -12,7 +12,7 @@ type TablePaginationProps = {
   onPageSizeChange?: (pageSize: number) => void
 }
 
-export function TablePagination({ page = 1, pageSize = 5, total, onPageChange, onPageSizeChange }: TablePaginationProps) {
+export function TablePagination({ page = 1, pageSize = 10, total, onPageChange, onPageSizeChange }: TablePaginationProps) {
   const pageSizeMenu = useRef<HTMLDetailsElement>(null)
   useCloseDropdowns(pageSizeMenu)
   const pageCount = Math.max(1, Math.ceil(total / pageSize))

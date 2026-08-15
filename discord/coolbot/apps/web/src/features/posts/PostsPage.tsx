@@ -52,7 +52,7 @@ export function PostsPage({ onNavigate }: { onNavigate: (path: string) => void }
                   <td>
                     <a className="post-title post-title-link" href={`/posts/${post.id}`} onClick={(event) => { event.preventDefault(); onNavigate(`/posts/${post.id}`) }}>{post.title}</a>
                   </td>
-                  <td><div className="owner"><img className="owner-avatar" src={post.avatarUrl} alt="" />{post.owner}</div></td>
+                  <td><div className="owner"><img loading="lazy" className="owner-avatar" src={post.avatarUrl} alt="" />{post.owner}</div></td>
                   <td><span className="product"><span className="product-dot" style={{ background: post.productColor }} />{post.product}</span></td>
                   <td><span className={`status ${statusClass(post.status)}`}>{post.status}</span></td>
                   <td>{post.updatedAt}</td>

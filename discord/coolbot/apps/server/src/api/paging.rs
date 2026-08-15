@@ -28,7 +28,7 @@ impl Default for Parameters {
             filter: "all".to_owned(),
             sort: "newest".to_owned(),
             page: 1,
-            page_size: 5,
+            page_size: 10,
             active: false,
         }
     }

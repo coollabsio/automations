@@ -29,7 +29,7 @@ export function DeveloperReviewsPage() {
             <tbody>{visibleReviews.map((review) => (
               <tr key={review.id}>
                 <td><div className="post-title">{review.title}</div></td>
-                <td><div className="owner"><img className="owner-avatar" src={review.avatarUrl} alt="" />{review.owner}</div></td>
+                <td><div className="owner"><img loading="lazy" className="owner-avatar" src={review.avatarUrl} alt="" />{review.owner}</div></td>
                 <td><span className="product"><span className="product-dot" style={{ background: review.productColor }} />{review.product}</span></td>
                 <td><span className="metadata-badge">{review.userType}</span></td>
                 <td><span className={`status ${review.status === 'Review requested' ? 'review' : 'open'}`}>{review.status}</span></td>
