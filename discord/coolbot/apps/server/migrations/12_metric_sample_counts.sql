@@ -1,0 +1,2 @@
+ALTER TABLE metric_samples
+ADD COLUMN sample_count INTEGER NOT NULL DEFAULT 1;

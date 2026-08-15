@@ -18,12 +18,14 @@ use crate::bot::{
 #[async_trait]
 impl EventHandler for Handler {
     async fn ratelimit(&self, data: RatelimitInfo) {
+        let _processing = metrics::track_event_processing(&self.state);
         metrics::record_received_event(&self.state);
         metrics::record_rate_limit(&self.state);
         warn!(path = %data.path, timeout_ms = data.timeout.as_millis(), global = data.global, "Discord REST rate limit reached");
     }
 
     async fn ready(&self, ctx: Context, ready: Ready) {
+        let _processing = metrics::track_event_processing(&self.state);
         metrics::record_received_event(&self.state);
         let _ = self.state.user_id.set(ready.user.id);
         presence::apply(&ctx, &self.state);
@@ -72,6 +74,7 @@ impl EventHandler for Handler {
     }
 
     async fn resume(&self, ctx: Context, _: serenity::all::ResumedEvent) {
+        let _processing = metrics::track_event_processing(&self.state);
         metrics::record_received_event(&self.state);
         self.state.reconnects.fetch_add(1, Ordering::Relaxed);
         *self
@@ -84,13 +87,8 @@ impl EventHandler for Handler {
     }
 
     async fn interaction_create(&self, ctx: Context, interaction: Interaction) {
+        let _processing = metrics::track_event_processing(&self.state);
         metrics::record_received_event(&self.state);
-        if matches!(
-            interaction,
-            Interaction::Command(_) | Interaction::Component(_) | Interaction::Modal(_)
-        ) {
-            metrics::record_client_latency(&self.state, interaction.id().get());
-        }
         match interaction {
             Interaction::Command(command) => {
                 if let Err(error) = commands::handle(&ctx, &command, &self.state).await {
@@ -214,6 +212,7 @@ impl EventHandler for Handler {
     }
 
     async fn message(&self, ctx: Context, message: Message) {
+        let _processing = metrics::track_event_processing(&self.state);
         metrics::record_received_event(&self.state);
         match support_post::handle_message(&ctx, &message, &self.state).await {
             Ok(()) => {}
@@ -275,6 +274,7 @@ impl EventHandler for Handler {
         deleted_message_id: MessageId,
         guild_id: Option<GuildId>,
     ) {
+        let _processing = metrics::track_event_processing(&self.state);
         metrics::record_received_event(&self.state);
         if let Err(error) = post_recovery::starter_deleted(
             &ctx,
@@ -302,6 +302,7 @@ impl EventHandler for Handler {
         deleted_message_ids: Vec<MessageId>,
         guild_id: Option<GuildId>,
     ) {
+        let _processing = metrics::track_event_processing(&self.state);
         metrics::record_received_event(&self.state);
         if deleted_message_ids
             .iter()
@@ -336,6 +337,7 @@ impl EventHandler for Handler {
         user: User,
         _: Option<serenity::all::Member>,
     ) {
+        let _processing = metrics::track_event_processing(&self.state);
         metrics::record_received_event(&self.state);
         if let Err(error) = post_recovery::owner_left(&ctx, &self.state, guild_id, &user).await {
             error!(user_id = %user.id, %error, "Departed owner post recovery failed");
