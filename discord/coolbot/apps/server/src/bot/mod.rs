@@ -1,8 +1,8 @@
 pub(crate) mod commands;
-mod developer_review;
+pub(crate) mod developer_review;
 mod doc_search;
 mod events;
-mod incomplete_post;
+pub(crate) mod incomplete_post;
 mod metrics;
 mod move_to_community;
 mod paging;
@@ -10,9 +10,9 @@ mod post_owner;
 mod post_recovery;
 mod presence;
 mod private_details;
-mod solved_workflow;
+pub(crate) mod solved_workflow;
 mod startup;
-mod suggest_solved;
+pub(crate) mod suggest_solved;
 mod support_index;
 mod support_note;
 mod support_post;
@@ -46,6 +46,7 @@ pub struct State {
     pub(crate) database: SqlitePool,
     pub(crate) environment: Environment,
     pub(crate) guild_id: GuildId,
+    dashboard_context: OnceLock<serenity::all::Context>,
     command_updates: broadcast::Sender<()>,
     member_updates: broadcast::Sender<()>,
     paging_updates: broadcast::Sender<()>,
@@ -85,6 +86,7 @@ pub async fn run(settings: Settings, database: SqlitePool) -> Result<()> {
     let state = Arc::new(State {
         database: database.clone(),
         guild_id: settings.config.discord.guild_id()?,
+        dashboard_context: OnceLock::new(),
         command_updates,
         member_updates,
         paging_updates,
@@ -138,6 +140,15 @@ pub async fn run(settings: Settings, database: SqlitePool) -> Result<()> {
 }
 
 impl State {
+    pub(crate) fn dashboard_context(&self) -> anyhow::Result<&serenity::all::Context> {
+        self.dashboard_context
+            .get()
+            .context("Discord gateway context is unavailable")
+    }
+
+    pub(crate) fn set_dashboard_context(&self, context: serenity::all::Context) {
+        let _ = self.dashboard_context.set(context);
+    }
     pub(crate) fn registered_commands(&self) -> HashSet<String> {
         self.registered_commands
             .read()

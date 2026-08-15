@@ -7,6 +7,7 @@ pub mod incomplete_posts;
 pub mod member_statistics;
 pub mod pages;
 pub mod post_owners;
+pub mod post_timeline;
 pub mod private_details;
 pub mod recovery;
 pub mod suggestions;

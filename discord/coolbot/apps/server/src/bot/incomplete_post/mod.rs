@@ -20,6 +20,30 @@ const CLOSE_DELAY_SECONDS: i64 = 12 * 60 * 60;
 
 pub use worker::start;
 
+pub(crate) async fn dashboard(ctx: &Context, state: &State, thread_id: ChannelId) -> Result<()> {
+    let Some((thread, forum)) = configured_thread(ctx, state, thread_id).await? else {
+        anyhow::bail!("post is not configured")
+    };
+    if inactive(&thread) || thread.applied_tags.contains(&forum.solved_tag_id()?) {
+        anyhow::bail!("post is closed, locked, or already solved");
+    }
+    let bot_id = state
+        .user_id
+        .get()
+        .copied()
+        .context("bot user ID is unavailable")?;
+    let owner = post_owner::resolve(ctx, &state.database, &thread, bot_id).await?;
+    let close_at = unix_timestamp()? + CLOSE_DELAY_SECONDS;
+    let notice = thread
+        .id
+        .send_message(&ctx.http, presentation::request(owner, close_at))
+        .await?;
+    incomplete_posts::schedule(&state.database, thread.id, owner, notice.id, close_at).await?;
+    crate::database::closures::cancel(&state.database, thread.id).await?;
+    crate::database::recovery::cancel(&state.database, thread.id).await?;
+    Ok(())
+}
+
 pub async fn command(ctx: &Context, command: &CommandInteraction, state: &State) -> Result<()> {
     command.defer_ephemeral(&ctx.http).await?;
     let result = command_inner(ctx, command, state).await;

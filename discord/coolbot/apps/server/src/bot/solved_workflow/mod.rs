@@ -24,6 +24,32 @@ const CLOSE_DELAY_SECONDS: i64 = 60 * 60;
 pub use close_worker::start as start_closure_worker;
 pub(crate) use presentation::solved_components as solved_button_components;
 
+pub(crate) async fn dashboard(
+    ctx: &Context,
+    state: &State,
+    thread_id: serenity::all::ChannelId,
+) -> Result<()> {
+    let (thread, forum) = configured_thread(ctx, thread_id, state).await?;
+    if thread.applied_tags.contains(&forum.solved_tag_id()?) {
+        anyhow::bail!("this post is already marked as solved");
+    }
+    let close_at = mark_solved(ctx, state, &thread, forum).await?;
+    let actor = state
+        .user_id
+        .get()
+        .copied()
+        .context("bot user ID is unavailable")?;
+    if let Err(error) = thread
+        .id
+        .send_message(&ctx.http, presentation::solved_message(actor, close_at))
+        .await
+    {
+        let _ = restore_tags(ctx, state, &thread, thread.applied_tags.clone()).await;
+        return Err(error).context("failed to send solved post message");
+    }
+    Ok(())
+}
+
 pub async fn command(ctx: &Context, command: &CommandInteraction, state: &State) -> Result<()> {
     command.defer_ephemeral(&ctx.http).await?;
     let result = command_inner(ctx, command, state).await;

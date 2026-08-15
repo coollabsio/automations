@@ -15,6 +15,20 @@ use crate::{
     database::developer_reviews::{self, Request},
 };
 
+pub(crate) async fn dashboard(
+    ctx: &Context,
+    state: &State,
+    thread_id: ChannelId,
+    user_type: &str,
+) -> Result<()> {
+    let actor = state
+        .user_id
+        .get()
+        .copied()
+        .context("bot user ID is unavailable")?;
+    workflow::escalate(ctx, state, thread_id, actor, user_type, None).await
+}
+
 pub async fn command(ctx: &Context, command: &CommandInteraction, state: &State) -> Result<()> {
     let Some((_, product, forum, thread)) = context(ctx, state, command.channel_id).await? else {
         return reply(

@@ -60,6 +60,7 @@ impl EventHandler for Handler {
     async fn ready(&self, ctx: Context, ready: Ready) {
         metrics::record_received_event(&self.state);
         let _ = self.state.user_id.set(ready.user.id);
+        self.state.set_dashboard_context(ctx.clone());
         presence::apply(&ctx, &self.state);
         presence::start_reconciler(ctx.clone(), Arc::clone(&self.state));
         metrics::start(ctx.clone(), Arc::clone(&self.state));

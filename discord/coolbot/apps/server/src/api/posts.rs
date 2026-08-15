@@ -7,6 +7,7 @@ use axum::{
     http::StatusCode,
 };
 use serde::{Deserialize, Serialize};
+use serenity::all::ChannelId;
 use sqlx::FromRow;
 
 use crate::bot::State as BotState;
@@ -74,6 +75,34 @@ pub struct PostDetail {
     solved_suggested_at: Option<i64>,
     private_details_pending: bool,
     developer_review_pending: bool,
+    developer_review_types: Vec<ReviewType>,
+    timeline: Vec<TimelineEvent>,
+}
+
+#[derive(Serialize)]
+struct ReviewType {
+    key: String,
+    label: String,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct TimelineEvent {
+    kind: String,
+    description: String,
+    occurred_at: i64,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ActionRequest {
+    action: String,
+    user_type: Option<String>,
+}
+
+#[derive(Serialize)]
+pub struct ActionResult {
+    message: &'static str,
 }
 
 #[derive(FromRow)]
@@ -113,6 +142,55 @@ pub async fn detail(
         .expect("failed to load support post details")
         .map(Json)
         .ok_or(StatusCode::NOT_FOUND)
+}
+
+pub async fn action(
+    State(state): State<Arc<BotState>>,
+    Path(id): Path<u64>,
+    Json(request): Json<ActionRequest>,
+) -> Result<Json<ActionResult>, (StatusCode, String)> {
+    let ctx = state.dashboard_context().map_err(internal_error)?;
+    let thread_id = ChannelId::new(id);
+    let result = match request.action.as_str() {
+        "solve" => crate::bot::solved_workflow::dashboard(ctx, &state, thread_id).await,
+        "suggest-solved" => crate::bot::suggest_solved::dashboard(ctx, &state, thread_id).await,
+        "request-details" => crate::bot::incomplete_post::dashboard(ctx, &state, thread_id).await,
+        "developer-review" => {
+            let user_type = request.user_type.as_deref().ok_or((
+                StatusCode::BAD_REQUEST,
+                "A developer-review user type is required.".to_owned(),
+            ))?;
+            crate::bot::developer_review::dashboard(ctx, &state, thread_id, user_type).await
+        }
+        _ => return Err((StatusCode::BAD_REQUEST, "Unknown post action.".to_owned())),
+    };
+    result.map_err(|error| (StatusCode::BAD_REQUEST, format!("{error:#}")))?;
+    let timeline = match request.action.as_str() {
+        "suggest-solved" => Some((
+            "suggestion",
+            "A solved suggestion was sent from the dashboard.",
+        )),
+        "request-details" => Some((
+            "information",
+            "Additional information was requested from the dashboard.",
+        )),
+        _ => None,
+    };
+    if let Some((kind, description)) = timeline {
+        crate::database::post_timeline::record(
+            &state.database,
+            thread_id,
+            kind,
+            description,
+            unix_timestamp(),
+        )
+        .await
+        .map_err(internal_error)?;
+    }
+    state.notify_post_update();
+    Ok(Json(ActionResult {
+        message: "Action completed.",
+    }))
 }
 
 async fn load(state: &BotState, parameters: Parameters) -> Result<PostList> {
@@ -200,12 +278,38 @@ async fn load_detail(state: &BotState, id: i64) -> Result<Option<PostDetail>> {
     .await?
         > 0;
     let developer_review_pending = sqlx::query_scalar::<_, i64>(
-        "SELECT COUNT(*) FROM developer_review_requests WHERE thread_id = ?",
+        "SELECT (SELECT COUNT(*) FROM developer_review_requests WHERE thread_id = ?) + (SELECT COUNT(*) FROM developer_review_alerts WHERE thread_id = ?)",
     )
+    .bind(id)
     .bind(id)
     .fetch_one(&state.database)
     .await?
         > 0;
+    let timeline = crate::database::post_timeline::list(&state.database, id)
+        .await?
+        .into_iter()
+        .map(|event| TimelineEvent {
+            kind: event.kind,
+            description: event.description,
+            occurred_at: event.occurred_at,
+        })
+        .collect();
+    let developer_review_types = state
+        .config
+        .products
+        .get(&row.product)
+        .and_then(|product| product.developer_review.as_ref())
+        .map(|review| {
+            review
+                .user_types
+                .iter()
+                .map(|(key, value)| ReviewType {
+                    key: key.clone(),
+                    label: value.label.clone(),
+                })
+                .collect()
+        })
+        .unwrap_or_default();
     Ok(Some(PostDetail {
         post: present(row, state.guild_id.get()),
         scheduled_close_at,
@@ -215,7 +319,20 @@ async fn load_detail(state: &BotState, id: i64) -> Result<Option<PostDetail>> {
         solved_suggested_at,
         private_details_pending,
         developer_review_pending,
+        developer_review_types,
+        timeline,
     }))
+}
+
+fn unix_timestamp() -> i64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap_or_default()
+        .as_secs() as i64
+}
+
+fn internal_error(error: impl std::fmt::Display) -> (StatusCode, String) {
+    (StatusCode::INTERNAL_SERVER_ERROR, error.to_string())
 }
 
 fn present(row: StoredPost, guild_id: u64) -> PostRecord {

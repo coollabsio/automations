@@ -17,6 +17,36 @@ use crate::{
 
 const SUGGESTION_COOLDOWN_SECONDS: i64 = 15 * 60;
 
+pub(crate) async fn dashboard(
+    ctx: &Context,
+    state: &State,
+    thread_id: serenity::all::ChannelId,
+) -> Result<()> {
+    let Some((thread, forum)) = configured_thread(ctx, thread_id, state).await? else {
+        anyhow::bail!("post is not configured")
+    };
+    if inactive(&thread) || thread.applied_tags.contains(&forum.solved_tag_id()?) {
+        anyhow::bail!("post is closed, locked, or already solved");
+    }
+    let bot_id = state
+        .user_id
+        .get()
+        .copied()
+        .context("bot user ID is unavailable")?;
+    let owner = post_owner::resolve(ctx, &state.database, &thread, bot_id).await?;
+    let recent = thread
+        .id
+        .messages(&ctx.http, GetMessages::new().limit(5))
+        .await?;
+    let owner_message = recent.iter().find(|message| message.author.id == owner);
+    thread
+        .id
+        .send_message(&ctx.http, presentation::message(owner, owner_message))
+        .await?;
+    suggestions::record(&state.database, thread.id).await?;
+    Ok(())
+}
+
 pub async fn handle_message(ctx: &Context, message: &Message, state: &Arc<State>) -> Result<()> {
     if message.author.bot
         || message.guild_id != Some(state.guild_id)
