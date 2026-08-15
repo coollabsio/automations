@@ -10,8 +10,19 @@ pub async fn resolve(
     thread: &GuildChannel,
     bot_id: UserId,
 ) -> Result<UserId> {
+    try_resolve(ctx, pool, thread, bot_id)
+        .await?
+        .context("support post owner is unknown; use /set-post-owner to assign one")
+}
+
+pub async fn try_resolve(
+    ctx: &Context,
+    pool: &SqlitePool,
+    thread: &GuildChannel,
+    bot_id: UserId,
+) -> Result<Option<UserId>> {
     if let Some(owner) = post_owners::find(pool, thread.id).await? {
-        return Ok(owner);
+        return Ok(Some(owner));
     }
     let starter = thread
         .id
@@ -23,15 +34,16 @@ pub async fn resolve(
             owner
         } else {
             tokio::time::sleep(std::time::Duration::from_millis(250)).await;
-            post_owners::find(pool, thread.id)
-                .await?
-                .context("bot-created support post owner was not recorded")?
+            let Some(owner) = post_owners::find(pool, thread.id).await? else {
+                return Ok(None);
+            };
+            owner
         }
     } else {
         starter.author.id
     };
     post_owners::remember(pool, thread.id, owner).await?;
-    Ok(owner)
+    Ok(Some(owner))
 }
 
 pub async fn remember_starter(

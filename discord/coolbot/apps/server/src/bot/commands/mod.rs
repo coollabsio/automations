@@ -1,5 +1,6 @@
 mod lifecycle;
 mod ping;
+mod set_post_owner;
 
 use anyhow::{Context, Result};
 use serenity::{
@@ -42,6 +43,10 @@ const COMMANDS: &[CommandSpec] = &[
     CommandSpec {
         name: "suggest-to-solve-the-post",
         description: "Suggest that the post owner marks the post as solved",
+    },
+    CommandSpec {
+        name: "set-post-owner",
+        description: "Set the owner of the current support post",
     },
     CommandSpec {
         name: "incomplete-post",
@@ -91,6 +96,7 @@ pub async fn handle(
         "suggest-to-solve-the-post" => {
             crate::bot::suggest_solved::command(ctx, command, state).await
         }
+        "set-post-owner" => set_post_owner::run(ctx, command, state).await,
         "incomplete-post" => crate::bot::incomplete_post::command(ctx, command, state).await,
         "move-to-community-support" => {
             crate::bot::move_to_community::command(ctx, command, state).await
@@ -126,6 +132,16 @@ pub async fn sync(http: &serenity::http::Http, guild_id: GuildId) -> Result<()> 
         .iter()
         .map(|spec| {
             let command = CreateCommand::new(spec.name).description(spec.description);
+            if spec.name == "set-post-owner" {
+                return command.add_option(
+                    CreateCommandOption::new(
+                        CommandOptionType::User,
+                        "owner",
+                        "The Discord member who owns this support post",
+                    )
+                    .required(true),
+                );
+            }
             if spec.name == "doc-search" {
                 command.add_option(
                     CreateCommandOption::new(

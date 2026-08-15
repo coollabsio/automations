@@ -101,7 +101,9 @@ async fn update_reply_tags(
         return Ok(());
     }
 
-    let owner = post_owner::resolve(ctx, &state.database, thread, bot_id).await?;
+    let Some(owner) = post_owner::try_resolve(ctx, &state.database, thread, bot_id).await? else {
+        return Ok(());
+    };
     let automation = &forum.tag_automation;
     let unanswered = automation.unanswered_tag_id()?;
     let not_solved = automation.not_solved_tag_id()?;
