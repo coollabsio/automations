@@ -1,7 +1,4 @@
-use std::{
-    collections::{HashMap, HashSet},
-    sync::Arc,
-};
+use std::{collections::HashMap, sync::Arc};
 
 use axum::{Json, extract::State};
 use serde::Serialize;
@@ -30,13 +27,7 @@ pub async fn list(State(state): State<Arc<BotState>>) -> Json<Vec<CommandInfo>> 
 }
 
 async fn load(state: &BotState) -> anyhow::Result<Vec<CommandInfo>> {
-    let registered = state
-        .guild_id
-        .get_commands(state.http()?)
-        .await?
-        .into_iter()
-        .map(|command| command.name)
-        .collect::<HashSet<_>>();
+    let registered = state.registered_commands();
     let statistics = command_statistics::all(&state.database)
         .await?
         .into_iter()

@@ -59,8 +59,9 @@ impl EventHandler for Handler {
         support_post::validate_webhooks(&ctx, &self.state).await;
 
         if self.state.config.commands.sync {
-            if let Err(error) = commands::sync(&ctx.http, self.state.guild_id).await {
-                error!(%error, "Command synchronization failed");
+            match commands::sync(&ctx.http, self.state.guild_id).await {
+                Ok(registered) => self.state.set_registered_commands(registered),
+                Err(error) => error!(%error, "Command synchronization failed"),
             }
         } else {
             warn!("Command synchronization is disabled by configuration");

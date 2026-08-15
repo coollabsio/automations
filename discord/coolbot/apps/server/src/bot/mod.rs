@@ -44,7 +44,7 @@ pub struct State {
     pub(crate) database: SqlitePool,
     pub(crate) environment: Environment,
     pub(crate) guild_id: GuildId,
-    http: OnceLock<Arc<serenity::http::Http>>,
+    registered_commands: RwLock<HashSet<String>>,
     initialized: AtomicBool,
     incomplete_worker_started: AtomicBool,
     metrics: metrics::Metrics,
@@ -74,7 +74,7 @@ pub async fn run(settings: Settings, database: SqlitePool) -> Result<()> {
     let state = Arc::new(State {
         database: database.clone(),
         guild_id: settings.config.discord.guild_id()?,
-        http: OnceLock::new(),
+        registered_commands: RwLock::new(HashSet::new()),
         config: settings.config,
         environment: settings.environment,
         initialized: AtomicBool::new(false),
@@ -110,10 +110,6 @@ pub async fn run(settings: Settings, database: SqlitePool) -> Result<()> {
         .await
         .context("failed to create Discord client")?;
     state
-        .http
-        .set(Arc::clone(&client.http))
-        .map_err(|_| anyhow::anyhow!("Discord HTTP client was already initialized"))?;
-    state
         .shard_manager
         .set(Arc::clone(&client.shard_manager))
         .map_err(|_| anyhow::anyhow!("Discord shard manager was already initialized"))?;
@@ -126,10 +122,18 @@ pub async fn run(settings: Settings, database: SqlitePool) -> Result<()> {
 }
 
 impl State {
-    pub(crate) fn http(&self) -> anyhow::Result<&Arc<serenity::http::Http>> {
-        self.http
-            .get()
-            .context("Discord HTTP client is unavailable")
+    pub(crate) fn registered_commands(&self) -> HashSet<String> {
+        self.registered_commands
+            .read()
+            .expect("registered commands lock poisoned")
+            .clone()
+    }
+
+    pub(crate) fn set_registered_commands(&self, commands: HashSet<String>) {
+        *self
+            .registered_commands
+            .write()
+            .expect("registered commands lock poisoned") = commands;
     }
 
     pub(crate) fn intent_access_verified(&self) -> bool {

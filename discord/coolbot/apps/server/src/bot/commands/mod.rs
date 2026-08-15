@@ -2,6 +2,8 @@ mod lifecycle;
 mod ping;
 mod set_post_owner;
 
+use std::collections::HashSet;
+
 use anyhow::{Context, Result};
 use serenity::{
     all::{
@@ -142,7 +144,7 @@ pub async fn handle(
     }
 }
 
-pub async fn sync(http: &serenity::http::Http, guild_id: GuildId) -> Result<()> {
+pub async fn sync(http: &serenity::http::Http, guild_id: GuildId) -> Result<HashSet<String>> {
     remove_global_commands(http).await?;
 
     let registered = guild_id
@@ -155,7 +157,7 @@ pub async fn sync(http: &serenity::http::Http, guild_id: GuildId) -> Result<()> 
             count = registered.len(),
             "Discord commands are already current"
         );
-        return Ok(());
+        return Ok(command_names(registered));
     }
 
     let commands = COMMANDS
@@ -194,7 +196,11 @@ pub async fn sync(http: &serenity::http::Http, guild_id: GuildId) -> Result<()> 
         .await
         .context("failed to update guild commands")?;
     info!(count = updated.len(), "Updated Discord guild commands");
-    Ok(())
+    Ok(command_names(updated))
+}
+
+fn command_names(commands: Vec<Command>) -> HashSet<String> {
+    commands.into_iter().map(|command| command.name).collect()
 }
 
 async fn remove_global_commands(http: &serenity::http::Http) -> Result<()> {
