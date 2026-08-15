@@ -98,7 +98,7 @@ struct TimelineEvent {
 pub struct ActionRequest {
     action: String,
     user_type: Option<String>,
-    user_id: Option<u64>,
+    user_id: Option<String>,
 }
 
 #[derive(Serialize)]
@@ -109,7 +109,7 @@ pub struct ActionResult {
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ReviewMember {
-    id: u64,
+    id: String,
     name: String,
     avatar_url: String,
 }
@@ -176,10 +176,15 @@ pub async fn action(
                 StatusCode::BAD_REQUEST,
                 "A developer-review user type is required.".to_owned(),
             ))?;
-            let user_id = request.user_id.map(serenity::all::UserId::new).ok_or((
-                StatusCode::BAD_REQUEST,
-                "A post follower is required.".to_owned(),
-            ))?;
+            let user_id = request
+                .user_id
+                .as_deref()
+                .and_then(|id| id.parse().ok())
+                .map(serenity::all::UserId::new)
+                .ok_or((
+                    StatusCode::BAD_REQUEST,
+                    "A valid post follower is required.".to_owned(),
+                ))?;
             crate::bot::developer_review::dashboard_request_details(
                 ctx, &state, thread_id, user_type, user_id,
             )
@@ -235,7 +240,7 @@ pub async fn review_members(
         members
             .into_iter()
             .map(|member| ReviewMember {
-                id: member.id,
+                id: member.id.to_string(),
                 name: member.name,
                 avatar_url: member.avatar_url,
             })

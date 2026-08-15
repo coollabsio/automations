@@ -237,6 +237,7 @@
 .detail-panel > header { display: flex; min-height: 2.75rem; align-items: center; border-bottom: 1px solid rgb(255 255 255 / 8%); padding: 0 1rem; color: var(--fg); font-size: 13px; font-weight: 600; }
 .detail-panel > header > div { display: flex; align-items: center; gap: 0.5rem; }
 .timeline { padding: 0.25rem 1rem; }
+.post-timeline-panel { margin-top: 1rem; }
 .timeline-event { position: relative; display: grid; gap: 0.75rem; padding: 0.875rem 0; grid-template-columns: 1.75rem minmax(0, 1fr); }
 .timeline-event:not(:last-child)::after { position: absolute; top: 2.625rem; bottom: -0.25rem; left: 0.84375rem; width: 1px; background: rgb(255 255 255 / 9%); content: ''; }
 .timeline-icon { z-index: 1; display: flex; width: 1.75rem; height: 1.75rem; align-items: center; justify-content: center; border: 1px solid rgb(255 255 255 / 10%); border-radius: 999px; color: #60a5fa; background: var(--raised); }
