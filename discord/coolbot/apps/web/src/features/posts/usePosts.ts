@@ -41,13 +41,19 @@ export type PostDetail = {
   timeline: { kind: string; description: string; occurredAt: number }[]
 }
 
-export async function runPostAction(id: string, action: string, userType?: string) {
+export async function runPostAction(id: string, action: string, userType?: string, userId?: number) {
   const response = await fetch(`/api/posts/${id}/actions`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ action, userType }),
+    body: JSON.stringify({ action, userType, userId }),
   })
   if (!response.ok) throw new Error(await response.text() || `Action failed with ${response.status}`)
+}
+
+export async function loadDeveloperReviewUsers(id: string) {
+  const response = await fetch(`/api/posts/${id}/developer-review-users`)
+  if (!response.ok) throw new Error(await response.text() || `Users request failed with ${response.status}`)
+  return response.json() as Promise<{ id: number; name: string; avatarUrl: string }[]>
 }
 
 export function usePosts(parameters: { query: string; product: string; status: string; sort: PostSort; page: number; pageSize: number }) {
