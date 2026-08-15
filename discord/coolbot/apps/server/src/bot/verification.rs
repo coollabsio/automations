@@ -126,14 +126,27 @@ pub async fn component(
 }
 
 fn panel_payload() -> serde_json::Value {
-    serde_json::json!({ "flags": 32768, "allowed_mentions": { "parse": [] }, "components": [{
-        "type": 17, "accent_color": 5793266, "components": [
-            { "type": 10, "content": "# Welcome to the coolLabs community!" },
-            { "type": 14, "divider": true, "spacing": 1 },
-            { "type": 10, "content": "Click **Verify** below to confirm you’re human and unlock access to the community." },
-            { "type": 1, "components": [{ "type": 2, "style": 1, "custom_id": VERIFY, "label": "Verify", "emoji": { "name": "✅" } }] }
+    serde_json::json!({
+        "flags": 32768,
+        "allowed_mentions": { "parse": [] },
+        "components": [
+            {
+                "type": 17,
+                "accent_color": 5793266,
+                "components": [
+                    { "type": 10, "content": "# Welcome to the coolLabs community!" },
+                    { "type": 14, "divider": true, "spacing": 1 },
+                    { "type": 10, "content": "Click **Verify** below to confirm you’re human and unlock access to the community." }
+                ]
+            },
+            {
+                "type": 1,
+                "components": [
+                    { "type": 2, "style": 1, "custom_id": VERIFY, "label": "Verify", "emoji": { "name": "✅" } }
+                ]
+            }
         ]
-    }] })
+    })
 }
 
 async fn reply(
