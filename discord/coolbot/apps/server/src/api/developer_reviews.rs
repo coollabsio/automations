@@ -15,6 +15,7 @@ use crate::bot::State as BotState;
 pub struct Parameters {
     query: String,
     status: String,
+    sort: String,
     page: u32,
     page_size: u32,
 }
@@ -23,6 +24,7 @@ impl Default for Parameters {
         Self {
             query: String::new(),
             status: "all".to_owned(),
+            sort: "newest".to_owned(),
             page: 1,
             page_size: 10,
         }
@@ -65,7 +67,12 @@ pub async fn list(
     };
     let pattern = format!("%{}%", parameters.query.trim());
     let base = "SELECT CAST(sp.thread_id AS TEXT) AS id, sp.title, COALESCE(sp.owner_name, 'Unknown') AS owner, sp.owner_avatar_url AS avatar_url, sp.product, review.user_type, review.status, review.requested_at, MAX(sp.updated_at, COALESCE(review.resolved_at, 0)) AS updated_at, 'https://discord.com/channels/' || ? || '/' || sp.thread_id || '/' || sp.thread_id AS discord_url FROM support_posts sp JOIN developer_review_history review ON review.thread_id = sp.thread_id WHERE (? = 'all' OR (? = 'active' AND review.status != 'resolved') OR review.status = ?) AND (? = '%%' OR sp.title LIKE ? OR COALESCE(sp.owner_name, '') LIKE ? OR sp.product LIKE ? OR review.user_type LIKE ?)";
-    let rows_sql = format!("{base} ORDER BY requested_at DESC LIMIT ? OFFSET ?");
+    let order = match parameters.sort.as_str() {
+        "oldest" => "requested_at ASC",
+        "activity" => "updated_at DESC",
+        _ => "requested_at DESC",
+    };
+    let rows_sql = format!("{base} ORDER BY {order} LIMIT ? OFFSET ?");
     let items = sqlx::query_as::<_, Review>(&rows_sql)
         .bind(state.guild_id.to_string())
         .bind(status)

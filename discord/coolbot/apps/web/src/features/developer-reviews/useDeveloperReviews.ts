@@ -15,7 +15,7 @@ export type DeveloperReview = {
 
 type ReviewList = { items: DeveloperReview[]; page: number; pageSize: number; total: number }
 
-export function useDeveloperReviews(parameters: { query: string; status: string; page: number; pageSize: number }) {
+export function useDeveloperReviews(parameters: { query: string; status: string; sort: string; page: number; pageSize: number }) {
   const [reviews, setReviews] = useState<ReviewList | null>(null)
   useEffect(() => {
     let disposed = false
@@ -24,7 +24,7 @@ export function useDeveloperReviews(parameters: { query: string; status: string;
     let reconnectTimer: number | null = null
     async function refresh() {
       try {
-        const query = new URLSearchParams({ query: parameters.query, status: parameters.status, page: String(parameters.page), page_size: String(parameters.pageSize) })
+        const query = new URLSearchParams({ query: parameters.query, status: parameters.status, sort: parameters.sort, page: String(parameters.page), page_size: String(parameters.pageSize) })
         const response = await fetch(`/api/developer-reviews?${query}`)
         if (!response.ok) return false
         const next = await response.json() as ReviewList
@@ -60,6 +60,6 @@ export function useDeveloperReviews(parameters: { query: string; status: string;
       if (pollTimer !== null) window.clearInterval(pollTimer)
       if (reconnectTimer !== null) window.clearTimeout(reconnectTimer)
     }
-  }, [parameters.page, parameters.pageSize, parameters.query, parameters.status])
+  }, [parameters.page, parameters.pageSize, parameters.query, parameters.sort, parameters.status])
   return reviews
 }
