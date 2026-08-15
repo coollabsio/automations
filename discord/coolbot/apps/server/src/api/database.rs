@@ -11,3 +11,11 @@ pub async fn cleanup_status(State(state): State<Arc<BotState>>) -> Json<CleanupS
             .expect("failed to load database cleanup status"),
     )
 }
+
+pub async fn run_cleanup(State(state): State<Arc<BotState>>) -> Json<CleanupStatus> {
+    Json(
+        crate::database::cleanup::run(&state.database)
+            .await
+            .expect("database cleanup failed"),
+    )
+}
