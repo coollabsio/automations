@@ -30,17 +30,14 @@ export function DashboardChart({ title, data, color, windowStart, windowEnd, hov
   }, [])
 
   const visibleData = data.filter((point) => point.timestamp >= windowStart && point.timestamp <= windowEnd).sort((a, b) => a.timestamp - b.timestamp)
-  const isZeroBaseline = visibleData.length <= 1 && visibleData.every((point) => point.value === 0)
-  const plotData = isZeroBaseline
-    ? [{ timestamp: windowStart, value: 0 }, { timestamp: windowEnd, value: 0 }]
-    : visibleData
+  const plotData = fillMissingWithZero(visibleData, windowStart, windowEnd, gapThresholdMs)
   const chartWidth = Math.max(0, width - padding.left - padding.right)
   const chartHeight = height - padding.top - padding.bottom
   const highestValue = Math.max(...plotData.map((point) => point.value), 1)
   const yMax = unit === 'ms' ? highestValue * 1.15 : Math.ceil(highestValue * 1.15)
   const timeSpan = Math.max(windowEnd - windowStart, 1)
   const points = plotData.map((point) => ({ ...point, x: padding.left + ((point.timestamp - windowStart) / timeSpan) * chartWidth, y: padding.top + chartHeight - (point.value / yMax) * chartHeight }))
-  const segments = isZeroBaseline ? [points] : splitSegments(points, gapThresholdMs)
+  const segments = [points]
   const hoveredPoint = closestPoint(points, hoverTimestamp)
   const hoverX = hoverTimestamp === null ? null : padding.left + ((Math.min(Math.max(hoverTimestamp, windowStart), windowEnd) - windowStart) / timeSpan) * chartWidth
   const yDivisions = unit === 'ms' ? 4 : Math.min(4, yMax)
@@ -60,14 +57,29 @@ export function DashboardChart({ title, data, color, windowStart, windowEnd, hov
 
 type ChartPoint = DataPoint & { x: number; y: number }
 
-function splitSegments(points: ChartPoint[], gapThreshold: number) {
-  if (points.length === 0) return []
-  const segments: ChartPoint[][] = [[points[0]]]
-  for (let index = 1; index < points.length; index += 1) {
-    if (points[index].timestamp - points[index - 1].timestamp > gapThreshold) segments.push([points[index]])
-    else segments.at(-1)?.push(points[index])
+function fillMissingWithZero(points: DataPoint[], start: number, end: number, gapThreshold: number) {
+  if (points.length === 0) return [{ timestamp: start, value: 0 }, { timestamp: end, value: 0 }]
+  const filled: DataPoint[] = []
+  const first = points[0]
+  if (first.timestamp > start) {
+    filled.push({ timestamp: start, value: 0 })
+    if (first.timestamp - start > gapThreshold) filled.push({ timestamp: first.timestamp - 1, value: 0 })
   }
-  return segments
+  for (let index = 0; index < points.length; index += 1) {
+    const point = points[index]
+    filled.push(point)
+    const next = points[index + 1]
+    if (next && next.timestamp - point.timestamp > gapThreshold) {
+      filled.push({ timestamp: point.timestamp + 1, value: 0 })
+      filled.push({ timestamp: next.timestamp - 1, value: 0 })
+    }
+  }
+  const last = points.at(-1)!
+  if (last.timestamp < end) {
+    if (end - last.timestamp > gapThreshold) filled.push({ timestamp: last.timestamp + 1, value: 0 })
+    filled.push({ timestamp: end, value: 0 })
+  }
+  return filled
 }
 
 function closestPoint(points: ChartPoint[], timestamp: number | null) {
