@@ -91,6 +91,9 @@ impl EventHandler for Handler {
         post_recovery::start(ctx.clone(), Arc::clone(&self.state));
         doc_search::start(ctx.clone(), Arc::clone(&self.state));
         paging::start(ctx.clone(), Arc::clone(&self.state));
+        if let Err(error) = honeypot::ensure_warning(&ctx, &self.state).await {
+            error!(%error, "Honeypot warning message update failed");
+        }
         support_post::validate_webhooks(&ctx, &self.state).await;
         if let Err(error) = support_index::backfill_active(&ctx, &self.state).await {
             error!(%error, "Active support post backfill failed");

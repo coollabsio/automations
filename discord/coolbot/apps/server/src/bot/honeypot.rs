@@ -1,5 +1,9 @@
-use anyhow::Result;
-use serenity::all::{Context, CreateEmbed, CreateMessage, Message};
+use anyhow::{Context as _, Result};
+use serenity::{
+    all::{Context, CreateEmbed, CreateMessage, Message, MessageId},
+    http::{LightMethod, Request, Route},
+};
+use tracing::warn;
 
 use crate::{bot::State, database::honeypot};
 
@@ -83,6 +87,11 @@ pub async fn handle_message(ctx: &Context, message: &Message, state: &State) -> 
     )
     .await?;
     state.notify_honeypot_update();
+    if action_result.is_ok() {
+        if let Err(error) = ensure_warning(ctx, state).await {
+            warn!(%error, "Failed to update honeypot warning count");
+        }
+    }
     if let Err(error) = action_result {
         anyhow::bail!(
             "failed to kick honeypot user {}: {error}",
@@ -90,6 +99,72 @@ pub async fn handle_message(ctx: &Context, message: &Message, state: &State) -> 
         );
     }
     Ok(true)
+}
+
+pub async fn ensure_warning(ctx: &Context, state: &State) -> Result<()> {
+    if !state.config.honeypot.enabled {
+        return Ok(());
+    }
+    let channel_id = state.config.honeypot.channel_id()?;
+    let count = sqlx::query_scalar::<_, i64>(
+        "SELECT COUNT(*) FROM honeypot_events WHERE action_success = 1",
+    )
+    .fetch_one(&state.database)
+    .await?;
+    let payload = warning_payload(count);
+    let stored = sqlx::query_scalar::<_, String>(
+        "SELECT value FROM app_metadata WHERE key = 'honeypot_warning_message_id'",
+    )
+    .fetch_optional(&state.database)
+    .await?
+    .and_then(|value| value.parse::<u64>().ok())
+    .map(MessageId::new);
+    if let Some(message_id) = stored {
+        let request = Request::new(
+            Route::ChannelMessage {
+                channel_id,
+                message_id,
+            },
+            LightMethod::Patch,
+        )
+        .body(Some(serde_json::to_vec(&payload)?));
+        if ctx.http.request(request).await.is_ok() {
+            return Ok(());
+        }
+    }
+    let request = Request::new(Route::ChannelMessages { channel_id }, LightMethod::Post)
+        .body(Some(serde_json::to_vec(&payload)?));
+    let response = ctx.http.request(request).await?;
+    let body = response
+        .error_for_status()?
+        .json::<serde_json::Value>()
+        .await?;
+    let message_id = body["id"]
+        .as_str()
+        .context("Discord did not return the honeypot warning message ID")?;
+    sqlx::query("INSERT INTO app_metadata (key, value, updated_at) VALUES ('honeypot_warning_message_id', ?, unixepoch()) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at")
+        .bind(message_id).execute(&state.database).await?;
+    channel_id
+        .pin(&ctx.http, MessageId::new(message_id.parse()?))
+        .await?;
+    Ok(())
+}
+
+fn warning_payload(count: i64) -> serde_json::Value {
+    serde_json::json!({
+        "flags": 32768,
+        "allowed_mentions": { "parse": [] },
+        "components": [{
+            "type": 17,
+            "accent_color": 15773746,
+            "components": [
+                { "type": 9, "components": [{ "type": 10, "content": "# DO NOT SEND MESSAGES IN THIS CHANNEL" }], "accessory": { "type": 11, "media": { "url": "https://honeypot.riskymh.dev/honeypot.png" }, "description": "Honey pot" } },
+                { "type": 14, "divider": true, "spacing": 1 },
+                { "type": 10, "content": "This channel is used to catch compromised accounts and spam bots. **Any message sent here will result in automatic removal.**" },
+                { "type": 1, "components": [{ "type": 2, "style": 2, "custom_id": "honeypot_count", "label": format!("Bans: {count}"), "emoji": { "name": "🍯" }, "disabled": true }] }
+            ]
+        }]
+    })
 }
 
 fn trigger_type(message: &Message) -> &'static str {

@@ -35,8 +35,8 @@
     "response_timeout_hours": 12
   },
   "honeypot": {
-    "enabled": false,
-    "channel_id": "",
+    "enabled": true,
+    "channel_id": "1538227839873187910",
     "action": "kick",
     "dm_enabled": true
   },
