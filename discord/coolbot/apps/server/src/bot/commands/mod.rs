@@ -109,12 +109,6 @@ pub(crate) const COMMANDS: &[CommandSpec] = &[
         scope: "Any channel",
     },
     CommandSpec {
-        name: "claim-contributor-role",
-        description: "Verify a GitHub contribution and claim the Contributor role",
-        access: "Everyone",
-        scope: "Server",
-    },
-    CommandSpec {
         name: "contributors-db-sync",
         description: "Synchronize configured GitHub repository contributors",
         access: "Moderators",
@@ -152,9 +146,6 @@ pub async fn handle(
         "doc-search" => crate::bot::doc_search::command(ctx, command, state).await,
         "docs-db-sync" => crate::bot::doc_search::sync_command(ctx, command, state).await,
         "page" => crate::bot::paging::command(ctx, command, state).await,
-        "claim-contributor-role" => {
-            crate::bot::contributor_role::command(ctx, command, state).await
-        }
         "contributors-db-sync" => {
             crate::bot::contributor_role::sync_command(ctx, command, state).await
         }

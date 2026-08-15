@@ -3,9 +3,9 @@ use std::{sync::Arc, time::Duration};
 use anyhow::{Context as _, Result};
 use serde::Deserialize;
 use serenity::all::{
-    ActionRowComponent, ButtonStyle, CommandInteraction, ComponentInteraction, Context,
-    CreateActionRow, CreateButton, CreateEmbed, CreateInputText, CreateInteractionResponse,
-    CreateInteractionResponseMessage, CreateModal, InputTextStyle, ModalInteraction,
+    ActionRowComponent, CommandInteraction, ComponentInteraction, Context, CreateActionRow,
+    CreateEmbed, CreateInputText, CreateInteractionResponse, CreateInteractionResponseMessage,
+    CreateModal, InputTextStyle, ModalInteraction,
 };
 use tracing::{error, info};
 
@@ -14,53 +14,6 @@ use crate::{bot::State, database::contributors};
 const ENTER_USERNAME: &str = "contributors:username";
 const USERNAME_MODAL: &str = "contributors:username-modal";
 const USERNAME_INPUT: &str = "github-username";
-
-pub async fn command(ctx: &Context, command: &CommandInteraction, state: &State) -> Result<()> {
-    if !state.config.contributors.enabled {
-        return respond(
-            ctx,
-            command,
-            error_message("Contributor role claims are disabled."),
-        )
-        .await;
-    }
-    let member = command
-        .member
-        .as_deref()
-        .context("Discord member is unavailable")?;
-    let role = state.config.contributors.role_id()?;
-    if member.roles.contains(&role) {
-        return respond(
-            ctx,
-            command,
-            success_message("You already have the Contributor role."),
-        )
-        .await;
-    }
-    let token = format!("coolbot-{}", command.id);
-    contributors::create_verification(
-        &state.database,
-        command.user.id,
-        &token,
-        state.config.contributors.verification_expiry_minutes,
-    )
-    .await?;
-    let message = CreateInteractionResponseMessage::new()
-        .ephemeral(true)
-        .embed(
-            CreateEmbed::new()
-                .title("Verify your GitHub account")
-                .description(format!("1. Copy the token below.\n```\n{token}\n```\n2. Temporarily add it to your [GitHub profile bio](https://github.com/settings/profile).\n3. Click **Enter GitHub username** after saving your profile."))
-                .footer(serenity::all::CreateEmbedFooter::new(format!("The token expires in {} minutes and can be removed after verification.", state.config.contributors.verification_expiry_minutes)))
-                .color(0x58_65F2),
-        )
-        .components(vec![CreateActionRow::Buttons(vec![
-            CreateButton::new(ENTER_USERNAME)
-                .label("Enter GitHub username")
-                .style(ButtonStyle::Primary),
-        ])]);
-    respond(ctx, command, message).await
-}
 
 pub async fn sync_command(
     ctx: &Context,
@@ -374,11 +327,6 @@ fn error_message(description: &str) -> CreateInteractionResponseMessage {
     CreateInteractionResponseMessage::new()
         .ephemeral(true)
         .embed(error_embed("Contributor role", description))
-}
-fn success_message(description: &str) -> CreateInteractionResponseMessage {
-    CreateInteractionResponseMessage::new()
-        .ephemeral(true)
-        .embed(CreateEmbed::new().description(description).color(0x57_F287))
 }
 async fn respond(
     ctx: &Context,

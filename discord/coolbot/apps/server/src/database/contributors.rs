@@ -22,17 +22,6 @@ pub struct RepositorySync {
     pub error: Option<String>,
 }
 
-pub async fn create_verification(
-    pool: &SqlitePool,
-    user_id: UserId,
-    token: &str,
-    expiry_minutes: u64,
-) -> Result<()> {
-    sqlx::query("INSERT INTO contributor_verifications (discord_user_id, token, expires_at) VALUES (?, ?, unixepoch() + ?) ON CONFLICT(discord_user_id) DO UPDATE SET token = excluded.token, expires_at = excluded.expires_at")
-        .bind(user_id.get() as i64).bind(token).bind((expiry_minutes * 60) as i64).execute(pool).await?;
-    Ok(())
-}
-
 pub async fn verification_token(pool: &SqlitePool, user_id: UserId) -> Result<Option<String>> {
     Ok(sqlx::query_scalar("SELECT token FROM contributor_verifications WHERE discord_user_id = ? AND expires_at > unixepoch()")
         .bind(user_id.get() as i64).fetch_optional(pool).await?)
