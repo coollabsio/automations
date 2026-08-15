@@ -28,6 +28,17 @@ export type PostList = {
   total: number
 }
 
+export type PostDetail = {
+  post: SupportPostRecord
+  scheduledCloseAt: number | null
+  incompleteCloseAt: number | null
+  recoveryCloseAt: number | null
+  recoveryReason: string | null
+  solvedSuggestedAt: number | null
+  privateDetailsPending: boolean
+  developerReviewPending: boolean
+}
+
 export function usePosts(parameters: { query: string; product: string; status: string; sort: PostSort; page: number; pageSize: number }) {
   const [posts, setPosts] = useState<PostList | null>(null)
 
@@ -102,4 +113,52 @@ export function usePosts(parameters: { query: string; product: string; status: s
   }, [parameters.page, parameters.pageSize, parameters.product, parameters.query, parameters.sort, parameters.status])
 
   return posts
+}
+
+export function usePostDetail(id: string) {
+  const [detail, setDetail] = useState<PostDetail | null>(null)
+  useEffect(() => {
+    let disposed = false
+    let socket: WebSocket | null = null
+    let pollTimer: number | null = null
+    let reconnectTimer: number | null = null
+    async function refresh() {
+      try {
+        const response = await fetch(`/api/posts/${id}`)
+        if (!response.ok) return false
+        const next = await response.json() as PostDetail
+        if (!disposed) setDetail(next)
+        return true
+      } catch { return false }
+    }
+    function startPolling() {
+      if (pollTimer !== null) return
+      pollTimer = window.setInterval(() => void refresh(), POLL_INTERVAL_MS)
+    }
+    function connect() {
+      const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:'
+      socket = new WebSocket(`${protocol}//${window.location.host}/api/realtime`)
+      socket.addEventListener('open', () => {
+        socket?.send(JSON.stringify({ action: 'subscribe', topics: ['posts'] }))
+        void refresh().then((ok) => { if (ok && pollTimer !== null) { window.clearInterval(pollTimer); pollTimer = null } })
+      })
+      socket.addEventListener('message', (event) => {
+        try {
+          const message = JSON.parse(String(event.data)) as { topic?: string; type?: string }
+          if (message.topic === 'posts' && message.type === 'posts.updated') void refresh()
+        } catch { /* Ignore unknown protocol messages. */ }
+      })
+      socket.addEventListener('close', () => { if (!disposed) { startPolling(); reconnectTimer = window.setTimeout(connect, 2_000) } })
+      socket.addEventListener('error', () => socket?.close())
+    }
+    void refresh()
+    connect()
+    return () => {
+      disposed = true
+      socket?.close()
+      if (pollTimer !== null) window.clearInterval(pollTimer)
+      if (reconnectTimer !== null) window.clearTimeout(reconnectTimer)
+    }
+  }, [id])
+  return detail
 }

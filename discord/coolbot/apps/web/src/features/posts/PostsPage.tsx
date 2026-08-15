@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { DiscordIcon } from '../../components/icons/DiscordIcon'
+import { ArrowRight } from 'reicon-react'
 import { TablePagination } from '../../components/tables/TablePagination'
 import { PostsToolbar, type PostSort } from './PostsToolbar'
 import { usePosts } from './usePosts'
@@ -10,7 +11,7 @@ function statusClass(status: string) {
   return 'open'
 }
 
-export function PostsPage(_props: { onNavigate: (path: string) => void }) {
+export function PostsPage({ onNavigate }: { onNavigate: (path: string) => void }) {
   const [query, setQuery] = useState('')
   const [product, setProduct] = useState('all')
   const [status, setStatus] = useState('all')
@@ -38,7 +39,7 @@ export function PostsPage(_props: { onNavigate: (path: string) => void }) {
               {(postData?.items ?? []).map((post) => (
                 <tr key={post.id}>
                   <td>
-                    <div className="post-title">{post.title}</div>
+                    <a className="post-title post-title-link" href={`/posts/${post.id}`} onClick={(event) => { event.preventDefault(); onNavigate(`/posts/${post.id}`) }}>{post.title}</a>
                   </td>
                   <td><div className="owner"><img loading="lazy" className="owner-avatar" src={post.avatarUrl ?? 'https://cdn.discordapp.com/embed/avatars/0.png'} alt="" />{post.owner}</div></td>
                   <td><span className="product"><span className="product-dot" style={{ background: productColor(post.product) }} />{displayName(post.product)}</span></td>
@@ -47,6 +48,7 @@ export function PostsPage(_props: { onNavigate: (path: string) => void }) {
                   <td>
                     <div className="row-actions">
                       <a className="table-action" href={post.discordUrl} target="_blank" rel="noreferrer" aria-label={`Open ${post.title} in Discord`} title="Open in Discord"><DiscordIcon size={14} /></a>
+                      <a className="table-action" href={`/posts/${post.id}`} aria-label={`View ${post.title}`} title="View post details" onClick={(event) => { event.preventDefault(); onNavigate(`/posts/${post.id}`) }}><ArrowRight size={14} /></a>
                     </div>
                   </td>
                 </tr>
