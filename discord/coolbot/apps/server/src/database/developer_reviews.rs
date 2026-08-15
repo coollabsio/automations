@@ -109,6 +109,25 @@ pub async fn has_alert(pool: &SqlitePool, thread_id: ChannelId) -> Result<bool> 
     Ok(count > 0)
 }
 
+pub async fn resolve_thread(pool: &SqlitePool, thread_id: ChannelId) -> Result<()> {
+    let mut transaction = pool.begin().await?;
+    sqlx::query("UPDATE developer_review_history SET status = 'resolved', resolved_at = unixepoch() WHERE thread_id = ? AND resolved_at IS NULL")
+        .bind(thread_id.get() as i64)
+        .execute(&mut *transaction)
+        .await
+        .context("failed to resolve developer review history")?;
+    sqlx::query("DELETE FROM developer_review_requests WHERE thread_id = ?")
+        .bind(thread_id.get() as i64)
+        .execute(&mut *transaction)
+        .await?;
+    sqlx::query("DELETE FROM developer_review_alerts WHERE thread_id = ?")
+        .bind(thread_id.get() as i64)
+        .execute(&mut *transaction)
+        .await?;
+    transaction.commit().await?;
+    Ok(())
+}
+
 pub async fn remove_alert_by_message(pool: &SqlitePool, message_id: MessageId) -> Result<()> {
     let mut transaction = pool.begin().await?;
     sqlx::query("UPDATE developer_review_history SET status = 'resolved', resolved_at = unixepoch() WHERE thread_id = (SELECT thread_id FROM developer_review_alerts WHERE alert_message_id = ?) AND resolved_at IS NULL")

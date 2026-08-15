@@ -233,6 +233,7 @@ async fn mark_solved(
         let _ = closures::cancel(&state.database, thread.id).await;
         return Err(error).context("failed to apply solved post tags");
     }
+    crate::database::developer_reviews::resolve_thread(&state.database, thread.id).await?;
     Ok(close_at)
 }
 
