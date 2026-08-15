@@ -59,7 +59,7 @@ pub async fn handle_message(ctx: &Context, message: &Message, state: &State) -> 
                         .embed(
                             CreateEmbed::new()
                                 .title("You were removed from coolLabs community")
-                                .description("The coolLabs community automoderation system kicked you from the community for sending a message in the honeypot channel.")
+                                .description("The coolLabs community’s automoderation system kicked you from the server because you sent a message in the honeypot channel, even though the channel clearly said not to.")
                                 .color(0xFF_2C4E)
                                 .footer(CreateEmbedFooter::new(
                                     "This is an automated message. Replies are not monitored.",
