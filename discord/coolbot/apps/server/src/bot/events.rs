@@ -172,6 +172,9 @@ impl EventHandler for Handler {
                 }
             }
             Interaction::Component(component) => {
+                if let Err(error) = honeypot::component(&ctx, &component).await {
+                    error!(%error, "Honeypot counter interaction failed");
+                }
                 if let Err(error) =
                     support_post::handle_selection(&ctx, &component, &self.state).await
                 {

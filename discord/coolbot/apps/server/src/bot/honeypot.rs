@@ -1,8 +1,8 @@
 use anyhow::{Context as _, Result};
 use serenity::{
     all::{
-        Context, CreateActionRow, CreateButton, CreateEmbed, CreateEmbedFooter, CreateMessage,
-        Message, MessageId,
+        ComponentInteraction, Context, CreateActionRow, CreateButton, CreateEmbed,
+        CreateEmbedFooter, CreateInteractionResponse, CreateMessage, Message, MessageId,
     },
     http::{LightMethod, Request, Route},
 };
@@ -168,6 +168,16 @@ pub async fn ensure_warning(ctx: &Context, state: &State) -> Result<()> {
     Ok(())
 }
 
+pub async fn component(ctx: &Context, component: &ComponentInteraction) -> Result<()> {
+    if component.data.custom_id != "honeypot_count" {
+        return Ok(());
+    }
+    component
+        .create_response(&ctx.http, CreateInteractionResponse::Acknowledge)
+        .await?;
+    Ok(())
+}
+
 fn warning_payload(count: i64) -> serde_json::Value {
     serde_json::json!({
         "flags": 32768,
@@ -176,9 +186,10 @@ fn warning_payload(count: i64) -> serde_json::Value {
             "type": 17,
             "accent_color": 16723022,
             "components": [
-                { "type": 10, "content": "# STOP. DO NOT TYPE HERE.\nThis channel exists solely to identify bots, hacked accounts, and individuals with an irresistible urge to press the big red button.\n\n- If you can read this, don't type.\n- If you type, you get banned.\n- If you're a bot, thanks for your cooperation." },
+                { "type": 10, "content": "# STOP. DO NOT TYPE HERE." },
                 { "type": 12, "items": [{ "media": { "url": "https://cdn.coollabs.io/discord/andras-images/stop.webp" } }] },
-                { "type": 1, "components": [{ "type": 2, "style": 2, "custom_id": "honeypot_count", "label": format!("Kicks: {count}"), "emoji": { "name": "🍯" }, "disabled": true }] }
+                { "type": 10, "content": "This channel exists solely to identify bots, hacked accounts, and individuals with an irresistible urge to press the big red button.\n\n- If you can read this, don't type.\n- If you type, you get banned.\n- If you're a bot, thanks for your cooperation." },
+                { "type": 1, "components": [{ "type": 2, "style": 2, "custom_id": "honeypot_count", "label": format!("Kicks: {count}"), "emoji": { "name": "🍯" } }] }
             ]
         }]
     })
