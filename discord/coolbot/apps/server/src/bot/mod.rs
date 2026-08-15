@@ -13,6 +13,7 @@ mod private_details;
 mod solved_workflow;
 mod startup;
 mod suggest_solved;
+mod support_index;
 mod support_note;
 mod support_post;
 mod tag_automation;
@@ -48,6 +49,7 @@ pub struct State {
     command_updates: broadcast::Sender<()>,
     member_updates: broadcast::Sender<()>,
     paging_updates: broadcast::Sender<()>,
+    post_updates: broadcast::Sender<()>,
     current_members: AtomicU64,
     registered_commands: RwLock<HashSet<String>>,
     initialized: AtomicBool,
@@ -79,12 +81,14 @@ pub async fn run(settings: Settings, database: SqlitePool) -> Result<()> {
     let (command_updates, _) = broadcast::channel(32);
     let (member_updates, _) = broadcast::channel(32);
     let (paging_updates, _) = broadcast::channel(32);
+    let (post_updates, _) = broadcast::channel(32);
     let state = Arc::new(State {
         database: database.clone(),
         guild_id: settings.config.discord.guild_id()?,
         command_updates,
         member_updates,
         paging_updates,
+        post_updates,
         current_members: AtomicU64::new(0),
         registered_commands: RwLock::new(HashSet::new()),
         config: settings.config,
@@ -191,6 +195,14 @@ impl State {
 
     pub(crate) fn notify_paging_update(&self) {
         let _ = self.paging_updates.send(());
+    }
+
+    pub(crate) fn post_events(&self) -> broadcast::Receiver<()> {
+        self.post_updates.subscribe()
+    }
+
+    pub(crate) fn notify_post_update(&self) {
+        let _ = self.post_updates.send(());
     }
 
     pub(crate) fn intent_access_verified(&self) -> bool {

@@ -212,5 +212,9 @@ fn table_purposes() -> HashMap<&'static str, &'static str> {
             "member_statistics",
             "Aggregate Discord member counts, joins, and leaves",
         ),
+        (
+            "support_posts",
+            "Dashboard index of configured product support posts",
+        ),
     ])
 }

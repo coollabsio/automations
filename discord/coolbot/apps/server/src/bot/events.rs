@@ -13,7 +13,7 @@ use tracing::{error, info, warn};
 use crate::bot::{
     Handler, commands, developer_review, doc_search, incomplete_post, metrics, paging,
     post_recovery, presence, private_details, solved_workflow, startup, suggest_solved,
-    support_post, tag_automation,
+    support_index, support_post, tag_automation,
 };
 
 #[async_trait]
@@ -91,6 +91,9 @@ impl EventHandler for Handler {
         doc_search::start(ctx.clone(), Arc::clone(&self.state));
         paging::start(ctx.clone(), Arc::clone(&self.state));
         support_post::validate_webhooks(&ctx, &self.state).await;
+        if let Err(error) = support_index::backfill_active(&ctx, &self.state).await {
+            error!(%error, "Active support post backfill failed");
+        }
 
         if self.state.config.commands.sync {
             match commands::sync(&ctx.http, self.state.guild_id).await {
@@ -268,6 +271,9 @@ impl EventHandler for Handler {
     async fn message(&self, ctx: Context, message: Message) {
         let _processing = metrics::track_event_processing(&self.state);
         metrics::record_received_event(&self.state);
+        if let Err(error) = support_index::message(&self.state, &message).await {
+            error!(message_id = %message.id, %error, "Support post index update failed");
+        }
         match support_post::handle_message(&ctx, &message, &self.state).await {
             Ok(()) => {}
             Err(error) => {
@@ -318,6 +324,27 @@ impl EventHandler for Handler {
                 ),
             )
             .await;
+        }
+    }
+
+    async fn thread_create(&self, _: Context, thread: serenity::all::GuildChannel) {
+        let _processing = metrics::track_event_processing(&self.state);
+        metrics::record_received_event(&self.state);
+        if let Err(error) = support_index::thread_changed(&self.state, &thread).await {
+            error!(thread_id = %thread.id, %error, "Support post creation index failed");
+        }
+    }
+
+    async fn thread_update(
+        &self,
+        _: Context,
+        _: Option<serenity::all::GuildChannel>,
+        thread: serenity::all::GuildChannel,
+    ) {
+        let _processing = metrics::track_event_processing(&self.state);
+        metrics::record_received_event(&self.state);
+        if let Err(error) = support_index::thread_changed(&self.state, &thread).await {
+            error!(thread_id = %thread.id, %error, "Support post index refresh failed");
         }
     }
 

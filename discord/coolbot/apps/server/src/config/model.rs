@@ -352,6 +352,17 @@ impl Config {
             .find(|forum| forum.channel_id().is_ok_and(|id| id == channel_id))
     }
 
+    pub fn forum_identity(&self, channel_id: ChannelId) -> Option<(&str, &str, &ForumConfig)> {
+        self.products.iter().find_map(|(product_name, product)| {
+            product.forums.iter().find_map(|(forum_name, forum)| {
+                forum
+                    .channel_id()
+                    .is_ok_and(|id| id == channel_id)
+                    .then_some((product_name.as_str(), forum_name.as_str(), forum))
+            })
+        })
+    }
+
     pub fn developer_review_for_channel(
         &self,
         channel_id: ChannelId,

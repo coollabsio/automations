@@ -10,6 +10,7 @@ pub mod post_owners;
 pub mod private_details;
 pub mod recovery;
 pub mod suggestions;
+pub mod support_posts;
 
 use std::{fs, path::Path, time::Duration};
 
