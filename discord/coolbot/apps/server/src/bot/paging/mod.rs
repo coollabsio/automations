@@ -167,11 +167,13 @@ fn new_page(
             || command.user.name.clone(),
             |member| member.display_name().to_owned(),
         ),
-        requester_avatar_url: command
-            .member
-            .as_deref()
-            .and_then(|member| member.avatar_url())
-            .or_else(|| command.user.avatar_url()),
+        requester_avatar_url: Some(
+            command
+                .member
+                .as_deref()
+                .and_then(|member| member.avatar_url())
+                .unwrap_or_else(|| command.user.face()),
+        ),
         channel_id: command.channel_id.get() as i64,
         message_id: None,
         title: title.trim().to_owned(),

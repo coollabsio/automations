@@ -63,19 +63,7 @@ function filterValue(label: string) { return label === 'All pages' ? 'all' : lab
 function sortValue(label: string) { return label === 'Oldest first' ? 'oldest' : label === 'Title' ? 'title' : 'newest' }
 
 function acknowledgement(record: PageRecord) {
-  if (record.status === 'acknowledged' && record.response) {
-    const duration = record.acknowledgedAt ? ` · ${formatDuration(record.acknowledgedAt - record.createdAt)}` : ''
-    return `${record.response}${duration}`
-  }
-  if (['draft', 'sending', 'pending', 'acknowledging'].includes(record.status)) return 'Waiting for acknowledgement'
-  if (record.status === 'failed') return 'Delivery failed'
-  return 'No acknowledgement'
-}
-
-function formatDuration(seconds: number) {
-  if (seconds < 60) return `${seconds} seconds`
-  const minutes = Math.floor(seconds / 60)
-  return `${minutes} minute${minutes === 1 ? '' : 's'}`
+  return record.acknowledgedAt ? formatTime(record.acknowledgedAt) : '—'
 }
 
 function formatTime(timestamp: number) {
