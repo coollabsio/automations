@@ -30,13 +30,17 @@ export function DashboardChart({ title, data, color, windowStart, windowEnd, hov
   }, [])
 
   const visibleData = data.filter((point) => point.timestamp >= windowStart && point.timestamp <= windowEnd).sort((a, b) => a.timestamp - b.timestamp)
+  const isZeroBaseline = visibleData.length <= 1 && visibleData.every((point) => point.value === 0)
+  const plotData = isZeroBaseline
+    ? [{ timestamp: windowStart, value: 0 }, { timestamp: windowEnd, value: 0 }]
+    : visibleData
   const chartWidth = Math.max(0, width - padding.left - padding.right)
   const chartHeight = height - padding.top - padding.bottom
-  const highestValue = Math.max(...visibleData.map((point) => point.value), 1)
+  const highestValue = Math.max(...plotData.map((point) => point.value), 1)
   const yMax = unit === 'ms' ? highestValue * 1.15 : Math.ceil(highestValue * 1.15)
   const timeSpan = Math.max(windowEnd - windowStart, 1)
-  const points = visibleData.map((point) => ({ ...point, x: padding.left + ((point.timestamp - windowStart) / timeSpan) * chartWidth, y: padding.top + chartHeight - (point.value / yMax) * chartHeight }))
-  const segments = splitSegments(points, gapThresholdMs)
+  const points = plotData.map((point) => ({ ...point, x: padding.left + ((point.timestamp - windowStart) / timeSpan) * chartWidth, y: padding.top + chartHeight - (point.value / yMax) * chartHeight }))
+  const segments = isZeroBaseline ? [points] : splitSegments(points, gapThresholdMs)
   const hoveredPoint = closestPoint(points, hoverTimestamp)
   const hoverX = hoverTimestamp === null ? null : padding.left + ((Math.min(Math.max(hoverTimestamp, windowStart), windowEnd) - windowStart) / timeSpan) * chartWidth
   const yDivisions = unit === 'ms' ? 4 : Math.min(4, yMax)
