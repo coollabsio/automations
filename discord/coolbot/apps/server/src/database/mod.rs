@@ -15,6 +15,7 @@ pub mod private_details;
 pub mod recovery;
 pub mod suggestions;
 pub mod support_posts;
+pub mod verification;
 
 use std::{fs, path::Path, time::Duration};
 

@@ -16,7 +16,27 @@ pub struct Config {
     pub paging: PagingConfig,
     pub honeypot: HoneypotConfig,
     pub contributors: ContributorConfig,
+    pub verification: VerificationConfig,
     pub products: BTreeMap<String, ProductConfig>,
+}
+
+#[derive(Clone, Debug, Deserialize)]
+pub struct VerificationConfig {
+    pub enabled: bool,
+    channel_id: Option<String>,
+    role_id: String,
+}
+
+impl VerificationConfig {
+    pub fn channel_id(&self) -> Result<Option<ChannelId>> {
+        self.channel_id
+            .as_deref()
+            .map(|id| parse_id(id, "verification.channel_id").map(ChannelId::new))
+            .transpose()
+    }
+    pub fn role_id(&self) -> Result<RoleId> {
+        parse_id(&self.role_id, "verification.role_id").map(RoleId::new)
+    }
 }
 
 #[derive(Clone, Debug, Deserialize)]
@@ -315,6 +335,10 @@ impl Config {
         self.authorization.authorized_role_id()?;
         self.private_details.channel_id()?;
         self.contributors.role_id()?;
+        self.verification.role_id()?;
+        if self.verification.enabled && self.verification.channel_id()?.is_none() {
+            bail!("verification.channel_id is required when verification is enabled");
+        }
         if self.contributors.enabled && self.contributors.repositories.is_empty() {
             bail!("contributors.repositories must not be empty when enabled");
         }
