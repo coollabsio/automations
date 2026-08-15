@@ -222,6 +222,10 @@ fn table_purposes() -> HashMap<&'static str, &'static str> {
             "Developer review workflow history",
         ),
         (
+            "documentation_sync_history",
+            "Documentation synchronization history",
+        ),
+        (
             "activity_logs",
             "Structured dashboard activity and error history",
         ),

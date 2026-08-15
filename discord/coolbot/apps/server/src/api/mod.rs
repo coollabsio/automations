@@ -2,6 +2,7 @@ mod commands;
 mod database;
 mod developer_reviews;
 mod discord;
+mod knowledge_base;
 mod logs;
 mod members;
 mod paging;
@@ -28,6 +29,13 @@ pub async fn serve(state: Arc<State>) -> Result<()> {
         .route("/api/developer-reviews", get(developer_reviews::list))
         .route("/api/members", get(members::snapshot))
         .route("/api/logs", get(logs::list))
+        .route("/api/knowledge-base/entries", get(knowledge_base::entries))
+        .route("/api/knowledge-base/history", get(knowledge_base::history))
+        .route(
+            "/api/knowledge-base/configuration",
+            get(knowledge_base::configuration),
+        )
+        .route("/api/knowledge-base/sync", post(knowledge_base::sync))
         .route("/api/paging/pages", get(paging::pages))
         .route("/api/paging/configuration", get(paging::configuration))
         .route("/api/posts", get(posts::list))

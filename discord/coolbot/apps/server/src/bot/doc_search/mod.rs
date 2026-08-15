@@ -17,6 +17,7 @@ use crate::{
     database::documentation::{self, Entry},
 };
 
+pub(crate) use sync::run as sync_documentation;
 pub use sync::start;
 
 pub async fn command(ctx: &Context, command: &CommandInteraction, state: &State) -> Result<()> {
@@ -118,7 +119,8 @@ pub async fn sync_command(
         .await;
     };
     command.defer_ephemeral(&ctx.http).await?;
-    let outcome = sync::run(state, product).await?;
+    let trigger = command.user.display_name();
+    let outcome = sync::run(state, product, trigger).await?;
     let status = if outcome.updated {
         "Updated"
     } else {

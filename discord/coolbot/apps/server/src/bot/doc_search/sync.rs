@@ -41,7 +41,7 @@ pub fn start(ctx: Context, state: Arc<State>) {
         let state = Arc::clone(&state);
         tokio::spawn(async move {
             loop {
-                if let Err(error) = run(&state, &product).await {
+                if let Err(error) = run(&state, &product, "Scheduled sync").await {
                     error!(product = %product, %error, "Documentation synchronization failed");
                     support_post::report_error(
                         &ctx,
@@ -56,7 +56,34 @@ pub fn start(ctx: Context, state: Arc<State>) {
     }
 }
 
-pub async fn run(state: &State, product: &str) -> Result<Outcome> {
+pub async fn run(state: &State, product: &str, triggered_by: &str) -> Result<Outcome> {
+    let result = run_inner(state, product).await;
+    let (status, count, detail) = match &result {
+        Ok(outcome) => (
+            if outcome.updated {
+                "updated"
+            } else {
+                "unchanged"
+            },
+            outcome.count,
+            None,
+        ),
+        Err(error) => ("failed", 0, Some(format!("{error:#}"))),
+    };
+    documentation::record_sync(
+        &state.database,
+        product,
+        status,
+        count,
+        triggered_by,
+        detail.as_deref(),
+    )
+    .await?;
+    state.notify_documentation_update();
+    result
+}
+
+async fn run_inner(state: &State, product: &str) -> Result<Outcome> {
     let config = state
         .config
         .products

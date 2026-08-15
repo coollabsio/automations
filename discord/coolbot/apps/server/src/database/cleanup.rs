@@ -83,8 +83,10 @@ pub async fn run(database: &SqlitePool) -> Result<CleanupStatus> {
             .bind(started_at / 1_000 - THIRTY_DAYS_SECONDS).execute(&mut *transaction).await?;
         let reviews = sqlx::query("DELETE FROM developer_review_history WHERE resolved_at IS NOT NULL AND resolved_at < ?")
             .bind(started_at / 1_000 - REVIEW_RETENTION_SECONDS).execute(&mut *transaction).await?;
+        let documentation = sqlx::query("DELETE FROM documentation_sync_history WHERE synced_at < ?")
+            .bind(started_at / 1_000 - REVIEW_RETENTION_SECONDS).execute(&mut *transaction).await?;
         transaction.commit().await?;
-        Ok::<u64, sqlx::Error>(metrics.rows_affected() + suggestions.rows_affected() + pages.rows_affected() + members.rows_affected() + logs.rows_affected() + reviews.rows_affected())
+        Ok::<u64, sqlx::Error>(metrics.rows_affected() + suggestions.rows_affected() + pages.rows_affected() + members.rows_affected() + logs.rows_affected() + reviews.rows_affected() + documentation.rows_affected())
     }.await;
     match cleanup {
         Ok(rows_removed) => {
@@ -139,6 +141,12 @@ pub async fn status(database: &SqlitePool) -> Result<CleanupStatus> {
             .await?;
     let reviews_eligible = sqlx::query_scalar::<_, i64>(
         "SELECT COUNT(*) FROM developer_review_history WHERE resolved_at IS NOT NULL AND resolved_at < ?",
+    )
+    .bind(unix_millis() / 1_000 - REVIEW_RETENTION_SECONDS)
+    .fetch_one(database)
+    .await?;
+    let documentation_eligible = sqlx::query_scalar::<_, i64>(
+        "SELECT COUNT(*) FROM documentation_sync_history WHERE synced_at < ?",
     )
     .bind(unix_millis() / 1_000 - REVIEW_RETENTION_SECONDS)
     .fetch_one(database)
@@ -210,6 +218,14 @@ pub async fn status(database: &SqlitePool) -> Result<CleanupStatus> {
                 purpose: "Resolved developer review workflow history",
                 retention: "90 days",
                 eligible_rows: reviews_eligible,
+                last_cleanup_at: last_completed_at,
+                state: "Enabled",
+            },
+            CleanupPolicy {
+                dataset: "documentation_sync_history",
+                purpose: "Documentation synchronization history",
+                retention: "90 days",
+                eligible_rows: documentation_eligible,
                 last_cleanup_at: last_completed_at,
                 state: "Enabled",
             },

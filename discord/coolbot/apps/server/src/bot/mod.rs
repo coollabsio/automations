@@ -48,6 +48,7 @@ pub struct State {
     pub(crate) guild_id: GuildId,
     dashboard_context: OnceLock<serenity::all::Context>,
     command_updates: broadcast::Sender<()>,
+    documentation_updates: broadcast::Sender<()>,
     member_updates: broadcast::Sender<()>,
     log_updates: broadcast::Sender<()>,
     paging_updates: broadcast::Sender<()>,
@@ -81,6 +82,7 @@ pub struct Handler {
 
 pub async fn run(settings: Settings, database: SqlitePool) -> Result<()> {
     let (command_updates, _) = broadcast::channel(32);
+    let (documentation_updates, _) = broadcast::channel(32);
     let (member_updates, _) = broadcast::channel(32);
     let (log_updates, _) = broadcast::channel(32);
     let (paging_updates, _) = broadcast::channel(32);
@@ -90,6 +92,7 @@ pub async fn run(settings: Settings, database: SqlitePool) -> Result<()> {
         guild_id: settings.config.discord.guild_id()?,
         dashboard_context: OnceLock::new(),
         command_updates,
+        documentation_updates,
         member_updates,
         log_updates,
         paging_updates,
@@ -173,6 +176,23 @@ impl State {
 
     pub(crate) fn notify_command_update(&self) {
         let _ = self.command_updates.send(());
+    }
+
+    pub(crate) fn documentation_events(&self) -> broadcast::Receiver<()> {
+        self.documentation_updates.subscribe()
+    }
+
+    pub(crate) fn notify_documentation_update(&self) {
+        let _ = self.documentation_updates.send(());
+    }
+
+    pub(crate) async fn sync_documentation(
+        &self,
+        product: &str,
+        trigger: &str,
+    ) -> anyhow::Result<()> {
+        doc_search::sync_documentation(self, product, trigger).await?;
+        Ok(())
     }
 
     pub(crate) fn current_members(&self) -> u64 {

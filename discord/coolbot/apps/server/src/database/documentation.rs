@@ -67,3 +67,42 @@ async fn insert(
         .await?;
     Ok(())
 }
+
+#[derive(FromRow)]
+pub struct SyncRecord {
+    pub id: i64,
+    pub product: String,
+    pub status: String,
+    pub entry_count: i64,
+    pub triggered_by: String,
+    pub detail: Option<String>,
+    pub synced_at: i64,
+}
+
+pub async fn record_sync(
+    pool: &SqlitePool,
+    product: &str,
+    status: &str,
+    entry_count: usize,
+    triggered_by: &str,
+    detail: Option<&str>,
+) -> Result<()> {
+    sqlx::query("INSERT INTO documentation_sync_history (product, status, entry_count, triggered_by, detail) VALUES (?, ?, ?, ?, ?)")
+        .bind(product).bind(status).bind(entry_count as i64).bind(triggered_by).bind(detail).execute(pool).await?;
+    Ok(())
+}
+
+pub async fn history(
+    pool: &SqlitePool,
+    query: &str,
+    status: &str,
+    limit: i64,
+    offset: i64,
+) -> Result<(Vec<SyncRecord>, i64)> {
+    let pattern = format!("%{}%", query.trim());
+    let rows = sqlx::query_as::<_, SyncRecord>("SELECT id, product, status, entry_count, triggered_by, detail, synced_at FROM documentation_sync_history WHERE (? = 'all' OR status = ?) AND (? = '%%' OR product LIKE ? OR triggered_by LIKE ? OR COALESCE(detail, '') LIKE ?) ORDER BY synced_at DESC, id DESC LIMIT ? OFFSET ?")
+        .bind(status).bind(status).bind(&pattern).bind(&pattern).bind(&pattern).bind(&pattern).bind(limit).bind(offset).fetch_all(pool).await?;
+    let total = sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM documentation_sync_history WHERE (? = 'all' OR status = ?) AND (? = '%%' OR product LIKE ? OR triggered_by LIKE ? OR COALESCE(detail, '') LIKE ?)")
+        .bind(status).bind(status).bind(&pattern).bind(&pattern).bind(&pattern).bind(&pattern).fetch_one(pool).await?;
+    Ok((rows, total))
+}

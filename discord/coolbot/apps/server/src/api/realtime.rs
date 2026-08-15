@@ -32,6 +32,7 @@ pub async fn upgrade(State(state): State<Arc<BotState>>, websocket: WebSocketUpg
 async fn run(mut socket: WebSocket, state: Arc<BotState>) {
     let mut stats_events = state.stats_events();
     let mut command_events = state.command_events();
+    let mut documentation_events = state.documentation_events();
     let mut member_events = state.member_events();
     let mut log_events = state.log_events();
     let mut paging_events = state.paging_events();
@@ -40,6 +41,7 @@ async fn run(mut socket: WebSocket, state: Arc<BotState>) {
     heartbeat.tick().await;
     let mut stats_subscribed = false;
     let mut commands_subscribed = false;
+    let mut documentation_subscribed = false;
     let mut members_subscribed = false;
     let mut logs_subscribed = false;
     let mut paging_subscribed = false;
@@ -52,6 +54,7 @@ async fn run(mut socket: WebSocket, state: Arc<BotState>) {
                         let subscribing = message.action == "subscribe";
                         stats_subscribed = subscribing && message.topics.iter().any(|topic| topic == "stats");
                         commands_subscribed = subscribing && message.topics.iter().any(|topic| topic == "commands");
+                        documentation_subscribed = subscribing && message.topics.iter().any(|topic| topic == "knowledge-base");
                         members_subscribed = subscribing && message.topics.iter().any(|topic| topic == "members");
                         logs_subscribed = subscribing && message.topics.iter().any(|topic| topic == "logs");
                         paging_subscribed = subscribing && message.topics.iter().any(|topic| topic == "paging");
@@ -68,6 +71,11 @@ async fn run(mut socket: WebSocket, state: Arc<BotState>) {
             },
             event = command_events.recv(), if commands_subscribed => {
                 if event.is_err() || send_update(&mut socket, "commands", "commands.updated").await.is_err() {
+                    break;
+                }
+            },
+            event = documentation_events.recv(), if documentation_subscribed => {
+                if event.is_err() || send_update(&mut socket, "knowledge-base", "knowledge-base.updated").await.is_err() {
                     break;
                 }
             },
