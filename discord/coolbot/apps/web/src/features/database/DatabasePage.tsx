@@ -4,6 +4,7 @@ import { ConfigurationRow } from '../../components/settings/ConfigurationRow'
 import { TablePagination } from '../../components/tables/TablePagination'
 import { TableToolbar } from '../../components/tables/TableToolbar'
 import { usePagination } from '../../components/tables/usePagination'
+import { useCleanupStatus } from './useCleanupStatus'
 import { cleanupPolicies, databaseTables, migrations, type CleanupPolicy, type DatabaseTable, type Migration } from './databaseData'
 
 type DatabasePageProps = { path: string; onNavigate: (path: string) => void }
@@ -46,8 +47,9 @@ function Migrations({ rows, pagination }: { rows: Migration[]; pagination: Retur
 }
 
 function Cleanup({ rows, pagination, query, onQueryChange }: { rows: CleanupPolicy[]; pagination: ReturnType<typeof usePagination<CleanupPolicy>>['pagination']; query: string; onQueryChange: (query: string) => void }) {
+  const status = useCleanupStatus()
   const eligibleRows = cleanupPolicies.reduce((total, policy) => total + policy.eligibleRows, 0)
-  return <><section className="stats-summary cleanup-summary"><Summary label="State" value="Enabled" /><Summary label="Schedule" value="Daily at 3:00 AM" /><Summary label="Next run" value="In 7 hours" /><Summary label="Eligible rows" value={eligibleRows.toLocaleString()} /><Summary label="Last removed" value="27 rows" /><Summary label="Last reclaimed" value="16 KB" /></section><TableToolbar placeholder="Search cleanup policies" query={query} onQueryChange={onQueryChange} filters={['All policies', 'Enabled', 'Paused', 'Has eligible rows']} sorts={['Most eligible', 'Shortest retention', 'Dataset']} /><div className="table-shell"><table className="posts-table cleanup-table"><thead><tr><th>Dataset</th><th>Cleanup target</th><th>Retention</th><th>Eligible rows</th><th>Last cleanup</th><th>State</th></tr></thead><tbody>{rows.map((policy) => <tr key={policy.dataset}><td><code className="database-object-name">{policy.dataset}</code></td><td>{policy.purpose}</td><td>{policy.retention}</td><td>{policy.eligibleRows.toLocaleString()}</td><td>{policy.lastCleanup}</td><td><span className={`status ${policy.state === 'Enabled' ? 'solved' : ''}`}>{policy.state}</span></td></tr>)}</tbody></table><TablePagination {...pagination} /></div></>
+  return <><section className="stats-summary cleanup-summary"><Summary label="Task state" value={formatCleanupState(status?.status)} /><Summary label="Schedule" value="Every 24 hours" /><Summary label="Next run" value={formatTimestamp(status?.nextRunAt)} /><Summary label="Eligible rows" value={eligibleRows.toLocaleString()} /><Summary label="Last removed" value={status ? `${status.rowsRemoved.toLocaleString()} rows` : '—'} /><Summary label="Last completed" value={formatTimestamp(status?.lastCompletedAt)} /></section><TableToolbar placeholder="Search cleanup policies" query={query} onQueryChange={onQueryChange} filters={['All policies', 'Enabled', 'Paused', 'Has eligible rows']} sorts={['Most eligible', 'Shortest retention', 'Dataset']} /><div className="table-shell"><table className="posts-table cleanup-table"><thead><tr><th>Dataset</th><th>Cleanup target</th><th>Retention</th><th>Eligible rows</th><th>Last cleanup</th><th>State</th></tr></thead><tbody>{rows.map((policy) => <tr key={policy.dataset}><td><code className="database-object-name">{policy.dataset}</code></td><td>{policy.purpose}</td><td>{policy.retention}</td><td>{policy.eligibleRows.toLocaleString()}</td><td>{policy.lastCleanup}</td><td><span className={`status ${policy.state === 'Enabled' ? 'solved' : ''}`}>{policy.state}</span></td></tr>)}</tbody></table><TablePagination {...pagination} /></div></>
 }
 
 function DatabaseConfiguration() {
@@ -64,4 +66,15 @@ function description(view: DatabaseView) {
   if (view === 'cleanup') return 'Retention policies that remove obsolete workflow and operational data'
   if (view === 'configuration') return 'SQLite integrity, WAL, and query planner configuration'
   return 'SQLite storage health and activity for the current environment'
+}
+
+
+function formatCleanupState(status?: string) {
+  if (!status) return 'Loading'
+  return status.charAt(0).toUpperCase() + status.slice(1)
+}
+
+function formatTimestamp(timestamp?: number | null) {
+  if (!timestamp) return '—'
+  return new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }).format(timestamp)
 }

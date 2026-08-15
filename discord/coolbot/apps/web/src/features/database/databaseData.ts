@@ -3,6 +3,8 @@ export type Migration = { version: number; name: string; state: 'Applied'; appli
 export type CleanupPolicy = { dataset: string; purpose: string; retention: string; eligibleRows: number; lastCleanup: string; state: 'Enabled' | 'Paused' }
 
 export const databaseTables: DatabaseTable[] = [
+  { name: 'metric_samples', purpose: 'Minute-bucket bot statistics retained for dashboard history', rows: 0, size: '12 KB', lastWrite: 'Waiting for data', state: 'Empty' },
+  { name: 'database_cleanup_status', purpose: 'Latest background cleanup task status', rows: 1, size: '12 KB', lastWrite: 'At startup', state: 'Healthy' },
   { name: 'app_metadata', purpose: 'Application-level key/value state', rows: 4, size: '12 KB', lastWrite: 'Today at 8:00 AM', state: 'Healthy' },
   { name: 'scheduled_post_closures', purpose: 'Solved posts waiting for automatic closure', rows: 7, size: '12 KB', lastWrite: '14 min ago', state: 'Healthy' },
   { name: 'solved_suggestions', purpose: 'Per-post solved suggestion cooldowns', rows: 84, size: '20 KB', lastWrite: '26 min ago', state: 'Healthy' },
@@ -19,6 +21,7 @@ export const databaseTables: DatabaseTable[] = [
 ]
 
 export const migrations: Migration[] = [
+  { version: 11, name: 'persistent metrics', state: 'Applied', appliedAt: 'At startup', duration: '—' },
   { version: 10, name: 'page requester name', state: 'Applied', appliedAt: 'Aug 13 at 3:25 PM', duration: '2 ms' },
   { version: 9, name: 'pages', state: 'Applied', appliedAt: 'Aug 13 at 3:24 PM', duration: '4 ms' },
   { version: 8, name: 'documentation', state: 'Applied', appliedAt: 'Aug 12 at 11:08 AM', duration: '3 ms' },
@@ -32,6 +35,7 @@ export const migrations: Migration[] = [
 ]
 
 export const cleanupPolicies: CleanupPolicy[] = [
+  { dataset: 'metric_samples', purpose: 'Expired dashboard metric buckets', retention: '24 hours', eligibleRows: 0, lastCleanup: 'Managed by server', state: 'Enabled' },
   { dataset: 'solved_suggestions', purpose: 'Expired suggestion cooldown records', retention: '30 days', eligibleRows: 12, lastCleanup: 'Today at 3:00 AM', state: 'Enabled' },
   { dataset: 'scheduled_post_closures', purpose: 'Completed or obsolete closure tasks', retention: '7 days', eligibleRows: 0, lastCleanup: 'Today at 3:00 AM', state: 'Enabled' },
   { dataset: 'post_recovery_tasks', purpose: 'Completed post recovery tasks', retention: '30 days', eligibleRows: 1, lastCleanup: 'Today at 3:00 AM', state: 'Enabled' },
