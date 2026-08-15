@@ -3,7 +3,7 @@ import { DiscordIcon } from '../../components/icons/DiscordIcon'
 import { ArrowRight } from 'reicon-react'
 import { TablePagination } from '../../components/tables/TablePagination'
 import { PostsToolbar, type PostSort } from './PostsToolbar'
-import { usePosts } from './usePosts'
+import { preloadPostDetail, usePosts } from './usePosts'
 
 function statusClass(status: string) {
   if (status === 'Solved') return 'solved'
@@ -19,6 +19,11 @@ export function PostsPage({ onNavigate }: { onNavigate: (path: string) => void }
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(10)
   const postData = usePosts({ query, product, status, sort, page, pageSize })
+
+  async function openPost(id: string) {
+    await preloadPostDetail(id)
+    onNavigate(`/posts/${id}`)
+  }
 
   return (
     <>
@@ -39,7 +44,7 @@ export function PostsPage({ onNavigate }: { onNavigate: (path: string) => void }
               {(postData?.items ?? []).map((post) => (
                 <tr key={post.id}>
                   <td>
-                    <a className="post-title post-title-link" href={`/posts/${post.id}`} onClick={(event) => { event.preventDefault(); onNavigate(`/posts/${post.id}`) }}>{post.title}</a>
+                    <a className="post-title post-title-link" href={`/posts/${post.id}`} onPointerEnter={() => void preloadPostDetail(post.id)} onFocus={() => void preloadPostDetail(post.id)} onClick={(event) => { event.preventDefault(); void openPost(post.id) }}>{post.title}</a>
                   </td>
                   <td><div className="owner"><img loading="lazy" className="owner-avatar" src={post.avatarUrl ?? 'https://cdn.discordapp.com/embed/avatars/0.png'} alt="" />{post.owner}</div></td>
                   <td><span className="product"><span className="product-dot" style={{ background: productColor(post.product) }} />{displayName(post.product)}</span></td>
@@ -48,7 +53,7 @@ export function PostsPage({ onNavigate }: { onNavigate: (path: string) => void }
                   <td>
                     <div className="row-actions">
                       <a className="table-action" href={post.discordUrl} target="_blank" rel="noreferrer" aria-label={`Open ${post.title} in Discord`} title="Open in Discord"><DiscordIcon size={14} /></a>
-                      <a className="table-action" href={`/posts/${post.id}`} aria-label={`View ${post.title}`} title="View post details" onClick={(event) => { event.preventDefault(); onNavigate(`/posts/${post.id}`) }}><ArrowRight size={14} /></a>
+                      <a className="table-action" href={`/posts/${post.id}`} aria-label={`View ${post.title}`} title="View post details" onPointerEnter={() => void preloadPostDetail(post.id)} onFocus={() => void preloadPostDetail(post.id)} onClick={(event) => { event.preventDefault(); void openPost(post.id) }}><ArrowRight size={14} /></a>
                     </div>
                   </td>
                 </tr>

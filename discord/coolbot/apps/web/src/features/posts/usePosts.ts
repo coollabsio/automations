@@ -3,6 +3,8 @@ import type { PostSort } from './PostsToolbar'
 
 const POLL_INTERVAL_MS = 15_000
 const MAX_RECONNECT_MS = 30_000
+const postDetailCache = new Map<string, PostDetail>()
+const postDetailRequests = new Map<string, Promise<PostDetail | null>>()
 
 export type SupportPostRecord = {
   id: string
@@ -55,6 +57,24 @@ export async function loadDeveloperReviewUsers(id: string) {
   const response = await fetch(`/api/posts/${id}/developer-review-users`)
   if (!response.ok) throw new Error(await response.text() || `Users request failed with ${response.status}`)
   return response.json() as Promise<{ id: string; name: string; avatarUrl: string }[]>
+}
+
+export function preloadPostDetail(id: string) {
+  const cached = postDetailCache.get(id)
+  if (cached) return Promise.resolve(cached)
+  const pending = postDetailRequests.get(id)
+  if (pending) return pending
+  const request = fetch(`/api/posts/${id}`)
+    .then(async (response) => {
+      if (!response.ok) return null
+      const detail = await response.json() as PostDetail
+      postDetailCache.set(id, detail)
+      return detail
+    })
+    .catch(() => null)
+    .finally(() => postDetailRequests.delete(id))
+  postDetailRequests.set(id, request)
+  return request
 }
 
 export function usePosts(parameters: { query: string; product: string; status: string; sort: PostSort; page: number; pageSize: number }) {
@@ -134,7 +154,7 @@ export function usePosts(parameters: { query: string; product: string; status: s
 }
 
 export function usePostDetail(id: string) {
-  const [detail, setDetail] = useState<PostDetail | null>(null)
+  const [detail, setDetail] = useState<PostDetail | null>(() => postDetailCache.get(id) ?? null)
   useEffect(() => {
     let disposed = false
     let socket: WebSocket | null = null
@@ -145,6 +165,7 @@ export function usePostDetail(id: string) {
         const response = await fetch(`/api/posts/${id}`)
         if (!response.ok) return false
         const next = await response.json() as PostDetail
+        postDetailCache.set(id, next)
         if (!disposed) setDetail(next)
         return true
       } catch { return false }
