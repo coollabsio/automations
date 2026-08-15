@@ -53,10 +53,11 @@ pub async fn upsert(database: &SqlitePool, post: &SupportPost<'_>) -> Result<()>
         )
         .await?;
     } else if previous.as_deref() != Some(post.status) {
+        let kind = format!("status:{}", post.status.to_lowercase().replace(' ', "-"));
         super::post_timeline::record(
             database,
             post.thread_id,
-            "status",
+            &kind,
             &format!("Post status changed to {}.", post.status),
             post.updated_at,
         )

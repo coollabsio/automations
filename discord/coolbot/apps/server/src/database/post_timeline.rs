@@ -29,6 +29,6 @@ pub async fn record(
 }
 
 pub async fn list(database: &SqlitePool, thread_id: i64) -> Result<Vec<Event>> {
-    Ok(sqlx::query_as("SELECT kind, description, occurred_at FROM post_timeline WHERE thread_id = ? ORDER BY occurred_at DESC LIMIT 50")
+    Ok(sqlx::query_as("SELECT kind, description, occurred_at FROM (SELECT id, kind, description, occurred_at FROM post_timeline WHERE thread_id = ? ORDER BY occurred_at DESC, id DESC LIMIT 50) ORDER BY occurred_at ASC, id ASC")
         .bind(thread_id).fetch_all(database).await?)
 }

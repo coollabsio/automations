@@ -98,11 +98,20 @@ struct TimelineEvent {
 pub struct ActionRequest {
     action: String,
     user_type: Option<String>,
+    user_id: Option<u64>,
 }
 
 #[derive(Serialize)]
 pub struct ActionResult {
     message: &'static str,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ReviewMember {
+    id: u64,
+    name: String,
+    avatar_url: String,
 }
 
 #[derive(FromRow)]
@@ -162,6 +171,20 @@ pub async fn action(
             ))?;
             crate::bot::developer_review::dashboard(ctx, &state, thread_id, user_type).await
         }
+        "developer-review-request" => {
+            let user_type = request.user_type.as_deref().ok_or((
+                StatusCode::BAD_REQUEST,
+                "A developer-review user type is required.".to_owned(),
+            ))?;
+            let user_id = request.user_id.map(serenity::all::UserId::new).ok_or((
+                StatusCode::BAD_REQUEST,
+                "A post follower is required.".to_owned(),
+            ))?;
+            crate::bot::developer_review::dashboard_request_details(
+                ctx, &state, thread_id, user_type, user_id,
+            )
+            .await
+        }
         _ => return Err((StatusCode::BAD_REQUEST, "Unknown post action.".to_owned())),
     };
     result.map_err(|error| (StatusCode::BAD_REQUEST, format!("{error:#}")))?;
@@ -173,6 +196,10 @@ pub async fn action(
         "request-details" => Some((
             "information",
             "Additional information was requested from the dashboard.",
+        )),
+        "developer-review-request" => Some((
+            "information",
+            "Developer review details were requested from a post follower.",
         )),
         _ => None,
     };
@@ -191,6 +218,29 @@ pub async fn action(
     Ok(Json(ActionResult {
         message: "Action completed.",
     }))
+}
+
+pub async fn review_members(
+    State(state): State<Arc<BotState>>,
+    Path(id): Path<u64>,
+) -> Result<Json<Vec<ReviewMember>>, (StatusCode, String)> {
+    let members = crate::bot::developer_review::dashboard_members(
+        state.dashboard_context().map_err(internal_error)?,
+        &state,
+        ChannelId::new(id),
+    )
+    .await
+    .map_err(internal_error)?;
+    Ok(Json(
+        members
+            .into_iter()
+            .map(|member| ReviewMember {
+                id: member.id,
+                name: member.name,
+                avatar_url: member.avatar_url,
+            })
+            .collect(),
+    ))
 }
 
 async fn load(state: &BotState, parameters: Parameters) -> Result<PostList> {

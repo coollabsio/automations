@@ -29,6 +29,10 @@ pub async fn serve(state: Arc<State>) -> Result<()> {
         .route("/api/posts", get(posts::list))
         .route("/api/posts/{id}", get(posts::detail))
         .route("/api/posts/{id}/actions", post(posts::action))
+        .route(
+            "/api/posts/{id}/developer-review-users",
+            get(posts::review_members),
+        )
         .route("/api/settings", get(settings::snapshot))
         .route("/api/discord/intents", get(discord::intents))
         .route("/api/database", get(database::snapshot))

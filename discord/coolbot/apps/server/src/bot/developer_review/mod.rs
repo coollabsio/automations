@@ -29,6 +29,65 @@ pub(crate) async fn dashboard(
     workflow::escalate(ctx, state, thread_id, actor, user_type, None).await
 }
 
+pub(crate) struct DashboardMember {
+    pub id: u64,
+    pub name: String,
+    pub avatar_url: String,
+}
+
+pub(crate) async fn dashboard_members(
+    ctx: &Context,
+    state: &State,
+    thread_id: ChannelId,
+) -> Result<Vec<DashboardMember>> {
+    let members = load_thread_members(ctx, state, thread_id).await?;
+    Ok(members
+        .into_iter()
+        .map(|member| DashboardMember {
+            id: member.user.id.get(),
+            name: member.display_name().to_owned(),
+            avatar_url: member.user.face(),
+        })
+        .collect())
+}
+
+pub(crate) async fn dashboard_request_details(
+    ctx: &Context,
+    state: &State,
+    thread_id: ChannelId,
+    user_type: &str,
+    target: UserId,
+) -> Result<()> {
+    validate_type(ctx, state, thread_id, user_type).await?;
+    let members = load_thread_members(ctx, state, thread_id).await?;
+    if !members.iter().any(|member| member.user.id == target) {
+        anyhow::bail!("selected user is not following this post");
+    }
+    let actor = state
+        .user_id
+        .get()
+        .copied()
+        .context("bot user ID is unavailable")?;
+    let message = thread_id
+        .send_message(
+            &ctx.http,
+            presentation::details_request(actor, target)
+                .allowed_mentions(CreateAllowedMentions::new().users([target])),
+        )
+        .await?;
+    developer_reviews::save_request(
+        &state.database,
+        &Request {
+            thread_id,
+            target_user_id: target,
+            staff_user_id: actor,
+            user_type: user_type.to_owned(),
+            request_message_id: message.id,
+        },
+    )
+    .await
+}
+
 pub async fn command(ctx: &Context, command: &CommandInteraction, state: &State) -> Result<()> {
     let Some((_, product, forum, thread)) = context(ctx, state, command.channel_id).await? else {
         return reply(
@@ -359,13 +418,31 @@ async fn thread_member_options(
     state: &State,
     thread_id: ChannelId,
 ) -> Result<Vec<serenity::all::CreateSelectMenuOption>> {
+    let members = load_thread_members(ctx, state, thread_id).await?;
+    Ok(members
+        .into_iter()
+        .take(25)
+        .map(|member| {
+            serenity::all::CreateSelectMenuOption::new(
+                member.display_name().chars().take(100).collect::<String>(),
+                member.user.id.to_string(),
+            )
+        })
+        .collect())
+}
+
+async fn load_thread_members(
+    ctx: &Context,
+    state: &State,
+    thread_id: ChannelId,
+) -> Result<Vec<serenity::all::Member>> {
     let members = thread_id
         .get_thread_members(&ctx.http)
         .await
         .context("failed to load users following the post")?;
-    let mut options = Vec::new();
+    let mut resolved = Vec::new();
     for thread_member in members {
-        if options.len() == 25 {
+        if resolved.len() == 25 {
             break;
         }
         let member = match thread_member.member {
@@ -382,19 +459,9 @@ async fn thread_member_options(
         if member.user.bot {
             continue;
         }
-        let label = member
-            .nick
-            .as_deref()
-            .unwrap_or(&member.user.name)
-            .chars()
-            .take(100)
-            .collect::<String>();
-        options.push(serenity::all::CreateSelectMenuOption::new(
-            label,
-            member.user.id.to_string(),
-        ));
+        resolved.push(member);
     }
-    Ok(options)
+    Ok(resolved)
 }
 
 fn modal_values(modal: &ModalInteraction) -> Vec<(String, String)> {
