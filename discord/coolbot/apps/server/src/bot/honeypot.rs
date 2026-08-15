@@ -158,10 +158,10 @@ fn warning_payload(count: i64) -> serde_json::Value {
             "type": 17,
             "accent_color": 15773746,
             "components": [
-                { "type": 9, "components": [{ "type": 10, "content": "# DO NOT SEND MESSAGES IN THIS CHANNEL" }], "accessory": { "type": 11, "media": { "url": "https://honeypot.riskymh.dev/honeypot.png" }, "description": "Honey pot" } },
+                { "type": 10, "content": "# DO NOT SEND MESSAGES IN THIS CHANNEL" },
                 { "type": 14, "divider": true, "spacing": 1 },
                 { "type": 10, "content": "This channel is used to catch compromised accounts and spam bots. **Any message sent here will result in automatic removal.**" },
-                { "type": 1, "components": [{ "type": 2, "style": 2, "custom_id": "honeypot_count", "label": format!("Bans: {count}"), "emoji": { "name": "🍯" }, "disabled": true }] }
+                { "type": 1, "components": [{ "type": 2, "style": 2, "custom_id": "honeypot_count", "label": format!("Kicks: {count}"), "emoji": { "name": "🍯" }, "disabled": true }] }
             ]
         }]
     })
