@@ -1,4 +1,6 @@
-import { BookOpen, Package, Server, Settings } from 'reicon-react'
+import type { ComponentType } from 'react'
+import { BookOpen, Package, Settings } from 'reicon-react'
+import { DiscordIcon } from '../../components/icons/DiscordIcon'
 import { ConfigurationRow } from '../../components/settings/ConfigurationRow'
 import { TablePagination } from '../../components/tables/TablePagination'
 import { useDiscordIntents, type DiscordIntent } from './useDiscordIntents'
@@ -7,9 +9,9 @@ import { useSettings, type SettingsSnapshot } from './useSettings'
 type SettingsPageProps = { path: string; onNavigate: (path: string) => void }
 type SettingsView = 'general' | 'discord' | 'products' | 'integrations'
 
-const views: { id: SettingsView; path: string; label: string; icon: typeof Settings }[] = [
+const views: { id: SettingsView; path: string; label: string; icon: ComponentType<{ size?: number }> }[] = [
   { id: 'general', path: '/settings', label: 'General', icon: Settings },
-  { id: 'discord', path: '/settings/discord', label: 'Discord', icon: Server },
+  { id: 'discord', path: '/settings/discord', label: 'Discord', icon: DiscordIcon },
   { id: 'products', path: '/settings/products', label: 'Products', icon: Package },
   { id: 'integrations', path: '/settings/integrations', label: 'Integrations', icon: BookOpen },
 ]
@@ -40,7 +42,7 @@ function IntentRow({ intent }: { intent: DiscordIntent }) {
 
 function ProductsSettings({ settings }: { settings: SettingsSnapshot | null }) {
   const products = settings?.products ?? []
-  return <div className="table-shell"><table className="posts-table settings-products-table"><thead><tr><th>Product</th><th>Support forums</th><th>Developer review</th><th>Documentation</th><th>User types</th></tr></thead><tbody>{products.map((product) => <tr key={product.name}><td><span className="product"><span className="product-dot" style={{ background: 'var(--fg-dim)' }} />{product.name}</span></td><td><div className="settings-detail-list">{product.forums.map((forum) => <div key={forum.channelId}><span>{forum.name}</span><code>{forum.channelId}</code></div>)}</div></td><td><span className={`status ${product.developerReview ? 'solved' : ''}`}>{enabled(product.developerReview)}</span></td><td><span className={`status ${product.documentation ? 'solved' : ''}`}>{enabled(product.documentation)}</span>{product.documentationIndex ? <div className="settings-documentation"><a href={product.documentationIndex} target="_blank" rel="noreferrer">Open index</a><span>Every {product.documentationSyncMinutes} minutes</span></div> : null}</td><td><div className="settings-user-types">{product.developerReviewUserTypes.length > 0 ? product.developerReviewUserTypes.map((userType) => <span className="metadata-badge" key={userType}>{userType}</span>) : 'Not configured'}</div></td></tr>)}</tbody></table><TablePagination total={products.length} /></div>
+  return <div className="table-shell"><table className="posts-table settings-products-table"><thead><tr><th>Product</th><th>Support forums</th><th>Developer review</th><th>Documentation</th><th>User types</th></tr></thead><tbody>{products.map((product) => <tr key={product.name}><td><span className="product"><span className="product-dot" style={{ background: productColor(product.name) }} />{product.name}</span></td><td><code className="settings-forum-ids">{product.forums.map((forum) => forum.channelId).join(', ')}</code></td><td><span className={`status ${product.developerReview ? 'solved' : ''}`}>{enabled(product.developerReview)}</span></td><td><span className={`status ${product.documentation ? 'solved' : ''}`}>{enabled(product.documentation)}</span></td><td><div className="settings-user-types">{product.developerReviewUserTypes.length > 0 ? product.developerReviewUserTypes.map((userType) => <span className="metadata-badge" key={userType}>{userType}</span>) : 'Not configured'}</div></td></tr>)}</tbody></table><TablePagination total={products.length} /></div>
 }
 
 function IntegrationSettings({ settings }: { settings: SettingsSnapshot | null }) {
@@ -49,3 +51,4 @@ function IntegrationSettings({ settings }: { settings: SettingsSnapshot | null }
 }
 
 function enabled(value?: boolean) { return value === undefined ? 'Loading' : value ? 'Enabled' : 'Disabled' }
+function productColor(product: string) { return product === 'Coolify' ? '#6b16ed' : 'var(--fg-dim)' }

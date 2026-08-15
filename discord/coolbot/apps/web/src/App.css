@@ -347,11 +347,5 @@
 .settings-products-table th:nth-child(2), .settings-products-table td:nth-child(2) { width: 20rem; }
 .settings-products-table th:nth-child(3), .settings-products-table td:nth-child(3) { width: 10rem; }
 .settings-products-table th:nth-child(4), .settings-products-table td:nth-child(4) { width: 12rem; }
-.settings-detail-list { display: flex; flex-direction: column; gap: 0.5rem; }
-.settings-detail-list > div { display: flex; align-items: center; gap: 0.5rem; }
-.settings-detail-list span { min-width: 7rem; color: var(--fg-dim); font-size: 11px; }
-.settings-detail-list code { color: var(--fg-faint); font-family: var(--mono); font-size: 10px; }
-.settings-documentation { display: flex; flex-direction: column; gap: 0.2rem; margin-top: 0.45rem; font-size: 10px; }
-.settings-documentation a { width: fit-content; color: var(--fg-dim); text-decoration: underline; text-underline-offset: 2px; }
-.settings-documentation span { color: var(--fg-faint); }
+.settings-forum-ids { color: var(--fg-dim); font-family: var(--mono); font-size: 10px; }
 .settings-user-types { display: flex; flex-wrap: wrap; gap: 0.375rem; }
