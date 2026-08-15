@@ -1,14 +1,13 @@
 use std::{sync::Arc, time::Duration};
 
 use anyhow::{Context as _, Result};
-use reqwest::header::{ACCEPT, AUTHORIZATION, HeaderMap, HeaderValue};
 use serde::Deserialize;
 use serenity::all::{
     ActionRowComponent, CommandInteraction, ComponentInteraction, Context, CreateActionRow,
     CreateEmbed, CreateInputText, CreateInteractionResponse, CreateInteractionResponseMessage,
     CreateModal, InputTextStyle, ModalInteraction,
 };
-use tracing::{error, info, warn};
+use tracing::{error, info};
 
 use crate::{bot::State, database::contributors};
 
@@ -104,7 +103,7 @@ pub async fn modal(ctx: &Context, modal: &ModalInteraction, state: &State) -> Re
         )
         .await;
     };
-    let profile = match github_profile(username, state.github_token.as_deref()).await {
+    let profile = match github_profile(username).await {
         Ok(profile) => profile,
         Err(error) => {
             return edit_modal(
@@ -127,7 +126,6 @@ pub async fn modal(ctx: &Context, modal: &ModalInteraction, state: &State) -> Re
         repositories = match live_repositories(
             &profile.login,
             &state.config.contributors.repositories,
-            state.github_token.as_deref(),
         )
         .await
         {
@@ -179,14 +177,10 @@ pub fn start(state: Arc<State>) {
     {
         return;
     }
-    if state.github_token.is_none() {
-        warn!("Contributor synchronization is disabled because GITHUB_TOKEN is not configured");
-        return;
-    }
     tokio::spawn(async move {
         loop {
             if let Err(error) = sync(&state).await {
-                error!(error = %format!("{error:#}"), "Contributor synchronization failed");
+                error!(%error, "Contributor synchronization failed");
             }
             tokio::time::sleep(Duration::from_secs(
                 state.config.contributors.sync_hours * 3_600,
@@ -200,10 +194,7 @@ pub async fn sync(state: &State) -> Result<usize> {
     if !state.config.contributors.enabled {
         return Ok(0);
     }
-    let token = state.github_token.as_deref().context(
-        "GITHUB_TOKEN is required to synchronize contributors without GitHub API rate limits",
-    )?;
-    let client = github_client(Some(token))?;
+    let client = github_client()?;
     let mut unique = std::collections::HashSet::new();
     for repository in &state.config.contributors.repositories {
         match fetch_contributors(&client, repository).await {
@@ -244,31 +235,14 @@ struct SearchResult {
     total_count: u64,
 }
 
-fn github_client(token: Option<&str>) -> Result<reqwest::Client> {
-    let mut headers = HeaderMap::new();
-    headers.insert(
-        ACCEPT,
-        HeaderValue::from_static("application/vnd.github+json"),
-    );
-    headers.insert(
-        "x-github-api-version",
-        HeaderValue::from_static("2022-11-28"),
-    );
-    if let Some(token) = token {
-        headers.insert(
-            AUTHORIZATION,
-            HeaderValue::from_str(&format!("Bearer {token}"))
-                .context("GITHUB_TOKEN contains invalid header characters")?,
-        );
-    }
+fn github_client() -> Result<reqwest::Client> {
     Ok(reqwest::Client::builder()
         .user_agent("coolbot/5.0")
-        .default_headers(headers)
         .build()?)
 }
 
-async fn github_profile(username: &str, token: Option<&str>) -> Result<GitHubProfile> {
-    let response = github_client(token)?
+async fn github_profile(username: &str) -> Result<GitHubProfile> {
+    let response = github_client()?
         .get(format!("https://api.github.com/users/{username}"))
         .send()
         .await?;
@@ -299,12 +273,8 @@ async fn fetch_contributors(client: &reqwest::Client, repository: &str) -> Resul
     Ok(usernames)
 }
 
-async fn live_repositories(
-    username: &str,
-    repositories: &[String],
-    token: Option<&str>,
-) -> Result<Vec<String>> {
-    let client = github_client(token)?;
+async fn live_repositories(username: &str, repositories: &[String]) -> Result<Vec<String>> {
+    let client = github_client()?;
     let mut matched = Vec::new();
     for repository in repositories {
         let commits: Vec<serde_json::Value> = client
