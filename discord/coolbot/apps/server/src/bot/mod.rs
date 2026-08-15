@@ -1,4 +1,4 @@
-mod commands;
+pub(crate) mod commands;
 mod developer_review;
 mod doc_search;
 mod events;
@@ -43,7 +43,8 @@ pub struct State {
     pub(crate) config: Config,
     pub(crate) database: SqlitePool,
     pub(crate) environment: Environment,
-    guild_id: GuildId,
+    pub(crate) guild_id: GuildId,
+    http: OnceLock<Arc<serenity::http::Http>>,
     initialized: AtomicBool,
     incomplete_worker_started: AtomicBool,
     metrics: metrics::Metrics,
@@ -73,6 +74,7 @@ pub async fn run(settings: Settings, database: SqlitePool) -> Result<()> {
     let state = Arc::new(State {
         database: database.clone(),
         guild_id: settings.config.discord.guild_id()?,
+        http: OnceLock::new(),
         config: settings.config,
         environment: settings.environment,
         initialized: AtomicBool::new(false),
@@ -108,6 +110,10 @@ pub async fn run(settings: Settings, database: SqlitePool) -> Result<()> {
         .await
         .context("failed to create Discord client")?;
     state
+        .http
+        .set(Arc::clone(&client.http))
+        .map_err(|_| anyhow::anyhow!("Discord HTTP client was already initialized"))?;
+    state
         .shard_manager
         .set(Arc::clone(&client.shard_manager))
         .map_err(|_| anyhow::anyhow!("Discord shard manager was already initialized"))?;
@@ -120,6 +126,12 @@ pub async fn run(settings: Settings, database: SqlitePool) -> Result<()> {
 }
 
 impl State {
+    pub(crate) fn http(&self) -> anyhow::Result<&Arc<serenity::http::Http>> {
+        self.http
+            .get()
+            .context("Discord HTTP client is unavailable")
+    }
+
     pub(crate) fn intent_access_verified(&self) -> bool {
         self.initialized.load(Ordering::Acquire)
     }

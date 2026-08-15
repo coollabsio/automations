@@ -1,5 +1,6 @@
 pub mod cleanup;
 pub mod closures;
+pub mod command_statistics;
 pub mod developer_reviews;
 pub mod documentation;
 pub mod incomplete_posts;

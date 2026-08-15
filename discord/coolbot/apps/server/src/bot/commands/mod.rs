@@ -14,67 +14,97 @@ use tracing::info;
 
 use crate::bot::State;
 
-struct CommandSpec {
-    name: &'static str,
-    description: &'static str,
+pub(crate) struct CommandSpec {
+    pub name: &'static str,
+    pub description: &'static str,
+    pub access: &'static str,
+    pub scope: &'static str,
 }
 
-const COMMANDS: &[CommandSpec] = &[
+pub(crate) const COMMANDS: &[CommandSpec] = &[
     CommandSpec {
         name: "ping",
         description: "Check the bot's status",
+        access: "Everyone",
+        scope: "Server",
     },
     CommandSpec {
         name: "lock-post",
         description: "Lock the current post",
+        access: "Moderators",
+        scope: "Product forums",
     },
     CommandSpec {
         name: "close-post",
         description: "Close the current post",
+        access: "Moderators",
+        scope: "Product forums",
     },
     CommandSpec {
         name: "lock-close",
         description: "Lock and close the current post",
+        access: "Moderators",
+        scope: "Product forums",
     },
     CommandSpec {
         name: "solved",
         description: "Mark the current post as solved",
+        access: "Moderators",
+        scope: "Product forums",
     },
     CommandSpec {
         name: "suggest-to-solve-the-post",
         description: "Suggest that the post owner marks the post as solved",
+        access: "Moderators",
+        scope: "Product forums",
     },
     CommandSpec {
         name: "set-post-owner",
         description: "Set the owner of the current support post",
+        access: "Moderators",
+        scope: "Product forums",
     },
     CommandSpec {
         name: "incomplete-post",
         description: "Request missing information from the post owner",
+        access: "Moderators",
+        scope: "Product forums",
     },
     CommandSpec {
         name: "move-to-community-support",
         description: "Move a Coolify post to Community Support",
+        access: "Moderators",
+        scope: "Coolify support",
     },
     CommandSpec {
         name: "needs-dev-review",
         description: "Escalate a post for developer review",
+        access: "Moderators",
+        scope: "Product forums",
     },
     CommandSpec {
         name: "request-private-details",
         description: "Request private details from a post participant",
+        access: "Moderators",
+        scope: "Product forums",
     },
     CommandSpec {
         name: "doc-search",
         description: "Find product documentation for a support post",
+        access: "Moderators",
+        scope: "Product forums",
     },
     CommandSpec {
         name: "docs-db-sync",
         description: "Synchronize product documentation",
+        access: "Moderators",
+        scope: "Server",
     },
     CommandSpec {
         name: "page",
         description: "Alert the developer of downtime or a critical issue",
+        access: "Moderators",
+        scope: "Any channel",
     },
 ];
 

@@ -88,7 +88,28 @@ impl EventHandler for Handler {
         metrics::record_received_event(&self.state);
         match interaction {
             Interaction::Command(command) => {
-                if let Err(error) = commands::handle(&ctx, &command, &self.state).await {
+                let started_at = std::time::Instant::now();
+                let result = commands::handle(&ctx, &command, &self.state).await;
+                if let Err(error) = crate::database::command_statistics::record(
+                    &self.state.database,
+                    &command.data.name,
+                    result.is_ok(),
+                    started_at.elapsed().as_millis() as u64,
+                )
+                .await
+                {
+                    error!(command = %command.data.name, %error, "Command statistics update failed");
+                    support_post::report_error(
+                        &ctx,
+                        &self.state,
+                        format!(
+                            "Command /{} statistics update failed: {error:#}",
+                            command.data.name
+                        ),
+                    )
+                    .await;
+                }
+                if let Err(error) = result {
                     error!(command = %command.data.name, %error, "Command execution failed");
                     support_post::report_error(
                         &ctx,

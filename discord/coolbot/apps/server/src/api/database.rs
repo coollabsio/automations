@@ -204,5 +204,9 @@ fn table_purposes() -> HashMap<&'static str, &'static str> {
             "database_cleanup_status",
             "Background retention task status",
         ),
+        (
+            "command_statistics",
+            "Persistent command usage and performance totals",
+        ),
     ])
 }
