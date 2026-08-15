@@ -1,6 +1,5 @@
 export type DatabaseTable = { name: string; purpose: string; rows: number; size: string; lastWrite: string; state: 'Healthy' | 'Empty' }
 export type Migration = { version: number; name: string; state: 'Applied'; appliedAt: string; duration: string }
-export type CleanupPolicy = { dataset: string; purpose: string; retention: string; eligibleRows: number; lastCleanup: string; state: 'Enabled' | 'Paused' }
 
 export const databaseTables: DatabaseTable[] = [
   { name: 'metric_samples', purpose: 'Minute-bucket bot statistics retained for dashboard history', rows: 0, size: '12 KB', lastWrite: 'Waiting for data', state: 'Empty' },
@@ -32,14 +31,4 @@ export const migrations: Migration[] = [
   { version: 3, name: 'solved suggestions', state: 'Applied', appliedAt: 'Aug 10 at 10:17 AM', duration: '2 ms' },
   { version: 2, name: 'scheduled post closures', state: 'Applied', appliedAt: 'Aug 9 at 6:58 PM', duration: '2 ms' },
   { version: 1, name: 'initialize', state: 'Applied', appliedAt: 'Aug 9 at 2:12 PM', duration: '3 ms' },
-]
-
-export const cleanupPolicies: CleanupPolicy[] = [
-  { dataset: 'metric_samples', purpose: 'Expired dashboard metric buckets', retention: '24 hours', eligibleRows: 0, lastCleanup: 'Managed by server', state: 'Enabled' },
-  { dataset: 'solved_suggestions', purpose: 'Expired suggestion cooldown records', retention: '30 days', eligibleRows: 12, lastCleanup: 'Today at 3:00 AM', state: 'Enabled' },
-  { dataset: 'scheduled_post_closures', purpose: 'Completed or obsolete closure tasks', retention: '7 days', eligibleRows: 0, lastCleanup: 'Today at 3:00 AM', state: 'Enabled' },
-  { dataset: 'post_recovery_tasks', purpose: 'Completed post recovery tasks', retention: '30 days', eligibleRows: 1, lastCleanup: 'Today at 3:00 AM', state: 'Enabled' },
-  { dataset: 'developer_review_requests', purpose: 'Resolved developer review requests', retention: '90 days', eligibleRows: 4, lastCleanup: 'Today at 3:00 AM', state: 'Enabled' },
-  { dataset: 'private_detail_requests', purpose: 'Completed private detail requests', retention: '30 days', eligibleRows: 0, lastCleanup: 'Today at 3:00 AM', state: 'Enabled' },
-  { dataset: 'pages', purpose: 'Expired and acknowledged paging records', retention: '30 days', eligibleRows: 3, lastCleanup: 'Today at 3:00 AM', state: 'Enabled' },
 ]
