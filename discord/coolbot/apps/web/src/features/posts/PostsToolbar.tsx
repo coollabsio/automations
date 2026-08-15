@@ -13,10 +13,10 @@ type PostsToolbarProps = {
   onStatusChange: (value: string) => void
   sort: PostSort
   onSortChange: (value: PostSort) => void
+  products: string[]
 }
 
-const products = ['All products', 'Coolify', 'Shoutrrr', 'Jean']
-const statuses = ['All statuses', 'Open', 'Solved', 'Developer review']
+const statuses = ['all', 'Open', 'Solved', 'Developer review', 'Waiting for reply', 'Unanswered']
 const sorts: { label: string; value: PostSort }[] = [
   { label: 'Newest activity', value: 'newest' },
   { label: 'Oldest activity', value: 'oldest' },
@@ -28,7 +28,8 @@ export function PostsToolbar(props: PostsToolbarProps) {
   const filterMenu = useRef<HTMLDetailsElement>(null)
   const sortMenu = useRef<HTMLDetailsElement>(null)
   useCloseDropdowns(filterMenu, sortMenu)
-  const activeFilters = Number(props.product !== products[0]) + Number(props.status !== statuses[0])
+  const products = ['all', ...props.products]
+  const activeFilters = Number(props.product !== 'all') + Number(props.status !== 'all')
 
   function selectFilter(kind: 'product' | 'status', value: string) {
     if (kind === 'product') props.onProductChange(value)
@@ -52,9 +53,9 @@ export function PostsToolbar(props: PostsToolbarProps) {
         <details className="dropdown table-listbox" ref={filterMenu}>
           <summary className="listbox-trigger"><span className="listbox-trigger-label">{activeFilters > 0 ? `${activeFilters} filters` : 'All posts'}</span><ListboxChevron /></summary>
           <div className="listbox-panel filter-panel">
-            <DropdownGroup label="Product" options={products} selected={props.product} onSelect={(value) => selectFilter('product', value)} />
+            <DropdownGroup label="Product" options={products} selected={props.product} onSelect={(value) => selectFilter('product', value)} format={(value) => value === 'all' ? 'All products' : displayName(value)} />
             <div className="dropdown-divider" />
-            <DropdownGroup label="Status" options={statuses} selected={props.status} onSelect={(value) => selectFilter('status', value)} />
+            <DropdownGroup label="Status" options={statuses} selected={props.status} onSelect={(value) => selectFilter('status', value)} format={(value) => value === 'all' ? 'All statuses' : value} />
           </div>
         </details>
         <details className="dropdown table-listbox" ref={sortMenu}>
@@ -68,9 +69,11 @@ export function PostsToolbar(props: PostsToolbarProps) {
   )
 }
 
-function DropdownGroup({ label, options, selected, onSelect }: { label: string; options: string[]; selected: string; onSelect: (value: string) => void }) {
-  return <div><div className="dropdown-label">{label}</div>{options.map((option) => <DropdownOption key={option} label={option} selected={selected === option} onClick={() => onSelect(option)} />)}</div>
+function DropdownGroup({ label, options, selected, onSelect, format }: { label: string; options: string[]; selected: string; onSelect: (value: string) => void; format: (value: string) => string }) {
+  return <div><div className="dropdown-label">{label}</div>{options.map((option) => <DropdownOption key={option} label={format(option)} selected={selected === option} onClick={() => onSelect(option)} />)}</div>
 }
+
+function displayName(value: string) { return value.split(/[-_]/).map((part) => part.charAt(0).toUpperCase() + part.slice(1)).join(' ') }
 
 function DropdownOption({ label, selected, onClick }: { label: string; selected: boolean; onClick: () => void }) {
   return <button className="listbox-option" type="button" onClick={onClick}><span>{label}</span>{selected ? <Check size={14} /> : null}</button>
