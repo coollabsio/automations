@@ -361,7 +361,7 @@
 .dashboard-toast.success .toast-icon { color: var(--success); }
 .dashboard-toast.error .toast-icon { color: #f87171; }
 .dialog-backdrop { position: fixed; z-index: 120; inset: 0; display: grid; place-items: center; padding: 1rem; background: rgb(0 0 0 / 60%); backdrop-filter: blur(2px); }
-.confirm-dialog { width: min(28rem, 100%); overflow: hidden; border: 1px solid rgb(255 255 255 / 10%); border-radius: 0.5rem; background: #171717; box-shadow: 0 24px 60px rgb(0 0 0 / 55%); }
+.confirm-dialog { width: min(28rem, 100%); overflow: hidden; border: 1px solid rgb(255 255 255 / 10%); border-radius: 0.5rem; background: #111; box-shadow: 0 24px 60px rgb(0 0 0 / 55%); }
 .confirm-dialog-content { padding: 1.25rem; }
 .confirm-dialog-content h2 { margin: 0; color: var(--fg); font-size: 16px; font-weight: 600; }
 .confirm-dialog-content p { margin: 0.5rem 0 0; color: var(--fg-dim); font-size: 13px; line-height: 1.55; }
