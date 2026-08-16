@@ -163,9 +163,9 @@ async fn handle_captcha(
             state.notify_verification_update();
             let onboarding_channel = state.config.verification.onboarding_channel_id()?;
             let description = match onboarding_channel {
-                Some(channel_id) => format!(
-                    "### Verification complete!\n\nWelcome, <@{}>! You now have full access to the server.\n\nHead over to <#{}> to get started.",
-                    component.user.id, channel_id
+                Some(_) => format!(
+                    "### Verification complete!\n\nYou have passed verification, <@{}>. You now have full access to the server.\n\nSince you're new here, navigating the community may feel a little overwhelming at first. We've created a dedicated onboarding guide to help you get started.\n\nClick the button below to begin.",
+                    component.user.id
                 ),
                 None => format!(
                     "### Verification complete!\n\nWelcome, <@{}>! You now have full access to the server.",
