@@ -51,6 +51,15 @@ pub async fn active_ticket(pool: &SqlitePool, user_id: u64) -> Result<Option<Tic
     )
 }
 
+pub async fn ticket_for_thread(pool: &SqlitePool, thread_id: u64) -> Result<Option<Ticket>> {
+    Ok(
+        sqlx::query_as("SELECT * FROM modmail_tickets WHERE thread_id = ? AND status = 'open'")
+            .bind(thread_id as i64)
+            .fetch_optional(pool)
+            .await?,
+    )
+}
+
 pub async fn add_pending(
     pool: &SqlitePool,
     user_id: u64,

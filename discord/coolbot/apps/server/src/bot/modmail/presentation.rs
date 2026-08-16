@@ -55,7 +55,15 @@ pub fn unauthorized() -> CreateInteractionResponseMessage {
 }
 
 pub fn controls(ticket: &Ticket) -> CreateMessage {
-    CreateMessage::new().embed(CreateEmbed::new().title("Modmail controls").description(format!("- User: <@{}>\n- User ID: `{}`\n- Ticket: `{}`\n\nModerator identities are never shared with the user.", ticket.user_id, ticket.user_id, ticket.id)).color(BRAND)).button(CreateButton::new(format!("{}{id}", super::REPLY, id = ticket.id)).label("Reply").style(ButtonStyle::Success)).button(CreateButton::new(format!("{}{id}", super::CLOSE, id = ticket.id)).label("Close").style(ButtonStyle::Secondary)).button(CreateButton::new(format!("{}{id}", super::BLACKLIST, id = ticket.id)).label("Blacklist user").style(ButtonStyle::Danger))
+    CreateMessage::new().embed(CreateEmbed::new().title("Modmail controls").description(format!("- User: <@{}>\n- User ID: `{}`\n- Ticket: `{}`\n\nModerator identities are never shared with the user.", ticket.user_id, ticket.user_id, ticket.id)).color(BRAND)).button(CreateButton::new(format!("{}{id}", super::REPLY, id = ticket.id)).label("Reply").style(ButtonStyle::Success)).button(CreateButton::new(format!("{}{id}", super::ATTACH, id = ticket.id)).label("Send attachment").style(ButtonStyle::Primary)).button(CreateButton::new(format!("{}{id}", super::CLOSE, id = ticket.id)).label("Close").style(ButtonStyle::Secondary)).button(CreateButton::new(format!("{}{id}", super::BLACKLIST, id = ticket.id)).label("Blacklist user").style(ButtonStyle::Danger))
+}
+pub fn attachment_record(message: &str, filename: &str) -> CreateMessage {
+    CreateMessage::new().embed(
+        CreateEmbed::new()
+            .title("Anonymous moderator attachment sent")
+            .description(format!("{message}\n\n- File: `{filename}`"))
+            .color(0x57_F287),
+    )
 }
 
 pub fn moderator_reply(message: &str) -> CreateMessage {

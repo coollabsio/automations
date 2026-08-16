@@ -18,6 +18,7 @@ use crate::{bot::State, database::modmail};
 
 const CONFIRM: &str = "modmail:confirm";
 const REPLY: &str = "modmail:reply:";
+const ATTACH: &str = "modmail:attach:";
 const REPLY_MODAL: &str = "modmail:reply-modal:";
 const CLOSE: &str = "modmail:close:";
 const CLOSE_CONFIRM: &str = "modmail:close-confirm:";
@@ -141,15 +142,32 @@ async fn handle_dm(ctx: &Context, message: &Message, state: &State) -> Result<()
 pub(crate) use relay::close_from_dashboard;
 
 async fn sync_commands(ctx: &Context, guild_id: GuildId) -> Result<()> {
-    let desired = CreateCommand::new("modmail-unblacklist")
+    let unblacklist = CreateCommand::new("modmail-unblacklist")
         .description("Remove a user from the modmail blacklist")
         .add_option(
             CreateCommandOption::new(CommandOptionType::User, "user", "User to unblock")
                 .required(true),
         );
+    let attachment = CreateCommand::new("modmail-attachment")
+        .description("Send an attachment anonymously from the current modmail ticket")
+        .add_option(
+            CreateCommandOption::new(CommandOptionType::Attachment, "file", "File to send")
+                .required(true),
+        )
+        .add_option(CreateCommandOption::new(
+            CommandOptionType::String,
+            "message",
+            "Optional message to include",
+        ));
     let current = guild_id.get_commands(&ctx.http).await?;
-    if current.len() != 1 || current[0].name != "modmail-unblacklist" {
-        guild_id.set_commands(&ctx.http, vec![desired]).await?;
+    let commands_match = current.len() == 2
+        && ["modmail-unblacklist", "modmail-attachment"]
+            .iter()
+            .all(|name| current.iter().any(|command| command.name == *name));
+    if !commands_match {
+        guild_id
+            .set_commands(&ctx.http, vec![unblacklist, attachment])
+            .await?;
     }
     Ok(())
 }

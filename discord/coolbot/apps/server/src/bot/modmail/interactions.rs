@@ -1,8 +1,9 @@
 use anyhow::{Context as _, Result, bail};
 use serenity::all::{
     ActionRowComponent, ButtonStyle, ChannelId, CommandInteraction, ComponentInteraction, Context,
-    CreateActionRow, CreateButton, CreateEmbed, CreateInputText, CreateInteractionResponse,
-    CreateInteractionResponseMessage, CreateModal, InputTextStyle, ModalInteraction, UserId,
+    CreateActionRow, CreateAttachment, CreateButton, CreateEmbed, CreateInputText,
+    CreateInteractionResponse, CreateInteractionResponseMessage, CreateMessage, CreateModal,
+    InputTextStyle, ModalInteraction, UserId,
 };
 
 use crate::{bot::State, database::modmail};
@@ -10,8 +11,8 @@ use tracing::info;
 
 use super::presentation;
 use super::{
-    BLACKLIST, BLACKLIST_MODAL, CLOSE, CLOSE_CONFIRM, CONFIRM, REASON_INPUT, REPLY, REPLY_MODAL,
-    TEXT_INPUT,
+    ATTACH, BLACKLIST, BLACKLIST_MODAL, CLOSE, CLOSE_CONFIRM, CONFIRM, REASON_INPUT, REPLY,
+    REPLY_MODAL, TEXT_INPUT,
 };
 pub(super) async fn component(
     ctx: &Context,
@@ -45,6 +46,20 @@ pub(super) async fn component(
                             CreateInputText::new(InputTextStyle::Paragraph, "Message", TEXT_INPUT)
                                 .max_length(2000),
                         )]),
+                ),
+            )
+            .await
+            .map_err(Into::into);
+    }
+    if parse_id(id, ATTACH).is_some() {
+        authorize(ctx, interaction, state).await?;
+        return interaction
+            .create_response(
+                &ctx.http,
+                CreateInteractionResponse::Message(
+                    CreateInteractionResponseMessage::new()
+                        .ephemeral(true)
+                        .embed(CreateEmbed::new().title("Send an attachment").description("Run `/modmail-attachment` in this ticket and select the file you want to send. You can also include an optional message.").color(0x91_5EF9)),
                 ),
             )
             .await
@@ -172,6 +187,9 @@ pub(super) async fn command(
     command: &CommandInteraction,
     state: &State,
 ) -> Result<()> {
+    if command.data.name == "modmail-attachment" {
+        return attachment_command(ctx, command, state).await;
+    }
     if command.data.name != "modmail-unblacklist" {
         return Ok(());
     }
@@ -213,6 +231,110 @@ pub(super) async fn command(
             ),
         )
         .await?;
+    Ok(())
+}
+
+async fn attachment_command(
+    ctx: &Context,
+    command: &CommandInteraction,
+    state: &State,
+) -> Result<()> {
+    authorize_command(ctx, command, state).await?;
+    command.defer_ephemeral(&ctx.http).await?;
+    let ticket = modmail::ticket_for_thread(&state.database, command.channel_id.get())
+        .await?
+        .context("this channel is not an open modmail ticket")?;
+    let attachment_id = command
+        .data
+        .options
+        .iter()
+        .find(|option| option.name == "file")
+        .and_then(|option| option.value.as_attachment_id())
+        .context("attachment is required")?;
+    let attachment = command
+        .data
+        .resolved
+        .attachments
+        .get(&attachment_id)
+        .context("attachment data is unavailable")?;
+    let message = command
+        .data
+        .options
+        .iter()
+        .find(|option| option.name == "message")
+        .and_then(|option| option.value.as_str())
+        .unwrap_or("The moderation team sent you an attachment.");
+    let bytes = attachment.download().await?;
+    UserId::new(ticket.user_id as u64)
+        .direct_message(
+            &ctx.http,
+            CreateMessage::new()
+                .embed(
+                    CreateEmbed::new()
+                        .title("Message from the coolLabs moderation team")
+                        .description(message)
+                        .color(0x91_5EF9),
+                )
+                .add_file(CreateAttachment::bytes(bytes, &attachment.filename)),
+        )
+        .await
+        .context("failed to deliver moderator attachment")?;
+    modmail::record_message(
+        &state.database,
+        ticket.id,
+        "outbound",
+        command.user.id.get(),
+        message,
+        1,
+    )
+    .await?;
+    command
+        .channel_id
+        .send_message(
+            &ctx.http,
+            presentation::attachment_record(message, &attachment.filename),
+        )
+        .await?;
+    super::relay::apply_state(
+        ctx,
+        state,
+        &ticket,
+        "waiting_for_reply",
+        state.config.modmail.waiting_for_reply_tag_id()?,
+    )
+    .await?;
+    state.notify_modmail_update();
+    command
+        .edit_response(
+            &ctx.http,
+            serenity::all::EditInteractionResponse::new()
+                .embed(CreateEmbed::new().title("Attachment sent").color(0x57_F287)),
+        )
+        .await?;
+    Ok(())
+}
+
+async fn authorize_command(
+    ctx: &Context,
+    command: &CommandInteraction,
+    state: &State,
+) -> Result<()> {
+    let member = command
+        .member
+        .as_ref()
+        .context("guild member is unavailable")?;
+    if !member
+        .roles
+        .contains(&state.config.modmail.authorized_role_id()?)
+    {
+        command
+            .create_response(
+                &ctx.http,
+                CreateInteractionResponse::Message(presentation::unauthorized()),
+            )
+            .await?;
+        bail!("moderator role is required");
+    }
     Ok(())
 }
 
