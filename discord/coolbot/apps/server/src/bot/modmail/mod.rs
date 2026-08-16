@@ -139,6 +139,7 @@ async fn handle_dm(ctx: &Context, message: &Message, state: &State) -> Result<()
     Ok(())
 }
 
+pub(crate) use relay::close_blacklisted_from_dashboard;
 pub(crate) use relay::close_from_dashboard;
 
 async fn sync_commands(ctx: &Context, guild_id: GuildId) -> Result<()> {

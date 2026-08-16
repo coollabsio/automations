@@ -41,6 +41,7 @@ pub async fn serve(state: Arc<State>) -> Result<()> {
             "/api/modmail/blacklist/{id}/remove",
             post(modmail::unblacklist),
         )
+        .route("/api/modmail/blacklist", post(modmail::blacklist))
         .route("/api/logs", get(logs::list))
         .route("/api/honeypot", get(honeypot::snapshot))
         .route("/api/honeypot/events", get(honeypot::events))

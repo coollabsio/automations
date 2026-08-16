@@ -156,7 +156,12 @@ pub(super) async fn modal(ctx: &Context, modal: &ModalInteraction, state: &State
     }
     if let Some(ticket_id) = parse_id(&modal.data.custom_id, BLACKLIST_MODAL) {
         authorize_modal(ctx, modal, state).await?;
-        modal.defer_ephemeral(&ctx.http).await?;
+        modal
+            .create_response(
+                &ctx.http,
+                CreateInteractionResponse::Defer(CreateInteractionResponseMessage::new()),
+            )
+            .await?;
         let ticket = super::relay::ticket_by_id(&state.database, ticket_id).await?;
         let reason = modal_value(modal, REASON_INPUT);
         modmail::blacklist(

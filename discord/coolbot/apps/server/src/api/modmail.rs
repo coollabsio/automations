@@ -5,7 +5,9 @@ use axum::{
     extract::{Path, State},
     response::IntoResponse,
 };
+use serde::Deserialize;
 use serde_json::{Value, json};
+use serenity::all::UserId;
 
 use crate::{bot::State as BotState, database::modmail};
 
@@ -41,6 +43,40 @@ pub async fn unblacklist(
     Path(user_id): Path<u64>,
 ) -> Result<Json<Value>, ApiError> {
     modmail::unblacklist(&state.database, user_id).await?;
+    state.notify_modmail_update();
+    Ok(Json(json!({ "ok": true })))
+}
+
+#[derive(Deserialize)]
+pub struct BlacklistRequest {
+    user_id: String,
+    reason: Option<String>,
+}
+
+pub async fn blacklist(
+    State(state): State<Arc<BotState>>,
+    Json(request): Json<BlacklistRequest>,
+) -> Result<Json<Value>, ApiError> {
+    let user_id = request.user_id.parse::<u64>()?;
+    let user = state
+        .coolmod_context()?
+        .http
+        .get_user(UserId::new(user_id))
+        .await?;
+    modmail::blacklist(
+        &state.database,
+        user_id,
+        user.display_name(),
+        request
+            .reason
+            .as_deref()
+            .filter(|reason| !reason.trim().is_empty()),
+        0,
+    )
+    .await?;
+    if let Some(ticket) = modmail::active_ticket(&state.database, user_id).await? {
+        crate::bot::modmail::close_blacklisted_from_dashboard(&state, ticket.id).await?;
+    }
     state.notify_modmail_update();
     Ok(Json(json!({ "ok": true })))
 }
