@@ -6,6 +6,7 @@ mod events;
 mod honeypot;
 pub(crate) mod incomplete_post;
 mod metrics;
+pub(crate) mod modmail;
 mod move_to_community;
 mod paging;
 mod post_owner;
@@ -50,10 +51,12 @@ pub struct State {
     pub(crate) environment: Environment,
     pub(crate) guild_id: GuildId,
     dashboard_context: OnceLock<serenity::all::Context>,
+    coolmod_context: OnceLock<serenity::all::Context>,
     command_updates: broadcast::Sender<()>,
     contributor_updates: broadcast::Sender<()>,
     documentation_updates: broadcast::Sender<()>,
     member_updates: broadcast::Sender<()>,
+    modmail_updates: broadcast::Sender<()>,
     honeypot_updates: broadcast::Sender<()>,
     log_updates: broadcast::Sender<()>,
     paging_updates: broadcast::Sender<()>,
@@ -66,6 +69,7 @@ pub struct State {
     pub(crate) contributor_worker_started: AtomicBool,
     metrics: metrics::Metrics,
     metrics_worker_started: AtomicBool,
+    pub(crate) modmail_lock: tokio::sync::Mutex<()>,
     closure_worker_started: AtomicBool,
     documentation_worker_started: AtomicBool,
     document_selections: Mutex<HashMap<u64, crate::database::documentation::Entry>>,
@@ -92,6 +96,7 @@ pub async fn run(settings: Settings, database: SqlitePool) -> Result<()> {
     let (contributor_updates, _) = broadcast::channel(32);
     let (documentation_updates, _) = broadcast::channel(32);
     let (member_updates, _) = broadcast::channel(32);
+    let (modmail_updates, _) = broadcast::channel(32);
     let (honeypot_updates, _) = broadcast::channel(32);
     let (log_updates, _) = broadcast::channel(32);
     let (paging_updates, _) = broadcast::channel(32);
@@ -101,10 +106,12 @@ pub async fn run(settings: Settings, database: SqlitePool) -> Result<()> {
         database: database.clone(),
         guild_id: settings.config.discord.guild_id()?,
         dashboard_context: OnceLock::new(),
+        coolmod_context: OnceLock::new(),
         command_updates,
         contributor_updates,
         documentation_updates,
         member_updates,
+        modmail_updates,
         honeypot_updates,
         log_updates,
         paging_updates,
@@ -119,6 +126,7 @@ pub async fn run(settings: Settings, database: SqlitePool) -> Result<()> {
         contributor_worker_started: AtomicBool::new(false),
         metrics: metrics::Metrics::new(database.clone()),
         metrics_worker_started: AtomicBool::new(false),
+        modmail_lock: tokio::sync::Mutex::new(()),
         closure_worker_started: AtomicBool::new(false),
         documentation_worker_started: AtomicBool::new(false),
         document_selections: Mutex::new(HashMap::new()),
@@ -143,10 +151,17 @@ pub async fn run(settings: Settings, database: SqlitePool) -> Result<()> {
         | GatewayIntents::GUILD_MEMBERS
         | GatewayIntents::GUILD_MESSAGES
         | GatewayIntents::MESSAGE_CONTENT;
-    let mut client = Client::builder(&settings.bot_token, intents)
+    let mut client = Client::builder(&settings.coolbot_token, intents)
         .event_handler(handler)
         .await
         .context("failed to create Discord client")?;
+    let mut coolmod = Client::builder(
+        &settings.coolmod_token,
+        GatewayIntents::GUILDS | GatewayIntents::DIRECT_MESSAGES,
+    )
+    .event_handler(modmail::Handler::new(Arc::clone(&state)))
+    .await
+    .context("failed to create coolMod Discord client")?;
     state
         .shard_manager
         .set(Arc::clone(&client.shard_manager))
@@ -156,10 +171,28 @@ pub async fn run(settings: Settings, database: SqlitePool) -> Result<()> {
     tokio::select! {
         result = crate::api::serve(Arc::clone(&state)) => result.context("dashboard API stopped unexpectedly"),
         result = client.start() => result.context("Discord gateway client stopped unexpectedly"),
+        result = coolmod.start() => result.context("coolMod gateway client stopped unexpectedly"),
     }
 }
 
 impl State {
+    pub(crate) fn coolmod_context(&self) -> anyhow::Result<&serenity::all::Context> {
+        self.coolmod_context
+            .get()
+            .context("coolMod gateway context is unavailable")
+    }
+
+    pub(crate) fn set_coolmod_context(&self, context: serenity::all::Context) {
+        let _ = self.coolmod_context.set(context);
+    }
+
+    pub(crate) fn modmail_events(&self) -> broadcast::Receiver<()> {
+        self.modmail_updates.subscribe()
+    }
+
+    pub(crate) fn notify_modmail_update(&self) {
+        let _ = self.modmail_updates.send(());
+    }
     pub(crate) fn dashboard_context(&self) -> anyhow::Result<&serenity::all::Context> {
         self.dashboard_context
             .get()
