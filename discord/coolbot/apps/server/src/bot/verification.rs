@@ -16,7 +16,7 @@ const RESTART: &str = "verification:restart";
 const BRAND_COLOR: u32 = 0x91_5EF9;
 const ERROR_COLOR: u32 = 0xED_4245;
 const SUCCESS_COLOR: u32 = 0x57_F287;
-const CAPTCHA_IMAGE: &[u8] = include_bytes!("../../assets/verification/captcha.png");
+const CAPTCHA_IMAGE: &[u8] = include_bytes!("../../assets/verification/dog.jpg");
 
 pub async fn ensure_panel(ctx: &Context, state: &State) -> Result<()> {
     if !state.config.verification.enabled {
@@ -106,7 +106,7 @@ async fn handle_captcha(
     let Some(answer) = values.first() else {
         return reply(ctx, component, "No option selected.", ERROR_COLOR).await;
     };
-    if answer != "wolf" {
+    if answer != "dog" {
         record_attempt(
             ctx,
             component,
@@ -268,7 +268,7 @@ async fn show_captcha(ctx: &Context, component: &ComponentInteraction) -> Result
     let options = vec![
         CreateSelectMenuOption::new("An apple", "apple"),
         CreateSelectMenuOption::new("A football", "football"),
-        CreateSelectMenuOption::new("A wolf", "wolf"),
+        CreateSelectMenuOption::new("A Dog", "dog"),
         CreateSelectMenuOption::new("A laptop", "laptop"),
     ];
     let select = CreateSelectMenu::new(CAPTCHA, CreateSelectMenuKind::String { options })
@@ -277,8 +277,8 @@ async fn show_captcha(ctx: &Context, component: &ComponentInteraction) -> Result
         ctx,
         component,
         CreateInteractionResponseMessage::new()
-            .embed(CreateEmbed::new().description("### Human verification\n\nSelect the option that best matches the image below.").image("attachment://captcha.png").color(BRAND_COLOR))
-            .add_file(CreateAttachment::bytes(CAPTCHA_IMAGE, "captcha.png"))
+            .embed(CreateEmbed::new().description("### Human verification\n\nSelect the option that best matches the image below.").image("attachment://dog.jpg").color(BRAND_COLOR))
+            .add_file(CreateAttachment::bytes(CAPTCHA_IMAGE, "dog.jpg"))
             .components(vec![CreateActionRow::SelectMenu(select)]),
     ).await
 }
