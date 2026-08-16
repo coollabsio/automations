@@ -368,6 +368,10 @@
 .confirm-dialog-actions { display: flex; justify-content: flex-end; gap: 0.5rem; border-top: 1px solid rgb(255 255 255 / 7%); padding: 0.75rem 1rem; background: rgb(0 0 0 / 12%); }
 .danger-button { color: #fff; background: #dc2626; }
 .danger-button:hover { background: #ef4444; }
+.dialog-field { display: grid; gap: 0.375rem; margin-top: 1rem; color: var(--fg-dim); font-size: 12px; }
+.dialog-field small { color: var(--fg-faint); font-size: 10px; }
+.dialog-field input, .dialog-field textarea { width: 100%; border: 1px solid rgb(255 255 255 / 9%); border-radius: 0.375rem; padding: 0.625rem 0.75rem; color: var(--fg); background: #0b0b0b; font: inherit; outline: none; resize: vertical; }
+.dialog-field input:focus, .dialog-field textarea:focus { border-color: rgb(145 94 249 / 60%); box-shadow: 0 0 0 2px rgb(145 94 249 / 12%); }
 .toast-icon { display: flex; flex: 0 0 auto; }
 .post-detail-skeleton { min-height: 40rem; }
 .skeleton { display: block; border-radius: 0.375rem; background: linear-gradient(90deg, rgb(255 255 255 / 5%) 25%, rgb(255 255 255 / 9%) 50%, rgb(255 255 255 / 5%) 75%); background-size: 200% 100%; animation: skeleton-pulse 1.4s ease-in-out infinite; }
