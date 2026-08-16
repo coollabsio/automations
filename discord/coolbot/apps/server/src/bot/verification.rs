@@ -1,7 +1,7 @@
 use anyhow::{Context as _, Result};
 use serenity::all::{
     ButtonStyle, ComponentInteraction, ComponentInteractionDataKind, Context, CreateActionRow,
-    CreateAllowedMentions, CreateAttachment, CreateButton, CreateEmbed, CreateInteractionResponse,
+    CreateAllowedMentions, CreateButton, CreateEmbed, CreateInteractionResponse,
     CreateInteractionResponseMessage, CreateMessage, CreateSelectMenu, CreateSelectMenuKind,
     CreateSelectMenuOption, EditMessage, MessageId,
 };
@@ -13,8 +13,9 @@ const FAQ: &str = "verification:faq";
 const CONTINUE: &str = "verification:continue";
 const CAPTCHA: &str = "verification:captcha";
 const RESTART: &str = "verification:restart";
-const PANEL_IMAGE: &str =
-    "https://cdn.shadowarcanist.com/synergy-discord/5bc8ee03-bd7c-4b18-9b0e-73a1ccd203e4.png";
+const BRAND_COLOR: u32 = 0x91_5EF9;
+const ERROR_COLOR: u32 = 0xED_4245;
+const SUCCESS_COLOR: u32 = 0x57_F287;
 
 pub async fn ensure_panel(ctx: &Context, state: &State) -> Result<()> {
     if !state.config.verification.enabled {
@@ -25,9 +26,6 @@ pub async fn ensure_panel(ctx: &Context, state: &State) -> Result<()> {
         .verification
         .channel_id()?
         .context("verification channel is not configured")?;
-    let attachment = CreateAttachment::url(&ctx.http, PANEL_IMAGE)
-        .await
-        .context("failed to download verification panel image")?;
     let stored = sqlx::query_scalar::<_, String>(
         "SELECT value FROM app_metadata WHERE key = 'verification_message_id'",
     )
@@ -40,7 +38,7 @@ pub async fn ensure_panel(ctx: &Context, state: &State) -> Result<()> {
             .embed(panel_embed())
             .components(panel_components())
             .allowed_mentions(CreateAllowedMentions::new())
-            .new_attachment(attachment.clone());
+            .remove_all_attachments();
         if channel_id
             .edit_message(&ctx.http, message_id, edit)
             .await
@@ -56,8 +54,7 @@ pub async fn ensure_panel(ctx: &Context, state: &State) -> Result<()> {
             CreateMessage::new()
                 .embed(panel_embed())
                 .components(panel_components())
-                .allowed_mentions(CreateAllowedMentions::new())
-                .add_file(attachment),
+                .allowed_mentions(CreateAllowedMentions::new()),
         )
         .await?
         .id
@@ -83,7 +80,7 @@ pub async fn component(
             ctx,
             component,
             "Verification is currently disabled.",
-            0xED_4245,
+            ERROR_COLOR,
         )
         .await;
     }
@@ -106,7 +103,7 @@ async fn handle_captcha(
         return Ok(());
     };
     let Some(answer) = values.first() else {
-        return reply(ctx, component, "No option selected.", 0xED_4245).await;
+        return reply(ctx, component, "No option selected.", ERROR_COLOR).await;
     };
     if answer != "wolf" {
         record_attempt(
@@ -126,7 +123,7 @@ async fn handle_captcha(
                         .description(
                             "### Verification Failed\nPlease try again by clicking the button below.",
                         )
-                        .color(0x27_2727),
+                        .color(ERROR_COLOR),
                 )
                 .button(CreateButton::new(RESTART).label("Restart Verification")),
         )
@@ -143,7 +140,7 @@ async fn handle_captcha(
                 .embed(
                     CreateEmbed::new()
                         .description("### You are already verified!\nYou already have full access to the server.")
-                        .color(0x27_2727),
+                        .color(SUCCESS_COLOR),
                 )
                 .components(Vec::new()),
         )
@@ -172,7 +169,7 @@ async fn handle_captcha(
                             .description(
                                 "### You have been verified!\nYou now have full access to the server!",
                             )
-                            .color(0x27_2727),
+                            .color(SUCCESS_COLOR),
                     )
                     .components(Vec::new()),
             )
@@ -197,7 +194,7 @@ async fn handle_captcha(
                     .embed(
                         CreateEmbed::new()
                             .description("### Verification Error\nYou passed the captcha, but we couldn't assign your role. Please try again or contact a staff member.")
-                            .color(0x27_2727),
+                            .color(ERROR_COLOR),
                     )
                     .components(Vec::new()),
             ).await
@@ -207,13 +204,15 @@ async fn handle_captcha(
 
 fn panel_embed() -> CreateEmbed {
     CreateEmbed::new()
-        .description("### 👋 Welcome to the coolLabs community!\n\nTo access the rest of the server, you'll need to complete a quick verification process.\n\n🔹 Click the **Verify** button below to get started.\n\n🔹 Need help? Click the **FAQ** button for more information.")
-        .color(0x27_2727)
+        .description("## Welcome to coolLabs Community!\n\nTo access the rest of the server, you'll need to complete a quick verification process.\n- Click the **Start verification** button below to start verification.\n- Click the **FAQ** button below for more information.\n\n**Note:**\n- The verification process does *not* need any personal details and does *not* redirect to external sites.")
+        .color(BRAND_COLOR)
 }
 
 fn panel_components() -> Vec<CreateActionRow> {
     vec![CreateActionRow::Buttons(vec![
-        CreateButton::new(VERIFY).label("Verify"),
+        CreateButton::new(VERIFY)
+            .label("Start verification")
+            .style(ButtonStyle::Success),
         CreateButton::new(FAQ)
             .label("FAQ")
             .style(ButtonStyle::Secondary),
@@ -227,7 +226,7 @@ async fn show_rules(
 ) -> Result<()> {
     let message = CreateInteractionResponseMessage::new()
         .ephemeral(!update_existing)
-        .embed(CreateEmbed::new().description("### 1. Read the Rules\n\nTo continue, please read and agree to the server rules.\n\n1. All conversations in every channel should be in English.\n\n2. Keep all content and messages SFW (Safe For Work).\n\n3. All support requests and communications must occur within the server's support channels.\n\n4. Avoid controversial topics such as politics.\n\n5. Self-promotion and advertisements are not allowed.\n\n6. No trolling, drama, intentionally provoking, annoying, or harassing others.\n\n7. Treat others in the same considerate manner you wish to be treated.\n\n8. Follow Discord's Terms of Service and Community Guidelines.\n\n**Note:** This is not a complete list. Rely on common sense.\n\nClick **Continue** if you agree to the rules.").color(0x27_2727))
+        .embed(CreateEmbed::new().description("### 1. Read the Rules\n\nTo continue, please read and agree to the server rules.\n\n1. All conversations in every channel should be in English.\n\n2. Keep all content and messages SFW (Safe For Work).\n\n3. All support requests and communications must occur within the server's support channels.\n\n4. Avoid controversial topics such as politics.\n\n5. Self-promotion and advertisements are not allowed.\n\n6. No trolling, drama, intentionally provoking, annoying, or harassing others.\n\n7. Treat others in the same considerate manner you wish to be treated.\n\n8. Follow Discord's Terms of Service and Community Guidelines.\n\n**Note:** This is not a complete list. Rely on common sense.\n\nClick **Continue** if you agree to the rules.").color(BRAND_COLOR))
         .button(CreateButton::new(CONTINUE).label("Continue"));
     if update_existing {
         update(ctx, component, message).await
@@ -241,7 +240,7 @@ async fn show_rules(
 
 async fn show_faq(ctx: &Context, component: &ComponentInteraction) -> Result<()> {
     component.create_response(&ctx.http, CreateInteractionResponse::Message(
-        CreateInteractionResponseMessage::new().ephemeral(true).embed(CreateEmbed::new().description("### Frequently Asked Questions\n\n1. **Why do you have a verification system?**\n   - To prevent spam bots from entering the server.\n\n2. **Do I need to link my Discord account for verification?**\n   - No account linking is required.\n\n3. **What happens if I don't verify?**\n   - You won't have full access to the server.\n\n4. **Can I rejoin if removed?**\n   - Yes, you can rejoin and complete verification.\n\n5. **Is the verification process automated?**\n   - Yes.").color(0x27_2727)),
+        CreateInteractionResponseMessage::new().ephemeral(true).embed(CreateEmbed::new().description("### Frequently Asked Questions\n\n1. **Why do you have a verification system?**\n   - To prevent spam bots from entering the server.\n\n2. **Do I need to link my Discord account for verification?**\n   - No account linking is required.\n\n3. **What happens if I don't verify?**\n   - You won't have full access to the server.\n\n4. **Can I rejoin if removed?**\n   - Yes, you can rejoin and complete verification.\n\n5. **Is the verification process automated?**\n   - Yes.").color(BRAND_COLOR)),
     )).await?;
     Ok(())
 }
@@ -259,7 +258,7 @@ async fn show_captcha(ctx: &Context, component: &ComponentInteraction) -> Result
         ctx,
         component,
         CreateInteractionResponseMessage::new()
-            .embed(CreateEmbed::new().description("### 2. Are you a human?\n\nSelect the option that best matches the image below.").image("https://cdn.shadowarcanist.com/synergy-discord/776699fb-deb0-42b3-aab1-6605760a789b.png").color(0x27_2727))
+            .embed(CreateEmbed::new().description("### 2. Are you a human?\n\nSelect the option that best matches the image below.").image("https://cdn.shadowarcanist.com/synergy-discord/776699fb-deb0-42b3-aab1-6605760a789b.png").color(BRAND_COLOR))
             .components(vec![CreateActionRow::SelectMenu(select)]),
     ).await
 }
