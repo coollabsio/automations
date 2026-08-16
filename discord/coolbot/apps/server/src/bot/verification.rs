@@ -1,7 +1,7 @@
 use anyhow::{Context as _, Result};
 use serenity::all::{
     ButtonStyle, ComponentInteraction, ComponentInteractionDataKind, Context, CreateActionRow,
-    CreateAllowedMentions, CreateButton, CreateEmbed, CreateInteractionResponse,
+    CreateAllowedMentions, CreateAttachment, CreateButton, CreateEmbed, CreateInteractionResponse,
     CreateInteractionResponseMessage, CreateMessage, CreateSelectMenu, CreateSelectMenuKind,
     CreateSelectMenuOption, EditMessage, MessageId,
 };
@@ -16,6 +16,7 @@ const RESTART: &str = "verification:restart";
 const BRAND_COLOR: u32 = 0x91_5EF9;
 const ERROR_COLOR: u32 = 0xED_4245;
 const SUCCESS_COLOR: u32 = 0x57_F287;
+const CAPTCHA_IMAGE: &[u8] = include_bytes!("../../assets/verification/captcha.png");
 
 pub async fn ensure_panel(ctx: &Context, state: &State) -> Result<()> {
     if !state.config.verification.enabled {
@@ -240,7 +241,7 @@ async fn show_rules(
 
 async fn show_faq(ctx: &Context, component: &ComponentInteraction) -> Result<()> {
     component.create_response(&ctx.http, CreateInteractionResponse::Message(
-        CreateInteractionResponseMessage::new().ephemeral(true).embed(CreateEmbed::new().description("### Frequently Asked Questions\n\n1. **Why do you have a verification system?**\n   - To prevent spam bots from entering the server.\n\n2. **Do I need to link my Discord account for verification?**\n   - No account linking is required.\n\n3. **What happens if I don't verify?**\n   - You won't have full access to the server.\n\n4. **Can I rejoin if removed?**\n   - Yes, you can rejoin and complete verification.\n\n5. **Is the verification process automated?**\n   - Yes.").color(BRAND_COLOR)),
+        CreateInteractionResponseMessage::new().ephemeral(true).embed(CreateEmbed::new().description("## Frequently Asked Questions\n\n1. **Why do you have a verification system?**\n   - To reduce spam and automated accounts from entering the server.\n\n2. **Do I need to link or authorize my Discord account?**\n   - No. No account linking or external authorization is required.\n\n3. **What happens if I don't verify?**\n   - You won't have access to the rest of the server.\n\n4. **What if verification doesn't work?**\n   - Try verification again.\n   - If it continues to fail, contact a moderator for help.\n\n5. **Can I rejoin if I'm removed?**\n   - Yes. You can rejoin and complete verification again.").color(BRAND_COLOR)),
     )).await?;
     Ok(())
 }
@@ -258,7 +259,8 @@ async fn show_captcha(ctx: &Context, component: &ComponentInteraction) -> Result
         ctx,
         component,
         CreateInteractionResponseMessage::new()
-            .embed(CreateEmbed::new().description("### 2. Are you a human?\n\nSelect the option that best matches the image below.").image("https://cdn.shadowarcanist.com/synergy-discord/776699fb-deb0-42b3-aab1-6605760a789b.png").color(BRAND_COLOR))
+            .embed(CreateEmbed::new().description("### 2. Are you a human?\n\nSelect the option that best matches the image below.").image("attachment://captcha.png").color(BRAND_COLOR))
+            .add_file(CreateAttachment::bytes(CAPTCHA_IMAGE, "captcha.png"))
             .components(vec![CreateActionRow::SelectMenu(select)]),
     ).await
 }
