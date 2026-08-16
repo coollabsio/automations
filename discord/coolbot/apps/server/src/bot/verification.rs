@@ -17,6 +17,7 @@ const BRAND_COLOR: u32 = 0x91_5EF9;
 const ERROR_COLOR: u32 = 0xED_4245;
 const SUCCESS_COLOR: u32 = 0x57_F287;
 const CAPTCHA_IMAGE: &[u8] = include_bytes!("../../assets/verification/captcha.png");
+const PANEL_IMAGE: &[u8] = include_bytes!("../../assets/common/verification.png");
 
 pub async fn ensure_panel(ctx: &Context, state: &State) -> Result<()> {
     if !state.config.verification.enabled {
@@ -39,7 +40,7 @@ pub async fn ensure_panel(ctx: &Context, state: &State) -> Result<()> {
             .embed(panel_embed())
             .components(panel_components())
             .allowed_mentions(CreateAllowedMentions::new())
-            .remove_all_attachments();
+            .new_attachment(CreateAttachment::bytes(PANEL_IMAGE, "verification.png"));
         if channel_id
             .edit_message(&ctx.http, message_id, edit)
             .await
@@ -55,7 +56,8 @@ pub async fn ensure_panel(ctx: &Context, state: &State) -> Result<()> {
             CreateMessage::new()
                 .embed(panel_embed())
                 .components(panel_components())
-                .allowed_mentions(CreateAllowedMentions::new()),
+                .allowed_mentions(CreateAllowedMentions::new())
+                .add_file(CreateAttachment::bytes(PANEL_IMAGE, "verification.png")),
         )
         .await?
         .id
