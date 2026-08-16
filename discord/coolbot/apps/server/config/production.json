@@ -40,6 +40,11 @@
     "action": "kick",
     "dm_enabled": true
   },
+  "modmail": {
+    "enabled": true,
+    "forum_channel_id": "1538539606000017428",
+    "authorized_role_id": "1538540167567122432"
+  },
   "contributors": {
     "enabled": true,
     "role_id": "1451524815709274122",

@@ -15,9 +15,27 @@ pub struct Config {
     pub private_details: PrivateDetailsConfig,
     pub paging: PagingConfig,
     pub honeypot: HoneypotConfig,
+    pub modmail: ModmailConfig,
     pub contributors: ContributorConfig,
     pub verification: VerificationConfig,
     pub products: BTreeMap<String, ProductConfig>,
+}
+
+#[derive(Clone, Debug, Deserialize)]
+pub struct ModmailConfig {
+    pub enabled: bool,
+    forum_channel_id: String,
+    authorized_role_id: String,
+}
+
+impl ModmailConfig {
+    pub fn forum_channel_id(&self) -> Result<ChannelId> {
+        parse_id(&self.forum_channel_id, "modmail.forum_channel_id").map(ChannelId::new)
+    }
+
+    pub fn authorized_role_id(&self) -> Result<RoleId> {
+        parse_id(&self.authorized_role_id, "modmail.authorized_role_id").map(RoleId::new)
+    }
 }
 
 #[derive(Clone, Debug, Deserialize)]
@@ -341,6 +359,8 @@ impl Config {
         self.logging.error_thread_id()?;
         self.authorization.authorized_role_id()?;
         self.private_details.channel_id()?;
+        self.modmail.forum_channel_id()?;
+        self.modmail.authorized_role_id()?;
         self.contributors.role_id()?;
         self.verification.role_id()?;
         if self.verification.enabled && self.verification.channel_id()?.is_none() {

@@ -8,6 +8,7 @@ pub mod documentation;
 pub mod honeypot;
 pub mod incomplete_posts;
 pub mod member_statistics;
+pub mod modmail;
 pub mod pages;
 pub mod post_owners;
 pub mod post_timeline;

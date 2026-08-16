@@ -12,7 +12,8 @@ pub use model::{
 
 pub struct Settings {
     pub environment: Environment,
-    pub bot_token: String,
+    pub coolbot_token: String,
+    pub coolmod_token: String,
     pub config: Config,
     pub paging: PagingSecrets,
 }
@@ -31,12 +32,16 @@ impl Settings {
         let environment = env::var("APP_ENV")
             .context("APP_ENV is required")?
             .parse::<Environment>()?;
-        let bot_token = env::var("DISCORD_BOT_TOKEN")
-            .context("DISCORD_BOT_TOKEN is required")?
+        let coolbot_token = env::var("COOLBOT_DISCORD_TOKEN")
+            .context("COOLBOT_DISCORD_TOKEN is required")?
             .trim()
             .to_owned();
-        if bot_token.is_empty() {
-            anyhow::bail!("DISCORD_BOT_TOKEN cannot be empty");
+        let coolmod_token = env::var("COOLMOD_DISCORD_TOKEN")
+            .context("COOLMOD_DISCORD_TOKEN is required")?
+            .trim()
+            .to_owned();
+        if coolbot_token.is_empty() || coolmod_token.is_empty() {
+            anyhow::bail!("Discord bot tokens cannot be empty");
         }
 
         let path = environment.config_path();
@@ -48,7 +53,8 @@ impl Settings {
 
         Ok(Self {
             environment,
-            bot_token,
+            coolbot_token,
+            coolmod_token,
             config,
             paging: PagingSecrets {
                 topic: optional_env("NTFY_TOPIC"),
