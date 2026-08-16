@@ -41,7 +41,7 @@
     "dm_enabled": true
   },
   "contributors": {
-    "enabled": true,
+    "enabled": false,
     "role_id": "1451524815709274122",
     "repositories": [
       "coollabsio/coolify",
@@ -54,8 +54,9 @@
     "verification_expiry_minutes": 5
   },
   "verification": {
-    "enabled": false,
-    "channel_id": null,
+    "enabled": true,
+    "channel_id": "1538266233777168454",
+    "onboarding_channel_id": "1538520794525864007",
     "role_id": "1334112970468491326"
   },
   "products": {

@@ -56,6 +56,7 @@
   "verification": {
     "enabled": false,
     "channel_id": null,
+    "onboarding_channel_id": null,
     "role_id": "1334112970468491326"
   },
   "products": {

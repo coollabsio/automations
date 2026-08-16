@@ -24,6 +24,7 @@ pub struct Config {
 pub struct VerificationConfig {
     pub enabled: bool,
     channel_id: Option<String>,
+    onboarding_channel_id: Option<String>,
     role_id: String,
 }
 
@@ -36,6 +37,12 @@ impl VerificationConfig {
     }
     pub fn role_id(&self) -> Result<RoleId> {
         parse_id(&self.role_id, "verification.role_id").map(RoleId::new)
+    }
+    pub fn onboarding_channel_id(&self) -> Result<Option<ChannelId>> {
+        self.onboarding_channel_id
+            .as_deref()
+            .map(|id| parse_id(id, "verification.onboarding_channel_id").map(ChannelId::new))
+            .transpose()
     }
 }
 
