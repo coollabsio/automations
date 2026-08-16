@@ -1,11 +1,9 @@
 use anyhow::{Context as _, Result};
-use serenity::{
-    all::{
-        ComponentInteraction, ComponentInteractionDataKind, Context, CreateActionRow, CreateButton,
-        CreateEmbed, CreateInteractionResponse, CreateInteractionResponseMessage, CreateSelectMenu,
-        CreateSelectMenuKind, CreateSelectMenuOption, MessageId,
-    },
-    http::{LightMethod, Request, Route},
+use serenity::all::{
+    ButtonStyle, ComponentInteraction, ComponentInteractionDataKind, Context, CreateActionRow,
+    CreateAllowedMentions, CreateAttachment, CreateButton, CreateEmbed, CreateInteractionResponse,
+    CreateInteractionResponseMessage, CreateMessage, CreateSelectMenu, CreateSelectMenuKind,
+    CreateSelectMenuOption, EditMessage, MessageId,
 };
 
 use crate::{bot::State, database::verification};
@@ -15,6 +13,8 @@ const FAQ: &str = "verification:faq";
 const CONTINUE: &str = "verification:continue";
 const CAPTCHA: &str = "verification:captcha";
 const RESTART: &str = "verification:restart";
+const PANEL_IMAGE: &str =
+    "https://cdn.shadowarcanist.com/synergy-discord/5bc8ee03-bd7c-4b18-9b0e-73a1ccd203e4.png";
 
 pub async fn ensure_panel(ctx: &Context, state: &State) -> Result<()> {
     if !state.config.verification.enabled {
@@ -25,7 +25,9 @@ pub async fn ensure_panel(ctx: &Context, state: &State) -> Result<()> {
         .verification
         .channel_id()?
         .context("verification channel is not configured")?;
-    let payload = panel_payload();
+    let attachment = CreateAttachment::url(&ctx.http, PANEL_IMAGE)
+        .await
+        .context("failed to download verification panel image")?;
     let stored = sqlx::query_scalar::<_, String>(
         "SELECT value FROM app_metadata WHERE key = 'verification_message_id'",
     )
@@ -34,38 +36,32 @@ pub async fn ensure_panel(ctx: &Context, state: &State) -> Result<()> {
     .and_then(|id| id.parse::<u64>().ok())
     .map(MessageId::new);
     if let Some(message_id) = stored {
-        let request = Request::new(
-            Route::ChannelMessage {
-                channel_id,
-                message_id,
-            },
-            LightMethod::Patch,
-        )
-        .body(Some(serde_json::to_vec(&payload)?));
-        if ctx.http.request(request).await.is_ok() {
+        let edit = EditMessage::new()
+            .embed(panel_embed())
+            .components(panel_components())
+            .allowed_mentions(CreateAllowedMentions::new())
+            .new_attachment(attachment.clone());
+        if channel_id
+            .edit_message(&ctx.http, message_id, edit)
+            .await
+            .is_ok()
+        {
             return Ok(());
         }
-        let request = Request::new(
-            Route::ChannelMessage {
-                channel_id,
-                message_id,
-            },
-            LightMethod::Delete,
-        );
-        let _ = ctx.http.request(request).await;
+        let _ = channel_id.delete_message(&ctx.http, message_id).await;
     }
-    let request = Request::new(Route::ChannelMessages { channel_id }, LightMethod::Post)
-        .body(Some(serde_json::to_vec(&payload)?));
-    let response = ctx
-        .http
-        .request(request)
+    let message_id = channel_id
+        .send_message(
+            &ctx.http,
+            CreateMessage::new()
+                .embed(panel_embed())
+                .components(panel_components())
+                .allowed_mentions(CreateAllowedMentions::new())
+                .add_file(attachment),
+        )
         .await?
-        .error_for_status()?
-        .json::<serde_json::Value>()
-        .await?;
-    let message_id = response["id"]
-        .as_str()
-        .context("Discord did not return the verification message ID")?;
+        .id
+        .to_string();
     sqlx::query("INSERT INTO app_metadata (key, value, updated_at) VALUES ('verification_message_id', ?, unixepoch()) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at")
         .bind(message_id).execute(&state.database).await?;
     Ok(())
@@ -143,11 +139,13 @@ async fn handle_captcha(
         return update(
             ctx,
             component,
-            CreateInteractionResponseMessage::new().embed(
-                CreateEmbed::new()
-                    .description("### You are already verified!\nYou already have full access to the server.")
-                    .color(0x27_2727),
-            ),
+            CreateInteractionResponseMessage::new()
+                .embed(
+                    CreateEmbed::new()
+                        .description("### You are already verified!\nYou already have full access to the server.")
+                        .color(0x27_2727),
+                )
+                .components(Vec::new()),
         )
         .await;
     }
@@ -168,13 +166,15 @@ async fn handle_captcha(
             update(
                 ctx,
                 component,
-                CreateInteractionResponseMessage::new().embed(
-                    CreateEmbed::new()
-                        .description(
-                            "### You have been verified!\nYou now have full access to the server!",
-                        )
-                        .color(0x27_2727),
-                ),
+                CreateInteractionResponseMessage::new()
+                    .embed(
+                        CreateEmbed::new()
+                            .description(
+                                "### You have been verified!\nYou now have full access to the server!",
+                            )
+                            .color(0x27_2727),
+                    )
+                    .components(Vec::new()),
             )
             .await
         }
@@ -193,29 +193,31 @@ async fn handle_captcha(
             update(
                 ctx,
                 component,
-                CreateInteractionResponseMessage::new().embed(
-                    CreateEmbed::new()
-                        .description("### Verification Error\nYou passed the captcha, but we couldn't assign your role. Please try again or contact a staff member.")
-                        .color(0x27_2727),
-                ),
+                CreateInteractionResponseMessage::new()
+                    .embed(
+                        CreateEmbed::new()
+                            .description("### Verification Error\nYou passed the captcha, but we couldn't assign your role. Please try again or contact a staff member.")
+                            .color(0x27_2727),
+                    )
+                    .components(Vec::new()),
             ).await
         }
     }
 }
 
-fn panel_payload() -> serde_json::Value {
-    serde_json::json!({
-        "allowed_mentions": { "parse": [] },
-        "embeds": [{
-            "color": 2565927,
-            "description": "### 👋 Welcome to the coolLabs community!\n\nTo access the rest of the server, you'll need to complete a quick verification process.\n\n🔹 Click the **Verify** button below to get started.\n\n🔹 Need help? Click the **FAQ** button for more information.",
-            "image": { "url": "https://cdn.shadowarcanist.com/synergy-discord/5bc8ee03-bd7c-4b18-9b0e-73a1ccd203e4.png" }
-        }],
-        "components": [{ "type": 1, "components": [
-            { "type": 2, "style": 1, "custom_id": VERIFY, "label": "Verify" },
-            { "type": 2, "style": 2, "custom_id": FAQ, "label": "FAQ" }
-        ] }]
-    })
+fn panel_embed() -> CreateEmbed {
+    CreateEmbed::new()
+        .description("### 👋 Welcome to the coolLabs community!\n\nTo access the rest of the server, you'll need to complete a quick verification process.\n\n🔹 Click the **Verify** button below to get started.\n\n🔹 Need help? Click the **FAQ** button for more information.")
+        .color(0x27_2727)
+}
+
+fn panel_components() -> Vec<CreateActionRow> {
+    vec![CreateActionRow::Buttons(vec![
+        CreateButton::new(VERIFY).label("Verify"),
+        CreateButton::new(FAQ)
+            .label("FAQ")
+            .style(ButtonStyle::Secondary),
+    ])]
 }
 
 async fn show_rules(
