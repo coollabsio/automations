@@ -207,7 +207,7 @@ async fn handle_captcha(
 
 fn panel_embed() -> CreateEmbed {
     CreateEmbed::new()
-        .description("## Welcome to coolLabs Community!\n\nTo access the rest of the server, you'll need to complete a quick verification process.\n- Click the **Start verification** button below to start verification.\n- Click the **FAQ** button below for more information.\n\n**Note:**\n- The verification process does *not* need any personal details and does *not* redirect to external sites.")
+        .description("## Welcome to coolLabs Community!\n\nTo access the rest of the server, you'll need to complete a quick verification process.\n\n**To continue:**\n- Click the **Start verification** button below to start verification.\n- Click the **FAQ** button below for more information.\n\n**Note:**\n- The verification process does *not* need any personal details and does *not* redirect to external sites.")
         .color(BRAND_COLOR)
 }
 
