@@ -24,7 +24,7 @@ pub async fn snapshot(State(state): State<Arc<BotState>>) -> Result<Json<Value>,
         "summary": { "enabled": state.config.modmail.enabled, "open": open, "closed": closed, "blacklisted": blacklist.len(), "latestAt": tickets.first().map(|ticket| ticket.opened_at) },
         "tickets": tickets.into_iter().map(ticket_json).collect::<Vec<_>>(),
         "blacklist": blacklist.into_iter().map(|entry| json!({ "userId": entry.user_id.to_string(), "user": entry.user_name, "reason": entry.reason, "createdBy": entry.created_by.to_string(), "createdAt": entry.created_at })).collect::<Vec<_>>(),
-        "configuration": { "enabled": state.config.modmail.enabled, "guildId": state.guild_id.to_string(), "forumChannelId": state.config.modmail.forum_channel_id()?.to_string(), "authorizedRoleId": state.config.modmail.authorized_role_id()?.to_string() }
+        "configuration": { "enabled": state.config.modmail.enabled, "guildId": state.guild_id.to_string(), "forumChannelId": state.config.modmail.forum_channel_id()?.to_string(), "authorizedRoleId": state.config.modmail.authorized_role_id()?.to_string(), "unansweredTagId": state.config.modmail.unanswered_tag_id()?.to_string(), "waitingForReplyTagId": state.config.modmail.waiting_for_reply_tag_id()?.to_string(), "solvedTagId": state.config.modmail.solved_tag_id()?.to_string(), "needsAttentionTagId": state.config.modmail.needs_attention_tag_id()?.to_string() }
     })))
 }
 
@@ -48,7 +48,7 @@ pub async fn unblacklist(
 fn ticket_json(ticket: modmail::Ticket) -> Value {
     json!({
         "id": ticket.id.to_string(), "userId": ticket.user_id.to_string(), "user": ticket.user_name,
-        "avatarUrl": ticket.avatar_url, "threadId": ticket.thread_id.to_string(), "status": if ticket.status == "open" { "Open" } else { "Closed" },
+        "avatarUrl": ticket.avatar_url, "threadId": ticket.thread_id.to_string(), "status": if ticket.status == "open" { "Open" } else { "Closed" }, "workflowState": ticket.workflow_state,
         "openedAt": ticket.opened_at, "closedAt": ticket.closed_at, "closedBy": ticket.closed_by.map(|id| id.to_string())
     })
 }

@@ -121,6 +121,14 @@ pub(super) async fn modal(ctx: &Context, modal: &ModalInteraction, state: &State
         ChannelId::new(ticket.thread_id as u64)
             .send_message(&ctx.http, presentation::reply_record(text))
             .await?;
+        super::relay::apply_state(
+            ctx,
+            state,
+            &ticket,
+            "waiting_for_reply",
+            state.config.modmail.waiting_for_reply_tag_id()?,
+        )
+        .await?;
         state.notify_modmail_update();
         modal
             .edit_response(

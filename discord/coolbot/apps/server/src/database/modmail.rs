@@ -20,6 +20,8 @@ pub struct Ticket {
     pub opened_at: i64,
     pub closed_at: Option<i64>,
     pub closed_by: Option<i64>,
+    pub controls_message_id: Option<i64>,
+    pub workflow_state: String,
 }
 
 #[derive(Clone, Debug, FromRow)]
@@ -113,6 +115,28 @@ pub async fn record_message(
 ) -> Result<()> {
     sqlx::query("INSERT INTO modmail_messages (ticket_id, direction, author_id, content, attachment_count) VALUES (?, ?, ?, ?, ?)")
         .bind(ticket_id).bind(direction).bind(author_id as i64).bind(content).bind(attachment_count as i64).execute(pool).await?;
+    Ok(())
+}
+
+pub async fn set_controls_message(
+    pool: &SqlitePool,
+    ticket_id: i64,
+    message_id: u64,
+) -> Result<()> {
+    sqlx::query("UPDATE modmail_tickets SET controls_message_id = ? WHERE id = ?")
+        .bind(message_id as i64)
+        .bind(ticket_id)
+        .execute(pool)
+        .await?;
+    Ok(())
+}
+
+pub async fn set_workflow_state(pool: &SqlitePool, ticket_id: i64, state: &str) -> Result<()> {
+    sqlx::query("UPDATE modmail_tickets SET workflow_state = ? WHERE id = ?")
+        .bind(state)
+        .bind(ticket_id)
+        .execute(pool)
+        .await?;
     Ok(())
 }
 

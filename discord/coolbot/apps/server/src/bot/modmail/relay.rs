@@ -1,7 +1,7 @@
 use anyhow::{Context as _, Result, bail};
 use serenity::all::{
-    ChannelId, Context, CreateAllowedMentions, CreateAttachment, CreateWebhook, EditThread,
-    ExecuteWebhook, Message, UserId, Webhook,
+    ChannelId, Context, CreateAllowedMentions, CreateAttachment, CreateWebhook, EditMessage,
+    EditThread, ExecuteWebhook, ForumTagId, Message, MessageId, UserId, Webhook,
 };
 
 use crate::{bot::State, database::modmail};
@@ -67,13 +67,22 @@ pub(super) async fn create_ticket(
         serde_json::from_str::<Vec<modmail::Attachment>>(&first.attachments_json)?.len(),
     )
     .await?;
+    apply_state(
+        ctx,
+        state,
+        &ticket,
+        "unanswered",
+        state.config.modmail.unanswered_tag_id()?,
+    )
+    .await?;
     for message in pending.iter().skip(1) {
         relay_pending(ctx, state, &ticket, message).await?;
     }
-    starter
+    let controls = starter
         .channel_id
         .send_message(&ctx.http, presentation::controls(&ticket))
         .await?;
+    modmail::set_controls_message(&state.database, ticket.id, controls.id.get()).await?;
     modmail::clear_pending(&state.database, user_id.get()).await?;
     Ok(ticket)
 }
@@ -84,6 +93,9 @@ pub(super) async fn relay_user_message(
     ticket: &modmail::Ticket,
     message: &Message,
 ) -> Result<()> {
+    let _guard = state.modmail_lock.lock().await;
+    let ticket = ticket_by_id(&state.database, ticket.id).await?;
+    remove_old_controls(ctx, &ticket).await;
     let webhook = Webhook::from_id(
         &ctx.http,
         serenity::all::WebhookId::new(ticket.webhook_id as u64),
@@ -114,6 +126,20 @@ pub(super) async fn relay_user_message(
         message.attachments.len(),
     )
     .await?;
+    if ticket.workflow_state == "waiting_for_reply" {
+        apply_state(
+            ctx,
+            state,
+            &ticket,
+            "needs_attention",
+            state.config.modmail.needs_attention_tag_id()?,
+        )
+        .await?;
+    }
+    let controls = ChannelId::new(ticket.thread_id as u64)
+        .send_message(&ctx.http, presentation::controls(&ticket))
+        .await?;
+    modmail::set_controls_message(&state.database, ticket.id, controls.id.get()).await?;
     state.notify_modmail_update();
     Ok(())
 }
@@ -170,6 +196,7 @@ pub(super) async fn close_ticket(
         bail!("modmail ticket is already closed");
     }
     modmail::close(&state.database, ticket.id, moderator).await?;
+    remove_old_controls(ctx, &ticket).await;
     if notify {
         let _ = UserId::new(ticket.user_id as u64)
             .direct_message(&ctx.http, presentation::closed())
@@ -183,8 +210,16 @@ pub(super) async fn close_ticket(
     {
         let _ = webhook.delete(&ctx.http).await;
     }
+    apply_state(
+        ctx,
+        state,
+        &ticket,
+        "solved",
+        state.config.modmail.solved_tag_id()?,
+    )
+    .await?;
     ChannelId::new(ticket.thread_id as u64)
-        .edit_thread(&ctx.http, EditThread::new().locked(true).archived(true))
+        .edit_thread(&ctx.http, EditThread::new().archived(true))
         .await?;
     state.notify_modmail_update();
     Ok(())
@@ -249,4 +284,30 @@ pub(super) async fn ticket_by_id(pool: &sqlx::SqlitePool, id: i64) -> Result<mod
         .bind(id)
         .fetch_one(pool)
         .await?)
+}
+
+pub(super) async fn apply_state(
+    ctx: &Context,
+    state: &State,
+    ticket: &modmail::Ticket,
+    workflow_state: &str,
+    tag: ForumTagId,
+) -> Result<()> {
+    ChannelId::new(ticket.thread_id as u64)
+        .edit_thread(&ctx.http, EditThread::new().applied_tags(vec![tag]))
+        .await?;
+    modmail::set_workflow_state(&state.database, ticket.id, workflow_state).await
+}
+
+async fn remove_old_controls(ctx: &Context, ticket: &modmail::Ticket) {
+    let Some(message_id) = ticket.controls_message_id else {
+        return;
+    };
+    let _ = ChannelId::new(ticket.thread_id as u64)
+        .edit_message(
+            &ctx.http,
+            MessageId::new(message_id as u64),
+            EditMessage::new().components(Vec::new()),
+        )
+        .await;
 }

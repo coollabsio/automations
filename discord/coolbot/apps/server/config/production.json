@@ -43,7 +43,11 @@
   "modmail": {
     "enabled": true,
     "forum_channel_id": "1538539606000017428",
-    "authorized_role_id": "1538540167567122432"
+    "authorized_role_id": "1538540167567122432",
+    "unanswered_tag_id": "1538580739329884190",
+    "waiting_for_reply_tag_id": "1538580816458809404",
+    "solved_tag_id": "1538580904459501569",
+    "needs_attention_tag_id": "1538580974118641876"
   },
   "contributors": {
     "enabled": true,

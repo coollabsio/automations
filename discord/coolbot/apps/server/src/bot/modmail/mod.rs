@@ -70,12 +70,16 @@ impl EventHandler for Handler {
         };
         if let Err(error) = result {
             error!(%error, "Modmail interaction failed");
-            super::support_post::report_error(
-                &ctx,
-                &self.state,
-                format!("Modmail interaction failed: {error}"),
-            )
-            .await;
+            if error.to_string() != "moderator role is required"
+                && let Ok(coolbot_ctx) = self.state.dashboard_context()
+            {
+                super::support_post::report_error(
+                    coolbot_ctx,
+                    &self.state,
+                    format!("Modmail interaction failed: {error}"),
+                )
+                .await;
+            }
         }
     }
 }

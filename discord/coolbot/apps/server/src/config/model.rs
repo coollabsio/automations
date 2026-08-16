@@ -26,6 +26,10 @@ pub struct ModmailConfig {
     pub enabled: bool,
     forum_channel_id: String,
     authorized_role_id: String,
+    unanswered_tag_id: String,
+    waiting_for_reply_tag_id: String,
+    solved_tag_id: String,
+    needs_attention_tag_id: String,
 }
 
 impl ModmailConfig {
@@ -35,6 +39,27 @@ impl ModmailConfig {
 
     pub fn authorized_role_id(&self) -> Result<RoleId> {
         parse_id(&self.authorized_role_id, "modmail.authorized_role_id").map(RoleId::new)
+    }
+
+    pub fn unanswered_tag_id(&self) -> Result<ForumTagId> {
+        parse_id(&self.unanswered_tag_id, "modmail.unanswered_tag_id").map(ForumTagId::new)
+    }
+    pub fn waiting_for_reply_tag_id(&self) -> Result<ForumTagId> {
+        parse_id(
+            &self.waiting_for_reply_tag_id,
+            "modmail.waiting_for_reply_tag_id",
+        )
+        .map(ForumTagId::new)
+    }
+    pub fn solved_tag_id(&self) -> Result<ForumTagId> {
+        parse_id(&self.solved_tag_id, "modmail.solved_tag_id").map(ForumTagId::new)
+    }
+    pub fn needs_attention_tag_id(&self) -> Result<ForumTagId> {
+        parse_id(
+            &self.needs_attention_tag_id,
+            "modmail.needs_attention_tag_id",
+        )
+        .map(ForumTagId::new)
     }
 }
 
@@ -361,6 +386,10 @@ impl Config {
         self.private_details.channel_id()?;
         self.modmail.forum_channel_id()?;
         self.modmail.authorized_role_id()?;
+        self.modmail.unanswered_tag_id()?;
+        self.modmail.waiting_for_reply_tag_id()?;
+        self.modmail.solved_tag_id()?;
+        self.modmail.needs_attention_tag_id()?;
         self.contributors.role_id()?;
         self.verification.role_id()?;
         if self.verification.enabled && self.verification.channel_id()?.is_none() {
