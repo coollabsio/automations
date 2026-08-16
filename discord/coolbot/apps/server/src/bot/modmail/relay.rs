@@ -1,7 +1,7 @@
 use anyhow::{Context as _, Result, bail};
 use serenity::all::{
-    ChannelId, Context, CreateAllowedMentions, CreateAttachment, CreateWebhook, EditMessage,
-    EditThread, ExecuteWebhook, ForumTagId, Message, MessageId, UserId, Webhook,
+    ChannelId, Context, CreateAllowedMentions, CreateAttachment, CreateWebhook, EditThread,
+    ExecuteWebhook, ForumTagId, Message, MessageId, UserId, Webhook,
 };
 
 use crate::{bot::State, database::modmail};
@@ -95,7 +95,7 @@ pub(super) async fn relay_user_message(
 ) -> Result<()> {
     let _guard = state.modmail_lock.lock().await;
     let ticket = ticket_by_id(&state.database, ticket.id).await?;
-    remove_old_controls(ctx, &ticket).await;
+    delete_old_controls(ctx, &ticket).await;
     let webhook = Webhook::from_id(
         &ctx.http,
         serenity::all::WebhookId::new(ticket.webhook_id as u64),
@@ -196,7 +196,7 @@ pub(super) async fn close_ticket(
         bail!("modmail ticket is already closed");
     }
     modmail::close(&state.database, ticket.id, moderator).await?;
-    remove_old_controls(ctx, &ticket).await;
+    delete_old_controls(ctx, &ticket).await;
     if notify {
         let _ = UserId::new(ticket.user_id as u64)
             .direct_message(&ctx.http, presentation::closed())
@@ -299,15 +299,11 @@ pub(super) async fn apply_state(
     modmail::set_workflow_state(&state.database, ticket.id, workflow_state).await
 }
 
-async fn remove_old_controls(ctx: &Context, ticket: &modmail::Ticket) {
+async fn delete_old_controls(ctx: &Context, ticket: &modmail::Ticket) {
     let Some(message_id) = ticket.controls_message_id else {
         return;
     };
     let _ = ChannelId::new(ticket.thread_id as u64)
-        .edit_message(
-            &ctx.http,
-            MessageId::new(message_id as u64),
-            EditMessage::new().components(Vec::new()),
-        )
+        .delete_message(&ctx.http, MessageId::new(message_id as u64))
         .await;
 }
