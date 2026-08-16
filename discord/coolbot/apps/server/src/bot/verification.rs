@@ -263,7 +263,7 @@ async fn show_captcha(ctx: &Context, component: &ComponentInteraction) -> Result
         ctx,
         component,
         CreateInteractionResponseMessage::new()
-            .embed(CreateEmbed::new().description("### 2. Are you a human?\n\nSelect the option that best matches the image below.").image("attachment://captcha.png").color(BRAND_COLOR))
+            .embed(CreateEmbed::new().description("### Human verification\n\nSelect the option that best matches the image below.").image("attachment://captcha.png").color(BRAND_COLOR))
             .add_file(CreateAttachment::bytes(CAPTCHA_IMAGE, "captcha.png"))
             .components(vec![CreateActionRow::SelectMenu(select)]),
     ).await
