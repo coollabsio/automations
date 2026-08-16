@@ -122,7 +122,7 @@ async fn handle_captcha(
                 .embed(
                     CreateEmbed::new()
                         .description(
-                            "### Verification Failed\nPlease try again by clicking the button below.",
+                            "### Verification failed\nSomething went wrong during verification. Please try again.",
                         )
                         .color(ERROR_COLOR),
                 )
@@ -161,20 +161,34 @@ async fn handle_captcha(
             )
             .await?;
             state.notify_verification_update();
-            update(
-                ctx,
-                component,
-                CreateInteractionResponseMessage::new()
-                    .embed(
-                        CreateEmbed::new()
-                            .description(
-                                "### You have been verified!\nYou now have full access to the server!",
-                            )
-                            .color(SUCCESS_COLOR),
-                    )
-                    .components(Vec::new()),
-            )
-            .await
+            let onboarding_channel = state.config.verification.onboarding_channel_id()?;
+            let description = match onboarding_channel {
+                Some(channel_id) => format!(
+                    "### Verification complete!\n\nWelcome, <@{}>! You now have full access to the server.\n\nHead over to <#{}> to get started.",
+                    component.user.id, channel_id
+                ),
+                None => format!(
+                    "### Verification complete!\n\nWelcome, <@{}>! You now have full access to the server.",
+                    component.user.id
+                ),
+            };
+            let mut response = CreateInteractionResponseMessage::new()
+                .embed(
+                    CreateEmbed::new()
+                        .description(description)
+                        .color(SUCCESS_COLOR),
+                )
+                .components(Vec::new());
+            if let Some(channel_id) = onboarding_channel {
+                response = response.button(
+                    CreateButton::new_link(format!(
+                        "https://discord.com/channels/{}/{}",
+                        state.guild_id, channel_id
+                    ))
+                    .label("Start onboarding"),
+                );
+            }
+            update(ctx, component, response).await
         }
         Err(error) => {
             verification::record(
