@@ -1,8 +1,9 @@
 use anyhow::{Context as _, Result};
 use serenity::{
     all::{
-        ComponentInteraction, Context, CreateEmbed, CreateInteractionResponse,
-        CreateInteractionResponseMessage, MessageId,
+        ComponentInteraction, ComponentInteractionDataKind, Context, CreateActionRow, CreateButton,
+        CreateEmbed, CreateInteractionResponse, CreateInteractionResponseMessage, CreateSelectMenu,
+        CreateSelectMenuKind, CreateSelectMenuOption, MessageId,
     },
     http::{LightMethod, Request, Route},
 };
@@ -10,6 +11,10 @@ use serenity::{
 use crate::{bot::State, database::verification};
 
 const VERIFY: &str = "verification:verify";
+const FAQ: &str = "verification:faq";
+const CONTINUE: &str = "verification:continue";
+const CAPTCHA: &str = "verification:captcha";
+const RESTART: &str = "verification:restart";
 
 pub async fn ensure_panel(ctx: &Context, state: &State) -> Result<()> {
     if !state.config.verification.enabled {
@@ -40,6 +45,14 @@ pub async fn ensure_panel(ctx: &Context, state: &State) -> Result<()> {
         if ctx.http.request(request).await.is_ok() {
             return Ok(());
         }
+        let request = Request::new(
+            Route::ChannelMessage {
+                channel_id,
+                message_id,
+            },
+            LightMethod::Delete,
+        );
+        let _ = ctx.http.request(request).await;
     }
     let request = Request::new(Route::ChannelMessages { channel_id }, LightMethod::Post)
         .body(Some(serde_json::to_vec(&payload)?));
@@ -63,7 +76,10 @@ pub async fn component(
     component: &ComponentInteraction,
     state: &State,
 ) -> Result<()> {
-    if component.data.custom_id != VERIFY {
+    if !matches!(
+        component.data.custom_id.as_str(),
+        VERIFY | FAQ | CONTINUE | CAPTCHA | RESTART
+    ) {
         return Ok(());
     }
     if !state.config.verification.enabled {
@@ -75,14 +91,63 @@ pub async fn component(
         )
         .await;
     }
+    match component.data.custom_id.as_str() {
+        VERIFY => show_rules(ctx, component, false).await,
+        FAQ => show_faq(ctx, component).await,
+        CONTINUE => show_captcha(ctx, component).await,
+        RESTART => show_rules(ctx, component, true).await,
+        CAPTCHA => handle_captcha(ctx, component, state).await,
+        _ => Ok(()),
+    }
+}
+
+async fn handle_captcha(
+    ctx: &Context,
+    component: &ComponentInteraction,
+    state: &State,
+) -> Result<()> {
+    let ComponentInteractionDataKind::StringSelect { values } = &component.data.kind else {
+        return Ok(());
+    };
+    let Some(answer) = values.first() else {
+        return reply(ctx, component, "No option selected.", 0xED_4245).await;
+    };
+    if answer != "wolf" {
+        record_attempt(
+            ctx,
+            component,
+            state,
+            "failed",
+            Some("Incorrect captcha answer"),
+        )
+        .await?;
+        return update(
+            ctx,
+            component,
+            CreateInteractionResponseMessage::new()
+                .embed(
+                    CreateEmbed::new()
+                        .description(
+                            "### Verification Failed\nPlease try again by clicking the button below.",
+                        )
+                        .color(0x27_2727),
+                )
+                .button(CreateButton::new(RESTART).label("Restart Verification")),
+        )
+        .await;
+    }
+
     let role_id = state.config.verification.role_id()?;
     let member = state.guild_id.member(&ctx.http, component.user.id).await?;
     if member.roles.contains(&role_id) {
-        return reply(
+        return update(
             ctx,
             component,
-            "You are already verified and have access to the community.",
-            0x57_F287,
+            CreateInteractionResponseMessage::new().embed(
+                CreateEmbed::new()
+                    .description("### You are already verified!\nYou already have full access to the server.")
+                    .color(0x27_2727),
+            ),
         )
         .await;
     }
@@ -100,11 +165,16 @@ pub async fn component(
             )
             .await?;
             state.notify_verification_update();
-            reply(
+            update(
                 ctx,
                 component,
-                "You’re verified! You now have access to the coolLabs community.",
-                0x57_F287,
+                CreateInteractionResponseMessage::new().embed(
+                    CreateEmbed::new()
+                        .description(
+                            "### You have been verified!\nYou now have full access to the server!",
+                        )
+                        .color(0x27_2727),
+                ),
             )
             .await
         }
@@ -120,33 +190,109 @@ pub async fn component(
             )
             .await?;
             state.notify_verification_update();
-            reply(ctx, component, "Verification could not assign your Member role. Please try again or contact a moderator.", 0xED_4245).await
+            update(
+                ctx,
+                component,
+                CreateInteractionResponseMessage::new().embed(
+                    CreateEmbed::new()
+                        .description("### Verification Error\nYou passed the captcha, but we couldn't assign your role. Please try again or contact a staff member.")
+                        .color(0x27_2727),
+                ),
+            ).await
         }
     }
 }
 
 fn panel_payload() -> serde_json::Value {
     serde_json::json!({
-        "flags": 32768,
         "allowed_mentions": { "parse": [] },
-        "components": [
-            {
-                "type": 17,
-                "accent_color": 5793266,
-                "components": [
-                    { "type": 10, "content": "# Welcome to the coolLabs community!" },
-                    { "type": 14, "divider": true, "spacing": 1 },
-                    { "type": 10, "content": "Click **Verify** below to confirm you’re human and unlock access to the community." }
-                ]
-            },
-            {
-                "type": 1,
-                "components": [
-                    { "type": 2, "style": 1, "custom_id": VERIFY, "label": "Verify", "emoji": { "name": "✅" } }
-                ]
-            }
-        ]
+        "embeds": [{
+            "color": 2565927,
+            "description": "### 👋 Welcome to the coolLabs community!\n\nTo access the rest of the server, you'll need to complete a quick verification process.\n\n🔹 Click the **Verify** button below to get started.\n\n🔹 Need help? Click the **FAQ** button for more information.",
+            "image": { "url": "https://cdn.shadowarcanist.com/synergy-discord/5bc8ee03-bd7c-4b18-9b0e-73a1ccd203e4.png" }
+        }],
+        "components": [{ "type": 1, "components": [
+            { "type": 2, "style": 1, "custom_id": VERIFY, "label": "Verify" },
+            { "type": 2, "style": 2, "custom_id": FAQ, "label": "FAQ" }
+        ] }]
     })
+}
+
+async fn show_rules(
+    ctx: &Context,
+    component: &ComponentInteraction,
+    update_existing: bool,
+) -> Result<()> {
+    let message = CreateInteractionResponseMessage::new()
+        .ephemeral(!update_existing)
+        .embed(CreateEmbed::new().description("### 1. Read the Rules\n\nTo continue, please read and agree to the server rules.\n\n1. All conversations in every channel should be in English.\n\n2. Keep all content and messages SFW (Safe For Work).\n\n3. All support requests and communications must occur within the server's support channels.\n\n4. Avoid controversial topics such as politics.\n\n5. Self-promotion and advertisements are not allowed.\n\n6. No trolling, drama, intentionally provoking, annoying, or harassing others.\n\n7. Treat others in the same considerate manner you wish to be treated.\n\n8. Follow Discord's Terms of Service and Community Guidelines.\n\n**Note:** This is not a complete list. Rely on common sense.\n\nClick **Continue** if you agree to the rules.").color(0x27_2727))
+        .button(CreateButton::new(CONTINUE).label("Continue"));
+    if update_existing {
+        update(ctx, component, message).await
+    } else {
+        component
+            .create_response(&ctx.http, CreateInteractionResponse::Message(message))
+            .await?;
+        Ok(())
+    }
+}
+
+async fn show_faq(ctx: &Context, component: &ComponentInteraction) -> Result<()> {
+    component.create_response(&ctx.http, CreateInteractionResponse::Message(
+        CreateInteractionResponseMessage::new().ephemeral(true).embed(CreateEmbed::new().description("### Frequently Asked Questions\n\n1. **Why do you have a verification system?**\n   - To prevent spam bots from entering the server.\n\n2. **Do I need to link my Discord account for verification?**\n   - No account linking is required.\n\n3. **What happens if I don't verify?**\n   - You won't have full access to the server.\n\n4. **Can I rejoin if removed?**\n   - Yes, you can rejoin and complete verification.\n\n5. **Is the verification process automated?**\n   - Yes.").color(0x27_2727)),
+    )).await?;
+    Ok(())
+}
+
+async fn show_captcha(ctx: &Context, component: &ComponentInteraction) -> Result<()> {
+    let options = vec![
+        CreateSelectMenuOption::new("An apple", "apple"),
+        CreateSelectMenuOption::new("A football", "football"),
+        CreateSelectMenuOption::new("A wolf", "wolf"),
+        CreateSelectMenuOption::new("A laptop", "laptop"),
+    ];
+    let select = CreateSelectMenu::new(CAPTCHA, CreateSelectMenuKind::String { options })
+        .placeholder("Choose an option");
+    update(
+        ctx,
+        component,
+        CreateInteractionResponseMessage::new()
+            .embed(CreateEmbed::new().description("### 2. Are you a human?\n\nSelect the option that best matches the image below.").image("https://cdn.shadowarcanist.com/synergy-discord/776699fb-deb0-42b3-aab1-6605760a789b.png").color(0x27_2727))
+            .components(vec![CreateActionRow::SelectMenu(select)]),
+    ).await
+}
+
+async fn record_attempt(
+    ctx: &Context,
+    component: &ComponentInteraction,
+    state: &State,
+    status: &str,
+    error: Option<&str>,
+) -> Result<()> {
+    let member = state.guild_id.member(&ctx.http, component.user.id).await?;
+    verification::record(
+        &state.database,
+        component.user.id,
+        component.user.display_name(),
+        component.user.avatar_url().as_deref(),
+        status,
+        member.joined_at.map(|timestamp| timestamp.unix_timestamp()),
+        error,
+    )
+    .await?;
+    state.notify_verification_update();
+    Ok(())
+}
+
+async fn update(
+    ctx: &Context,
+    component: &ComponentInteraction,
+    message: CreateInteractionResponseMessage,
+) -> Result<()> {
+    component
+        .create_response(&ctx.http, CreateInteractionResponse::UpdateMessage(message))
+        .await?;
+    Ok(())
 }
 
 async fn reply(
