@@ -7,6 +7,7 @@ mod honeypot;
 mod knowledge_base;
 mod logs;
 mod members;
+mod modmail;
 mod paging;
 mod posts;
 mod realtime;
@@ -34,6 +35,12 @@ pub async fn serve(state: Arc<State>) -> Result<()> {
         .route("/api/contributors/sync", post(contributors::sync))
         .route("/api/developer-reviews", get(developer_reviews::list))
         .route("/api/members", get(members::snapshot))
+        .route("/api/modmail", get(modmail::snapshot))
+        .route("/api/modmail/tickets/{id}/close", post(modmail::close))
+        .route(
+            "/api/modmail/blacklist/{id}/remove",
+            post(modmail::unblacklist),
+        )
         .route("/api/logs", get(logs::list))
         .route("/api/honeypot", get(honeypot::snapshot))
         .route("/api/honeypot/events", get(honeypot::events))

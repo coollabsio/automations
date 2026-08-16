@@ -35,6 +35,7 @@ async fn run(mut socket: WebSocket, state: Arc<BotState>) {
     let mut contributor_events = state.contributor_events();
     let mut documentation_events = state.documentation_events();
     let mut member_events = state.member_events();
+    let mut modmail_events = state.modmail_events();
     let mut honeypot_events = state.honeypot_events();
     let mut log_events = state.log_events();
     let mut paging_events = state.paging_events();
@@ -47,6 +48,7 @@ async fn run(mut socket: WebSocket, state: Arc<BotState>) {
     let mut contributors_subscribed = false;
     let mut documentation_subscribed = false;
     let mut members_subscribed = false;
+    let mut modmail_subscribed = false;
     let mut honeypot_subscribed = false;
     let mut logs_subscribed = false;
     let mut paging_subscribed = false;
@@ -63,6 +65,7 @@ async fn run(mut socket: WebSocket, state: Arc<BotState>) {
                         contributors_subscribed = subscribing && message.topics.iter().any(|topic| topic == "contributors");
                         documentation_subscribed = subscribing && message.topics.iter().any(|topic| topic == "knowledge-base");
                         members_subscribed = subscribing && message.topics.iter().any(|topic| topic == "members");
+                        modmail_subscribed = subscribing && message.topics.iter().any(|topic| topic == "modmail");
                         honeypot_subscribed = subscribing && message.topics.iter().any(|topic| topic == "honeypot");
                         logs_subscribed = subscribing && message.topics.iter().any(|topic| topic == "logs");
                         paging_subscribed = subscribing && message.topics.iter().any(|topic| topic == "paging");
@@ -95,6 +98,9 @@ async fn run(mut socket: WebSocket, state: Arc<BotState>) {
                 if event.is_err() || send_update(&mut socket, "members", "members.updated").await.is_err() {
                     break;
                 }
+            },
+            event = modmail_events.recv(), if modmail_subscribed => {
+                if event.is_err() || send_update(&mut socket, "modmail", "modmail.updated").await.is_err() { break; }
             },
             event = honeypot_events.recv(), if honeypot_subscribed => {
                 if event.is_err() || send_update(&mut socket, "honeypot", "honeypot.updated").await.is_err() {

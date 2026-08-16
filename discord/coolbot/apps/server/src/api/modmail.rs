@@ -1,0 +1,70 @@
+use std::sync::Arc;
+
+use axum::{
+    Json,
+    extract::{Path, State},
+    response::IntoResponse,
+};
+use serde_json::{Value, json};
+
+use crate::{bot::State as BotState, database::modmail};
+
+pub async fn snapshot(State(state): State<Arc<BotState>>) -> Result<Json<Value>, ApiError> {
+    let tickets = modmail::tickets(&state.database).await?;
+    let blacklist = modmail::blacklist_entries(&state.database).await?;
+    let open = tickets
+        .iter()
+        .filter(|ticket| ticket.status == "open")
+        .count();
+    let closed = tickets
+        .iter()
+        .filter(|ticket| ticket.status == "closed")
+        .count();
+    Ok(Json(json!({
+        "summary": { "enabled": state.config.modmail.enabled, "open": open, "closed": closed, "blacklisted": blacklist.len(), "latestAt": tickets.first().map(|ticket| ticket.opened_at) },
+        "tickets": tickets.into_iter().map(ticket_json).collect::<Vec<_>>(),
+        "blacklist": blacklist.into_iter().map(|entry| json!({ "userId": entry.user_id.to_string(), "user": entry.user_name, "reason": entry.reason, "createdBy": entry.created_by.to_string(), "createdAt": entry.created_at })).collect::<Vec<_>>(),
+        "configuration": { "enabled": state.config.modmail.enabled, "guildId": state.guild_id.to_string(), "forumChannelId": state.config.modmail.forum_channel_id()?.to_string(), "authorizedRoleId": state.config.modmail.authorized_role_id()?.to_string() }
+    })))
+}
+
+pub async fn close(
+    State(state): State<Arc<BotState>>,
+    Path(ticket_id): Path<i64>,
+) -> Result<Json<Value>, ApiError> {
+    crate::bot::modmail::close_from_dashboard(&state, ticket_id).await?;
+    Ok(Json(json!({ "ok": true })))
+}
+
+pub async fn unblacklist(
+    State(state): State<Arc<BotState>>,
+    Path(user_id): Path<u64>,
+) -> Result<Json<Value>, ApiError> {
+    modmail::unblacklist(&state.database, user_id).await?;
+    state.notify_modmail_update();
+    Ok(Json(json!({ "ok": true })))
+}
+
+fn ticket_json(ticket: modmail::Ticket) -> Value {
+    json!({
+        "id": ticket.id.to_string(), "userId": ticket.user_id.to_string(), "user": ticket.user_name,
+        "avatarUrl": ticket.avatar_url, "threadId": ticket.thread_id.to_string(), "status": if ticket.status == "open" { "Open" } else { "Closed" },
+        "openedAt": ticket.opened_at, "closedAt": ticket.closed_at, "closedBy": ticket.closed_by.map(|id| id.to_string())
+    })
+}
+
+pub struct ApiError(anyhow::Error);
+impl<E: Into<anyhow::Error>> From<E> for ApiError {
+    fn from(error: E) -> Self {
+        Self(error.into())
+    }
+}
+impl IntoResponse for ApiError {
+    fn into_response(self) -> axum::response::Response {
+        (
+            axum::http::StatusCode::INTERNAL_SERVER_ERROR,
+            Json(json!({ "error": self.0.to_string() })),
+        )
+            .into_response()
+    }
+}
