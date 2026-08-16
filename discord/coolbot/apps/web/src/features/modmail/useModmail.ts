@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useState } from 'react'
 
-export type ModmailTicket = { id: string; userId: string; user: string; avatarUrl: string | null; threadId: string; status: 'Open' | 'Closed'; openedAt: number; closedAt: number | null; closedBy: string | null }
+export type ModmailTicket = { id: string; userId: string; user: string; avatarUrl: string | null; threadId: string; status: 'Open' | 'Closed'; workflowState: 'unanswered' | 'waiting_for_reply' | 'needs_attention' | 'solved'; openedAt: number; closedAt: number | null; closedBy: string | null }
 export type ModmailBlacklistEntry = { userId: string; user: string; reason: string | null; createdBy: string; createdAt: number }
 export type ModmailSnapshot = {
   summary: { enabled: boolean; open: number; closed: number; blacklisted: number; latestAt: number | null }
   tickets: ModmailTicket[]
   blacklist: ModmailBlacklistEntry[]
-  configuration: { enabled: boolean; guildId: string; forumChannelId: string; authorizedRoleId: string }
+  configuration: { enabled: boolean; guildId: string; forumChannelId: string; authorizedRoleId: string; unansweredTagId: string; waitingForReplyTagId: string; solvedTagId: string; needsAttentionTagId: string }
 }
 
 export function useModmail() {
