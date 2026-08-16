@@ -20,25 +20,22 @@ pub(super) async fn component(
 ) -> Result<()> {
     let id = interaction.data.custom_id.as_str();
     if id == CONFIRM {
-        interaction.defer_ephemeral(&ctx.http).await?;
+        interaction
+            .create_response(
+                &ctx.http,
+                CreateInteractionResponse::UpdateMessage(presentation::contacting()),
+            )
+            .await?;
         let ticket = super::relay::create_ticket(ctx, state, interaction.user.id).await?;
         interaction
-            .edit_response(
-                &ctx.http,
-                serenity::all::EditInteractionResponse::new().embed(
-                    CreateEmbed::new()
-                        .title("Message sent")
-                        .description("Your message has been sent to the coolLabs moderation team. You can continue replying here to add more information.")
-                        .color(0x57_F287),
-                ),
-            )
+            .edit_response(&ctx.http, presentation::contacted())
             .await?;
         state.notify_modmail_update();
         info!(ticket_id = ticket.id, user_id = %interaction.user.id, "Modmail ticket created");
         return Ok(());
     }
     if let Some(ticket_id) = parse_id(id, REPLY) {
-        authorize(interaction, state)?;
+        authorize(ctx, interaction, state).await?;
         return interaction
             .create_response(
                 &ctx.http,
@@ -54,13 +51,13 @@ pub(super) async fn component(
             .map_err(Into::into);
     }
     if let Some(ticket_id) = parse_id(id, CLOSE) {
-        authorize(interaction, state)?;
+        authorize(ctx, interaction, state).await?;
         return interaction.create_response(&ctx.http, CreateInteractionResponse::Message(
             CreateInteractionResponseMessage::new().ephemeral(true).embed(CreateEmbed::new().title("Close modmail ticket?").description("The user will be notified and their next DM will create a new ticket.").color(0xF59E0B)).button(CreateButton::new(format!("{CLOSE_CONFIRM}{ticket_id}")).label("Close ticket").style(ButtonStyle::Danger)),
         )).await.map_err(Into::into);
     }
     if let Some(ticket_id) = parse_id(id, CLOSE_CONFIRM) {
-        authorize(interaction, state)?;
+        authorize(ctx, interaction, state).await?;
         interaction.defer_ephemeral(&ctx.http).await?;
         super::relay::close_ticket(ctx, state, ticket_id, interaction.user.id.get(), true).await?;
         interaction
@@ -73,7 +70,7 @@ pub(super) async fn component(
         return Ok(());
     }
     if let Some(ticket_id) = parse_id(id, BLACKLIST) {
-        authorize(interaction, state)?;
+        authorize(ctx, interaction, state).await?;
         return interaction
             .create_response(
                 &ctx.http,
@@ -101,7 +98,7 @@ pub(super) async fn component(
 
 pub(super) async fn modal(ctx: &Context, modal: &ModalInteraction, state: &State) -> Result<()> {
     if let Some(ticket_id) = parse_id(&modal.data.custom_id, REPLY_MODAL) {
-        authorize_modal(modal, state)?;
+        authorize_modal(ctx, modal, state).await?;
         modal.defer_ephemeral(&ctx.http).await?;
         let text = modal_value(modal, TEXT_INPUT).context("reply message is missing")?;
         let ticket = super::relay::ticket_by_id(&state.database, ticket_id).await?;
@@ -135,7 +132,7 @@ pub(super) async fn modal(ctx: &Context, modal: &ModalInteraction, state: &State
         return Ok(());
     }
     if let Some(ticket_id) = parse_id(&modal.data.custom_id, BLACKLIST_MODAL) {
-        authorize_modal(modal, state)?;
+        authorize_modal(ctx, modal, state).await?;
         modal.defer_ephemeral(&ctx.http).await?;
         let ticket = super::relay::ticket_by_id(&state.database, ticket_id).await?;
         let reason = modal_value(modal, REASON_INPUT);
@@ -178,6 +175,12 @@ pub(super) async fn command(
         .roles
         .contains(&state.config.modmail.authorized_role_id()?)
     {
+        command
+            .create_response(
+                &ctx.http,
+                CreateInteractionResponse::Message(presentation::unauthorized()),
+            )
+            .await?;
         bail!("moderator role is required");
     }
     let user_id = command
@@ -205,7 +208,7 @@ pub(super) async fn command(
     Ok(())
 }
 
-fn authorize(interaction: &ComponentInteraction, state: &State) -> Result<()> {
+async fn authorize(ctx: &Context, interaction: &ComponentInteraction, state: &State) -> Result<()> {
     let member = interaction
         .member
         .as_ref()
@@ -214,12 +217,22 @@ fn authorize(interaction: &ComponentInteraction, state: &State) -> Result<()> {
         .roles
         .contains(&state.config.modmail.authorized_role_id()?)
     {
+        interaction
+            .create_response(
+                &ctx.http,
+                CreateInteractionResponse::Message(presentation::unauthorized()),
+            )
+            .await?;
         bail!("moderator role is required");
     }
     Ok(())
 }
 
-fn authorize_modal(interaction: &ModalInteraction, state: &State) -> Result<()> {
+async fn authorize_modal(
+    ctx: &Context,
+    interaction: &ModalInteraction,
+    state: &State,
+) -> Result<()> {
     let member = interaction
         .member
         .as_ref()
@@ -228,6 +241,12 @@ fn authorize_modal(interaction: &ModalInteraction, state: &State) -> Result<()> 
         .roles
         .contains(&state.config.modmail.authorized_role_id()?)
     {
+        interaction
+            .create_response(
+                &ctx.http,
+                CreateInteractionResponse::Message(presentation::unauthorized()),
+            )
+            .await?;
         bail!("moderator role is required");
     }
     Ok(())

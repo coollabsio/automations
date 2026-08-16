@@ -70,6 +70,12 @@ impl EventHandler for Handler {
         };
         if let Err(error) = result {
             error!(%error, "Modmail interaction failed");
+            super::support_post::report_error(
+                &ctx,
+                &self.state,
+                format!("Modmail interaction failed: {error}"),
+            )
+            .await;
         }
     }
 }

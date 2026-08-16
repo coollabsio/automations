@@ -1,4 +1,7 @@
-use serenity::all::{ButtonStyle, CreateButton, CreateEmbed, CreateMessage};
+use serenity::all::{
+    ButtonStyle, CreateButton, CreateEmbed, CreateInteractionResponseMessage, CreateMessage,
+    EditInteractionResponse,
+};
 
 use crate::database::modmail::Ticket;
 
@@ -6,6 +9,49 @@ const BRAND: u32 = 0x91_5EF9;
 
 pub fn consent() -> CreateMessage {
     CreateMessage::new().embed(CreateEmbed::new().title("Contact the moderation team?").description("You sent a message to coolMod, but it has not been shared with the moderation team yet. Please confirm that you intended to contact the moderators.\n\n**Before continuing:**\n- Do not use modmail for product support or bug reports related to coolLabs products.\n- Use the appropriate support channels in the coolLabs community for those requests.\n\nYour message will only be forwarded after you confirm below.").color(BRAND)).button(CreateButton::new(super::CONFIRM).label("Contact moderators").style(ButtonStyle::Success))
+}
+
+pub fn contacting() -> CreateInteractionResponseMessage {
+    CreateInteractionResponseMessage::new()
+        .embed(
+            CreateEmbed::new()
+                .title("Contacting the moderation team")
+                .description("Your message is being sent to the coolLabs moderation team.")
+                .color(BRAND),
+        )
+        .button(
+            CreateButton::new(super::CONFIRM)
+                .label("Contacting moderators…")
+                .style(ButtonStyle::Success)
+                .disabled(true),
+        )
+}
+
+pub fn contacted() -> EditInteractionResponse {
+    EditInteractionResponse::new()
+        .embed(
+            CreateEmbed::new()
+                .title("Message sent")
+                .description("Your message has been sent to the coolLabs moderation team. You can continue replying here to add more information.")
+                .color(0x57_F287),
+        )
+        .button(
+            CreateButton::new(super::CONFIRM)
+                .label("Moderators contacted")
+                .style(ButtonStyle::Success)
+                .disabled(true),
+        )
+}
+
+pub fn unauthorized() -> CreateInteractionResponseMessage {
+    CreateInteractionResponseMessage::new()
+        .ephemeral(true)
+        .embed(
+            CreateEmbed::new()
+                .title("You cannot use this control")
+                .description("The configured modmail moderator role is required.")
+                .color(0xED_4245),
+        )
 }
 
 pub fn controls(ticket: &Ticket) -> CreateMessage {
