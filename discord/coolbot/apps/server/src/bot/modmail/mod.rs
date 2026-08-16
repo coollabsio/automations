@@ -101,11 +101,20 @@ async fn handle_dm(ctx: &Context, message: &Message, state: &State) -> Result<()
         })
         .collect::<Vec<_>>();
     if let Some(ticket) = modmail::active_ticket(&state.database, message.author.id.get()).await? {
-        relay::relay_user_message(ctx, state, &ticket, message).await?;
-        message
-            .react(&ctx.http, ReactionType::Unicode("📨".to_string()))
-            .await?;
-        return Ok(());
+        match relay::relay_user_message(ctx, state, &ticket, message).await {
+            Ok(()) => {
+                message
+                    .react(&ctx.http, ReactionType::Unicode("📨".to_string()))
+                    .await?;
+                return Ok(());
+            }
+            Err(error) if relay::is_unknown_channel(&error) => {
+                modmail::close(&state.database, ticket.id, 0).await?;
+                modmail::set_workflow_state(&state.database, ticket.id, "solved").await?;
+                state.notify_modmail_update();
+            }
+            Err(error) => return Err(error),
+        }
     }
     let first = modmail::add_pending(
         &state.database,

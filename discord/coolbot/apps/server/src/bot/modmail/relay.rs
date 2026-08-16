@@ -286,6 +286,19 @@ pub(super) async fn ticket_by_id(pool: &sqlx::SqlitePool, id: i64) -> Result<mod
         .await?)
 }
 
+pub(super) fn is_unknown_channel(error: &anyhow::Error) -> bool {
+    error.chain().any(|cause| {
+        cause
+            .downcast_ref::<serenity::Error>()
+            .is_some_and(|error| match error {
+                serenity::Error::Http(serenity::http::HttpError::UnsuccessfulRequest(response)) => {
+                    response.error.code == 10_003
+                }
+                _ => false,
+            })
+    })
+}
+
 pub(super) async fn apply_state(
     ctx: &Context,
     state: &State,
