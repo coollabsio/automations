@@ -339,6 +339,8 @@
 .verification-table { min-width: 58rem; }
 .verification-table td { white-space: nowrap; }
 .verification-recent { margin-top: 1rem; }
+.modmail-table { min-width: 62rem; }
+.modmail-table td { white-space: nowrap; }
 .member-toolbar { justify-content: flex-end; }
 .contributors-table { min-width: 66rem; }
 .repositories-table { min-width: 48rem; }
