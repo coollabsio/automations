@@ -12,12 +12,13 @@ type DashboardChartProps = {
   unit?: 'ms' | 'count' | 'perMinute'
   gapThresholdMs?: number
   summaryValue?: string
+  continuous?: boolean
 }
 
 const padding = { top: 20, bottom: 30, left: 45, right: 8 }
 const height = 190
 
-export function DashboardChart({ title, data, color, windowStart, windowEnd, hoverTimestamp, onHoverChange, unit = 'ms', gapThresholdMs = 90 * 60 * 1000, summaryValue }: DashboardChartProps) {
+export function DashboardChart({ title, data, color, windowStart, windowEnd, hoverTimestamp, onHoverChange, unit = 'ms', gapThresholdMs = 90 * 60 * 1000, summaryValue, continuous = false }: DashboardChartProps) {
   const chartRef = useRef<HTMLDivElement>(null)
   const [width, setWidth] = useState(600)
   const fillId = `chart-${useId().replaceAll(':', '')}`
@@ -30,7 +31,7 @@ export function DashboardChart({ title, data, color, windowStart, windowEnd, hov
   }, [])
 
   const visibleData = data.filter((point) => point.timestamp >= windowStart && point.timestamp <= windowEnd).sort((a, b) => a.timestamp - b.timestamp)
-  const plotData = fillMissingWithZero(visibleData, windowStart, windowEnd, gapThresholdMs)
+  const plotData = continuous ? extendContinuousData(visibleData, windowStart, windowEnd, gapThresholdMs) : fillMissingWithZero(visibleData, windowStart, windowEnd, gapThresholdMs)
   const chartWidth = Math.max(0, width - padding.left - padding.right)
   const chartHeight = height - padding.top - padding.bottom
   const lowestValue = Math.min(...plotData.map((point) => point.value), 0)
@@ -41,7 +42,7 @@ export function DashboardChart({ title, data, color, windowStart, windowEnd, hov
   const yRange = Math.max(yMax - yMin, 1)
   const timeSpan = Math.max(windowEnd - windowStart, 1)
   const points = plotData.map((point) => ({ ...point, x: padding.left + ((point.timestamp - windowStart) / timeSpan) * chartWidth, y: padding.top + ((yMax - point.value) / yRange) * chartHeight }))
-  const segments = [points]
+  const segments = continuous ? splitAtGaps(points, gapThresholdMs) : [points]
   const hoveredPoint = closestPoint(points, hoverTimestamp)
   const hoverX = hoverTimestamp === null ? null : padding.left + ((Math.min(Math.max(hoverTimestamp, windowStart), windowEnd) - windowStart) / timeSpan) * chartWidth
   const yDivisions = unit === 'ms' ? 4 : Math.min(4, Math.max(1, Math.round(yRange)))
@@ -85,6 +86,25 @@ function fillMissingWithZero(points: DataPoint[], start: number, end: number, ga
     filled.push({ timestamp: end, value: 0 })
   }
   return filled
+}
+
+function extendContinuousData(points: DataPoint[], start: number, end: number, gapThreshold: number) {
+  if (points.length === 0) return []
+  const extended = [...points]
+  const first = extended[0]
+  if (first.timestamp > start && first.timestamp - start <= gapThreshold) extended.unshift({ timestamp: start, value: first.value })
+  const last = extended.at(-1)!
+  if (last.timestamp < end && end - last.timestamp <= gapThreshold) extended.push({ timestamp: end, value: last.value })
+  return extended
+}
+
+function splitAtGaps(points: ChartPoint[], gapThreshold: number) {
+  return points.reduce<ChartPoint[][]>((segments, point, index) => {
+    const previous = points[index - 1]
+    if (!previous || point.timestamp - previous.timestamp > gapThreshold) segments.push([])
+    segments.at(-1)!.push(point)
+    return segments
+  }, [])
 }
 
 function closestPoint(points: ChartPoint[], timestamp: number | null) {
