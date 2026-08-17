@@ -29,6 +29,6 @@ function productColor(product: string) {
   return '#6b16ed'
 }
 
-function statusTone(status: string) { return status === 'Solved' ? 'solved' : status === 'Developer review' ? 'review' : 'open' }
+function statusTone(status: string) { return status === 'Solved' ? 'solved' : status === 'Developer review' || status === 'Suggested' ? 'review' : status === 'Unanswered' || status === 'Waiting for reply' ? 'open' : '' }
 function displayName(value: string) { return value.charAt(0).toUpperCase() + value.slice(1) }
 function formatTime(timestamp: number) { return new Date(timestamp * 1_000).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) }
