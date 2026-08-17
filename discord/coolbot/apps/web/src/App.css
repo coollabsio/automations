@@ -398,3 +398,12 @@
 .developer-reviews-table .post-title { max-width: 100%; }
 .developer-reviews-table th:nth-child(6), .developer-reviews-table td:nth-child(6), .developer-reviews-table th:nth-child(7), .developer-reviews-table td:nth-child(7) { white-space: nowrap; }
 .developer-reviews-table .metadata-badge, .developer-reviews-table .status, .developer-reviews-table .owner { max-width: 100%; overflow: hidden; }
+.sensitive-table { min-width: 68rem; }
+.sensitive-table td { white-space: nowrap; }
+.scanner-badges { display: flex; flex-wrap: wrap; gap: 0.375rem; }
+.scanner-categories { min-height: 20rem; }
+.scanner-category-list { display: grid; gap: 0; padding: 0 1rem 1rem; }
+.scanner-category-list > div { display: flex; min-height: 2.75rem; align-items: center; justify-content: space-between; border-top: 1px solid rgb(255 255 255 / 7%); }
+.scanner-category-list > div:first-child { border-top: 0; }
+.scanner-category-list strong { color: var(--fg); font-size: 13px; font-weight: 500; }
+.scanner-category-list p { color: var(--fg-faint); font-size: 12px; }

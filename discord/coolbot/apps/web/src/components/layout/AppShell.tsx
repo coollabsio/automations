@@ -10,6 +10,7 @@ const pageDestinations = [
   { label: 'Knowledge base', path: '/knowledge-base' },
   { label: 'Messages', path: '/messages' },
   { label: 'Moderation', path: '/moderation' },
+  { label: 'Sensitive scanner', path: '/sensitive-scanner' },
   { label: 'Modmail', path: '/modmail' },
   { label: 'Honeypot', path: '/honeypot' },
   { label: 'Verification', path: '/verification' },
@@ -26,7 +27,7 @@ const pageDestinations = [
 type AppShellProps = {
   children: ReactNode
   path: string
-  activePage: 'Overview' | 'Posts' | 'Developer reviews' | 'Workflows' | 'Knowledge base' | 'Paging' | 'Logs' | 'Messages' | 'Moderation' | 'Modmail' | 'Honeypot' | 'Verification' | 'Members' | 'Contributors' | 'Configuration' | 'Stats' | 'Commands' | 'Database'
+  activePage: 'Overview' | 'Posts' | 'Developer reviews' | 'Workflows' | 'Knowledge base' | 'Paging' | 'Logs' | 'Messages' | 'Moderation' | 'Sensitive scanner' | 'Modmail' | 'Honeypot' | 'Verification' | 'Members' | 'Contributors' | 'Configuration' | 'Stats' | 'Commands' | 'Database'
   sidebarOpen: boolean
   onSidebarOpenChange: (open: boolean) => void
   onNavigate: (path: string) => void
@@ -86,6 +87,10 @@ export function AppShell({ children, path, activePage, sidebarOpen, onSidebarOpe
           <a className={`nav-item${activePage === 'Moderation' ? ' active' : ''}`} href="/moderation" aria-current={activePage === 'Moderation' ? 'page' : undefined} title="Moderation" onClick={(event) => { event.preventDefault(); onNavigate('/moderation') }}>
             <Shield size={18} />
             <span className="sidebar-label">Moderation</span>
+          </a>
+          <a className={`nav-item${activePage === 'Sensitive scanner' ? ' active' : ''}`} href="/sensitive-scanner" aria-current={activePage === 'Sensitive scanner' ? 'page' : undefined} title="Sensitive scanner" onClick={(event) => { event.preventDefault(); onNavigate('/sensitive-scanner') }}>
+            <ShieldCheck size={18} />
+            <span className="sidebar-label">Sensitive scanner</span>
           </a>
           <a className={`nav-item${activePage === 'Modmail' ? ' active' : ''}`} href="/modmail" aria-current={activePage === 'Modmail' ? 'page' : undefined} title="Modmail" onClick={(event) => { event.preventDefault(); onNavigate('/modmail') }}>
             <Send size={18} />
@@ -179,6 +184,7 @@ const secondaryRoots = [
   { path: '/honeypot', defaultLabel: 'Overview' },
   { path: '/verification', defaultLabel: 'Overview' },
   { path: '/modmail', defaultLabel: 'Overview' },
+  { path: '/sensitive-scanner', defaultLabel: 'Overview' },
   { path: '/settings', defaultLabel: 'General' },
   { path: '/contributors', defaultLabel: 'Overview' },
   { path: '/database', defaultLabel: 'Overview' },
