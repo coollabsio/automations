@@ -17,7 +17,10 @@ static CREDENTIAL_URL: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(r"(?i)\b(?:postgres(?:ql)?|mysql|mariadb|mongodb(?:\+srv)?|redis|rediss)://[^\s<>()\[\]{}]+") .expect("valid credential URL regex")
 });
 static PRIVATE_KEY: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(r"(?is)(?:-{2,}\s*)?BEGIN\s+(?:(?:RSA|EC|DSA|OPENSSH)\s+)?PRIVATE\s+KEY(?:\s*-{2,})?.{20,}?(?:-{2,}\s*)?END\s+(?:(?:RSA|EC|DSA|OPENSSH)\s+)?PRIVATE\s+KEY(?:\s*-{2,})?").expect("valid private key regex")
+    Regex::new(r"(?is)(?:-{1,}\s*)?BEGIN\s+(?:(?:RSA|EC|DSA|OPENSSH)\s+)?PRIVAT(?:E|F)\s+KEY(?:\s*-{1,})?.{20,}?(?:-{1,}\s*)?END\s+(?:(?:RSA|EC|DSA|OPENSSH)\s+)?PRIVAT(?:E|F)\s+KEY(?:\s*-{1,})?").expect("valid private key regex")
+});
+static PRIVATE_KEY_FRAGMENT: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"(?im)(?:-{1,}\s*)?BEGIN\s+(?:(?:RSA|EC|DSA|OPENSSH)\s+)?PRIVAT(?:E|F)\s+KEY(?:\s*-{1,})?(?:\r?\n[^\r\n]{20,})?").expect("valid private key fragment regex")
 });
 static KNOWN_TOKEN: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(r"(?x)\b(?:gh[pousr]_[A-Za-z0-9]{36,255}|github_pat_[A-Za-z0-9_]{50,255}|AKIA[0-9A-Z]{16}|ASIA[0-9A-Z]{16}|sk_live_[A-Za-z0-9]{16,}|xox[baprs]-[A-Za-z0-9-]{20,}|(?:mfa\.)?[A-Za-z0-9_-]{24}\.[A-Za-z0-9_-]{6}\.[A-Za-z0-9_-]{20,})\b").expect("valid token regex")
@@ -103,12 +106,27 @@ pub fn scan(text: &str, source: &str, enabled: &SensitiveDetectionConfig) -> Vec
             ));
         }
     }
-    add_matches(
-        &mut findings,
-        Kind::PrivateKey,
-        PRIVATE_KEY.find_iter(text).map(|value| value.as_str()),
-        source,
-    );
+    let complete_keys = PRIVATE_KEY
+        .find_iter(text)
+        .map(|value| value.as_str())
+        .collect::<Vec<_>>();
+    if complete_keys.is_empty() {
+        add_matches(
+            &mut findings,
+            Kind::PrivateKey,
+            PRIVATE_KEY_FRAGMENT
+                .find_iter(text)
+                .map(|value| value.as_str()),
+            source,
+        );
+    } else {
+        add_matches(
+            &mut findings,
+            Kind::PrivateKey,
+            complete_keys.into_iter(),
+            source,
+        );
+    }
     add_matches(
         &mut findings,
         Kind::ApiToken,
