@@ -37,9 +37,12 @@ impl Engine {
         if pixels > max_pixels {
             bail!("image exceeds decoded pixel limit");
         }
-        let image = image
-            .thumbnail(OCR_MAX_DIMENSION, OCR_MAX_DIMENSION)
-            .into_rgb8();
+        let image = if image.width() > OCR_MAX_DIMENSION || image.height() > OCR_MAX_DIMENSION {
+            image.thumbnail(OCR_MAX_DIMENSION, OCR_MAX_DIMENSION)
+        } else {
+            image
+        }
+        .into_rgb8();
         let source = ImageSource::from_bytes(image.as_raw(), image.dimensions())?;
         let input = self.0.prepare_input(source)?;
         self.0.get_text(&input).context("OCR recognition failed")

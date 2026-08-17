@@ -24,6 +24,7 @@ impl EventHandler for Handler {
         if guild.id != self.state.guild_id {
             return;
         }
+        self.state.set_guild_name(guild.name.clone());
         self.state.set_current_members(guild.member_count);
         match crate::database::member_statistics::set_count(
             &self.state.database,

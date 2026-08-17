@@ -51,6 +51,7 @@ pub struct State {
     pub(crate) database: SqlitePool,
     pub(crate) environment: Environment,
     pub(crate) guild_id: GuildId,
+    guild_name: RwLock<Option<String>>,
     dashboard_context: OnceLock<serenity::all::Context>,
     coolmod_context: OnceLock<serenity::all::Context>,
     command_updates: broadcast::Sender<()>,
@@ -108,6 +109,7 @@ pub async fn run(settings: Settings, database: SqlitePool) -> Result<()> {
     let state = Arc::new(State {
         database: database.clone(),
         guild_id: settings.config.discord.guild_id()?,
+        guild_name: RwLock::new(None),
         dashboard_context: OnceLock::new(),
         coolmod_context: OnceLock::new(),
         command_updates,
@@ -180,6 +182,18 @@ pub async fn run(settings: Settings, database: SqlitePool) -> Result<()> {
 }
 
 impl State {
+    pub(crate) fn set_guild_name(&self, name: String) {
+        *self.guild_name.write().expect("guild name lock poisoned") = Some(name);
+    }
+
+    pub(crate) fn guild_name(&self) -> String {
+        self.guild_name
+            .read()
+            .expect("guild name lock poisoned")
+            .clone()
+            .unwrap_or_else(|| "the Discord server".to_owned())
+    }
+
     pub(crate) fn coolmod_context(&self) -> anyhow::Result<&serenity::all::Context> {
         self.coolmod_context
             .get()

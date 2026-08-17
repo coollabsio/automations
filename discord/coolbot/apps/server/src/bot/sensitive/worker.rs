@@ -263,11 +263,13 @@ async fn process(state: &State, engine: &ocr::Engine, message: Message) -> Resul
         "https://discord.com/channels/{}/{}/{}",
         state.guild_id, message.channel_id, message.id
     );
+    let context = state.dashboard_context()?;
+    let server_name = state.guild_name();
     let dm_result = message
         .author
         .direct_message(
-            state.dashboard_context()?.http.clone(),
-            presentation::private(&relevant, &message_url),
+            context.http.clone(),
+            presentation::private(&relevant, &message_url, &server_name),
         )
         .await;
     let dm_delivered = dm_result.is_ok();
@@ -277,8 +279,13 @@ async fn process(state: &State, engine: &ocr::Engine, message: Message) -> Resul
     message
         .channel_id
         .send_message(
-            &state.dashboard_context()?.http,
-            presentation::public(message.author.id, dm_delivered).reference_message(&message),
+            &context.http,
+            presentation::public(
+                message.author.id,
+                dm_delivered,
+                public_source(&message, &source_types),
+            )
+            .reference_message(&message),
         )
         .await?;
     let categories = previous
@@ -302,6 +309,16 @@ async fn process(state: &State, engine: &ocr::Engine, message: Message) -> Resul
     .await?;
     state.notify_sensitive_update();
     Ok(())
+}
+
+fn public_source<'a>(message: &Message, source_types: &'a BTreeSet<String>) -> &'a str {
+    if message.content.trim().is_empty() && source_types.contains("screenshot") {
+        "screenshot"
+    } else if message.content.trim().is_empty() && source_types.contains("text_file") {
+        "attachment"
+    } else {
+        "message or one of its attachments"
+    }
 }
 
 fn text_extension(extension: &str) -> bool {
