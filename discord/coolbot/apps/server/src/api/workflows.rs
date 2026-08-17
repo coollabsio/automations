@@ -167,8 +167,8 @@ fn source(
         )),
         "suggestions" => Ok((
             "solved_suggestions",
-            "workflow.suggested_at + 900",
-            "CASE WHEN workflow.suggested_at + 900 <= unixepoch() THEN 'Eligible' ELSE 'Cooldown' END",
+            "workflow.suggested_at + 120",
+            "CASE WHEN workflow.suggested_at + 120 <= unixepoch() THEN 'Eligible' ELSE 'Cooldown' END",
             "NULL",
         )),
         "private-details" => Ok((

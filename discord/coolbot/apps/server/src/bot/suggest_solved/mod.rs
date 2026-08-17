@@ -15,7 +15,7 @@ use crate::{
     database::suggestions,
 };
 
-const SUGGESTION_COOLDOWN_SECONDS: i64 = 15 * 60;
+const SUGGESTION_COOLDOWN_SECONDS: i64 = 2 * 60;
 
 pub(crate) async fn dashboard(
     ctx: &Context,
