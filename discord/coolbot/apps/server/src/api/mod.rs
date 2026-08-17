@@ -8,6 +8,7 @@ mod knowledge_base;
 mod logs;
 mod members;
 mod modmail;
+mod overview;
 mod paging;
 mod posts;
 mod realtime;
@@ -15,6 +16,7 @@ mod sensitive_scanner;
 mod settings;
 mod stats;
 mod verification;
+mod workflows;
 
 use std::sync::Arc;
 
@@ -30,6 +32,12 @@ use crate::bot::State;
 pub async fn serve(state: Arc<State>) -> Result<()> {
     let app = Router::new()
         .route("/api/stats", get(stats::snapshot))
+        .route("/api/overview", get(overview::snapshot))
+        .route("/api/workflows/{kind}", get(workflows::list))
+        .route(
+            "/api/workflows/scheduled/{id}/cancel",
+            post(workflows::cancel_closure),
+        )
         .route("/api/sensitive-scanner", get(sensitive_scanner::snapshot))
         .route("/api/verification", get(verification::snapshot))
         .route("/api/commands", get(commands::list))
