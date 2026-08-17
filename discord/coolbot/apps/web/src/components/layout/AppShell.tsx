@@ -1,6 +1,6 @@
 import { useRef, useState, type ReactNode } from 'react'
 import { useCloseDropdowns } from '../tables/useCloseDropdowns'
-import { Activity, Alarm, Bolt, BookOpen, Bug, ChevronDown, CodeSquare, Database, FileText, Home, Menu, MessageText, Search, Send, Settings, Shield, ShieldCheck, SidebarLeft, SlashSquare, GemSparkle, Users } from 'reicon-react'
+import { Activity, Alarm, Bolt, BookOpen, Bug, ChevronDown, CodeSquare, Database, EnvelopeRight, FileText, Home, Menu, MessageText, Search, Send, Settings, Shield, ShieldCheck, SidebarLeft, SlashSquare, GemSparkle, Users } from 'reicon-react'
 
 const pageDestinations = [
   { label: 'Overview', path: '/' },
@@ -93,7 +93,7 @@ export function AppShell({ children, path, activePage, sidebarOpen, onSidebarOpe
             <span className="sidebar-label">Sensitive scanner</span>
           </a>
           <a className={`nav-item${activePage === 'Modmail' ? ' active' : ''}`} href="/modmail" aria-current={activePage === 'Modmail' ? 'page' : undefined} title="Modmail" onClick={(event) => { event.preventDefault(); onNavigate('/modmail') }}>
-            <Send size={18} />
+            <EnvelopeRight size={18} />
             <span className="sidebar-label">Modmail</span>
           </a>
           <a className={`nav-item${activePage === 'Honeypot' ? ' active' : ''}`} href="/honeypot" aria-current={activePage === 'Honeypot' ? 'page' : undefined} title="Honeypot" onClick={(event) => { event.preventDefault(); onNavigate('/honeypot') }}>
