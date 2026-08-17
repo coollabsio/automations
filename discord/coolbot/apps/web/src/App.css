@@ -426,4 +426,5 @@
 .automation-form-footer { display: flex; justify-content: flex-end; padding-top: 0.25rem; }
 .automation-save { min-width: 4.75rem; justify-content: center; border-color: #7339d3; color: #fff; background: linear-gradient(to bottom, #934ff2, #7339d3); }
 .automation-save:hover:not(:disabled) { border-color: #8240f0; color: #fff; background: linear-gradient(to bottom, #934ff2, #8240f0); }
+.automation-save:disabled, .automation-save:disabled:hover { border-color: rgb(115 57 211 / 55%); color: rgb(255 255 255 / 55%); background: linear-gradient(to bottom, rgb(147 79 242 / 55%), rgb(115 57 211 / 55%)); cursor: not-allowed; }
 @media (max-width: 640px) { .automation-form-grid, .automation-form-grid.messages { grid-template-columns: 1fr; } }
