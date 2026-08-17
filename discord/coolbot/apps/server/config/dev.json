@@ -99,7 +99,63 @@
   "self_roles": {
     "enabled": false,
     "channel_id": null,
-    "groups": {}
+    "groups": {
+      "coolify": {
+        "label": "Coolify",
+        "roles": {
+          "self_hosted_user": {
+            "label": "Coolify Self-Hosted User",
+            "role_id": "ROLE_ID"
+          },
+          "cloud_user": {
+            "label": "Coolify Cloud User",
+            "role_id": "ROLE_ID"
+          },
+          "stable_releases": {
+            "label": "Stable Release Notifications",
+            "role_id": "ROLE_ID"
+          },
+          "development_releases": {
+            "label": "Development Release Notifications",
+            "role_id": "ROLE_ID"
+          },
+          "socials": {
+            "label": "Social Notifications",
+            "role_id": "ROLE_ID"
+          },
+          "cloud_status": {
+            "label": "Cloud Status Notifications",
+            "role_id": "ROLE_ID"
+          }
+        }
+      },
+      "jean": {
+        "label": "Jean",
+        "roles": {
+          "users": {
+            "label": "Jean Users",
+            "role_id": "ROLE_ID"
+          },
+          "releases": {
+            "label": "Jean Release Notifications",
+            "role_id": "ROLE_ID"
+          }
+        }
+      },
+      "shoutrrr": {
+        "label": "Shoutrrr",
+        "roles": {
+          "users": {
+            "label": "Shoutrrr Users",
+            "role_id": "ROLE_ID"
+          },
+          "releases": {
+            "label": "Shoutrrr Release Notifications",
+            "role_id": "ROLE_ID"
+          }
+        }
+      }
+    }
   },
   "products": {
     "coolify": {
