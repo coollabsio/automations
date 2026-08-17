@@ -15,6 +15,7 @@ pub mod post_owners;
 pub mod post_timeline;
 pub mod private_details;
 pub mod recovery;
+pub mod self_roles;
 pub mod sensitive_detections;
 pub mod suggestions;
 pub mod support_posts;

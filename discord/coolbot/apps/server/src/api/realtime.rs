@@ -42,6 +42,7 @@ async fn run(mut socket: WebSocket, state: Arc<BotState>) {
     let mut post_events = state.post_events();
     let mut verification_events = state.verification_events();
     let mut sensitive_events = state.sensitive_events();
+    let mut self_role_events = state.self_role_events();
     let mut automation_events = state.automation_events();
     let mut heartbeat = tokio::time::interval(Duration::from_secs(30));
     heartbeat.tick().await;
@@ -57,6 +58,7 @@ async fn run(mut socket: WebSocket, state: Arc<BotState>) {
     let mut posts_subscribed = false;
     let mut verification_subscribed = false;
     let mut sensitive_subscribed = false;
+    let mut self_roles_subscribed = false;
     let mut messages_subscribed = false;
     let mut moderation_subscribed = false;
     loop {
@@ -77,6 +79,7 @@ async fn run(mut socket: WebSocket, state: Arc<BotState>) {
                         posts_subscribed = subscribing && message.topics.iter().any(|topic| topic == "posts");
                         verification_subscribed = subscribing && message.topics.iter().any(|topic| topic == "verification");
                         sensitive_subscribed = subscribing && message.topics.iter().any(|topic| topic == "sensitive-scanner");
+                        self_roles_subscribed = subscribing && message.topics.iter().any(|topic| topic == "self-roles");
                         messages_subscribed = subscribing && message.topics.iter().any(|topic| topic == "messages");
                         moderation_subscribed = subscribing && message.topics.iter().any(|topic| topic == "moderation");
                     }
@@ -135,6 +138,9 @@ async fn run(mut socket: WebSocket, state: Arc<BotState>) {
             },
             event = sensitive_events.recv(), if sensitive_subscribed => {
                 if event.is_err() || send_update(&mut socket, "sensitive-scanner", "sensitive-scanner.updated").await.is_err() { break; }
+            },
+            event = self_role_events.recv(), if self_roles_subscribed => {
+                if event.is_err() || send_update(&mut socket, "self-roles", "self-roles.updated").await.is_err() { break; }
             },
             event = automation_events.recv(), if messages_subscribed || moderation_subscribed => {
                 if event.is_err() { break; }

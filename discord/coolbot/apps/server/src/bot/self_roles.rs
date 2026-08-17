@@ -6,7 +6,7 @@ use serenity::all::{
     CreateSelectMenuOption, EditMessage, MessageId,
 };
 
-use crate::bot::State;
+use crate::{bot::State, database::self_roles};
 
 const PREFIX: &str = "self_roles:";
 const REMOVE_ALL: &str = "remove_all";
@@ -126,14 +126,19 @@ async fn toggle_role(
         .await
         .context("failed to fetch self-role member")?;
 
-    let result = if value == REMOVE_ALL {
+    let (result, role_key, role_label, action) = if value == REMOVE_ALL {
         for role in group.roles.values() {
             let role_id = role.role_id()?;
             if member.roles.contains(&role_id) {
                 member.remove_role(&ctx.http, role_id).await?;
             }
         }
-        "All roles in this group were removed.".to_owned()
+        (
+            "All roles in this group were removed.".to_owned(),
+            None,
+            None,
+            "removed_all",
+        )
     } else {
         let Some(role) = group.roles.get(value) else {
             return reply(
@@ -147,12 +152,43 @@ async fn toggle_role(
         let role_id = role.role_id()?;
         if member.roles.contains(&role_id) {
             member.remove_role(&ctx.http, role_id).await?;
-            format!("**{}** was removed.", role.label)
+            (
+                format!("**{}** was removed.", role.label),
+                Some(value.as_str()),
+                Some(role.label.as_str()),
+                "removed",
+            )
         } else {
             member.add_role(&ctx.http, role_id).await?;
-            format!("**{}** was added.", role.label)
+            (
+                format!("**{}** was added.", role.label),
+                Some(value.as_str()),
+                Some(role.label.as_str()),
+                "added",
+            )
         }
     };
+
+    let avatar_url = component.user.avatar_url();
+    if let Err(error) = self_roles::record(
+        &state.database,
+        self_roles::NewEvent {
+            user_id: component.user.id,
+            user_name: component.user.display_name(),
+            avatar_url: avatar_url.as_deref(),
+            group_key,
+            group_label: &group.label,
+            role_key,
+            role_label,
+            action,
+        },
+    )
+    .await
+    {
+        tracing::error!(user_id = %component.user.id, %error, "Self-role event recording failed");
+    } else {
+        state.notify_self_role_update();
+    }
 
     let member = state
         .guild_id

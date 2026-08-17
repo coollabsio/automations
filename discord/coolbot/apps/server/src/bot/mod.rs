@@ -66,6 +66,7 @@ pub struct State {
     paging_updates: broadcast::Sender<()>,
     post_updates: broadcast::Sender<()>,
     sensitive_updates: broadcast::Sender<()>,
+    self_role_updates: broadcast::Sender<()>,
     verification_updates: broadcast::Sender<()>,
     automation_updates: broadcast::Sender<()>,
     current_members: AtomicU64,
@@ -110,6 +111,7 @@ pub async fn run(settings: Settings, database: SqlitePool) -> Result<()> {
     let (paging_updates, _) = broadcast::channel(32);
     let (post_updates, _) = broadcast::channel(32);
     let (sensitive_updates, _) = broadcast::channel(32);
+    let (self_role_updates, _) = broadcast::channel(32);
     let (verification_updates, _) = broadcast::channel(32);
     let (automation_updates, _) = broadcast::channel(32);
     let state = Arc::new(State {
@@ -128,6 +130,7 @@ pub async fn run(settings: Settings, database: SqlitePool) -> Result<()> {
         paging_updates,
         post_updates,
         sensitive_updates,
+        self_role_updates,
         verification_updates,
         automation_updates,
         current_members: AtomicU64::new(0),
@@ -191,6 +194,14 @@ pub async fn run(settings: Settings, database: SqlitePool) -> Result<()> {
 }
 
 impl State {
+    pub(crate) fn self_role_events(&self) -> broadcast::Receiver<()> {
+        self.self_role_updates.subscribe()
+    }
+
+    pub(crate) fn notify_self_role_update(&self) {
+        let _ = self.self_role_updates.send(());
+    }
+
     pub(crate) fn automation_events(&self) -> broadcast::Receiver<()> {
         self.automation_updates.subscribe()
     }

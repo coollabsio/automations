@@ -13,6 +13,7 @@ mod overview;
 mod paging;
 mod posts;
 mod realtime;
+mod self_roles;
 mod sensitive_scanner;
 mod settings;
 mod stats;
@@ -52,6 +53,7 @@ pub async fn serve(state: Arc<State>) -> Result<()> {
             post(workflows::cancel_closure),
         )
         .route("/api/sensitive-scanner", get(sensitive_scanner::snapshot))
+        .route("/api/self-roles", get(self_roles::snapshot))
         .route("/api/verification", get(verification::snapshot))
         .route("/api/commands", get(commands::list))
         .route("/api/contributors", get(contributors::snapshot))
