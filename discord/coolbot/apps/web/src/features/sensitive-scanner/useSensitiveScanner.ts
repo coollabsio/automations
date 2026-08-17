@@ -3,11 +3,11 @@ import type { DataPoint } from '../stats/statsTypes'
 
 export type Detection = { messageId: string; channelId: string; userId: string; user: string; avatarUrl: string | null; categories: string[]; sources: string[]; dmDelivered: boolean; messageUrl: string; detectedAt: number; updatedAt: number }
 export type SensitiveSnapshot = {
-  summary: { enabled: boolean; flagged: number; dmFailures: number; processed: number; queued: number; dropped: number }
+  summary: { enabled: boolean; flagged: number; dmFailures: number; processed: number; queued: number; processing: number; dropped: number }
   categories: { category: string; count: number }[]
   history: DataPoint[]
   items: Detection[]
-  configuration: { enabled: boolean; categoryIds: string[]; ocrWorkers: number; queueCapacity: number; maxAttachments: number; maxImageBytes: number; maxTextFileBytes: number; maxImagePixels: number }
+  configuration: { enabled: boolean; detections: { emailAddresses: boolean; publicIpAddresses: boolean; credentialUrls: boolean; privateKeys: boolean; apiTokens: boolean; assignedSecrets: boolean }; categoryIds: string[]; ocrWorkers: number; queueCapacity: number; maxAttachments: number; maxImageBytes: number; maxTextFileBytes: number; maxImagePixels: number }
 }
 
 export function useSensitiveScanner() {
