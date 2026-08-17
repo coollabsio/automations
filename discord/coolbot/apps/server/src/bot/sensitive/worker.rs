@@ -227,7 +227,19 @@ async fn process(state: &State, engine: &ocr::Engine, message: Message) -> Resul
             if let Ok(bytes) = attachment.download().await {
                 match engine.text(&bytes, state.config.sensitive_scanner.max_image_pixels) {
                     Ok(text) => {
-                        let found = scanner::scan(&text, &attachment.filename);
+                        let mut found = scanner::scan(&text, &attachment.filename);
+                        if found.is_empty()
+                            && let Err(error) = engine.visit_detailed_text(
+                                &bytes,
+                                state.config.sensitive_scanner.max_image_pixels,
+                                |text| {
+                                    found.extend(scanner::scan(text, &attachment.filename));
+                                    found.is_empty()
+                                },
+                            )
+                        {
+                            warn!(message_id = %message.id, filename = %attachment.filename, %error, "Sensitive scanner detailed image pass failed");
+                        }
                         if !found.is_empty() {
                             source_types.insert("screenshot".to_owned());
                             findings.extend(found);
