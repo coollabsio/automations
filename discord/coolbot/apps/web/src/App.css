@@ -402,7 +402,7 @@
 .sensitive-table td { white-space: nowrap; }
 .scanner-badges { display: flex; flex-wrap: wrap; gap: 0.375rem; }
 .automation-backdrop { overflow-y: auto; background: rgb(0 0 0 / 50%); backdrop-filter: blur(2px); }
-.automation-dialog { width: min(42rem, calc(100vw - 2rem)); overflow: hidden; border: 0; border-radius: 0.5rem; background: oklch(15% 0 0); box-shadow: 0 0 0 1px oklch(26.9% 0 0), 0 24px 80px rgb(0 0 0 / 65%); }
+.automation-dialog { width: min(40rem, calc(100vw - 2rem)); overflow: hidden; border: 0; border-radius: 0.5rem; background: oklch(15% 0 0); box-shadow: 0 0 0 1px oklch(26.9% 0 0), 0 24px 80px rgb(0 0 0 / 65%); }
 .automation-dialog-header { display: flex; min-height: 3rem; align-items: center; justify-content: space-between; gap: 0.5rem; padding: 0.5rem 0.5rem 0.5rem 1rem; color: var(--fg-dim); }
 .automation-dialog-header h2 { margin: 0; font-size: 14px; font-weight: 500; line-height: 1.25rem; }
 .automation-dialog-close { display: grid; width: 1.75rem; height: 1.75rem; flex: 0 0 auto; cursor: pointer; place-items: center; border: 0; border-radius: 0.375rem; color: var(--fg-faint); background: transparent; transition: 120ms ease; }
@@ -424,6 +424,6 @@
 .automation-state .listbox-trigger { height: 2rem; border-color: oklch(32% 0 0); background: oklch(20% 0 0); }
 .automation-state .listbox-panel { right: 0; min-width: 100%; background: oklch(17% 0 0); }
 .automation-form-footer { display: flex; justify-content: flex-end; padding-top: 0.25rem; }
-.automation-save { min-width: 4.75rem; justify-content: center; border-color: #7c3aed; color: #fff; background: #7c3aed; }
-.automation-save:hover:not(:disabled) { border-color: #8b5cf6; background: #8b5cf6; }
+.automation-save { min-width: 4.75rem; justify-content: center; border-color: #7339d3; color: #fff; background: linear-gradient(to bottom, #934ff2, #7339d3); }
+.automation-save:hover:not(:disabled) { border-color: #8240f0; color: #fff; background: linear-gradient(to bottom, #934ff2, #8240f0); }
 @media (max-width: 640px) { .automation-form-grid, .automation-form-grid.messages { grid-template-columns: 1fr; } }
