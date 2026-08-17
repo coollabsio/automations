@@ -1,6 +1,6 @@
 import { useRef, useState, type ReactNode } from 'react'
 import { useCloseDropdowns } from '../tables/useCloseDropdowns'
-import { Activity, Alarm, Bolt, BookOpen, Bug, ChevronDown, CodeSquare, Database, EnvelopeRight, FileText, Home, Menu, MessageText, Search, Send, Settings, Shield, ShieldCheck, SidebarLeft, SlashSquare, GemSparkle, Users } from 'reicon-react'
+import { Activity, Alarm, Bolt, BookOpen, Bug, ChevronDown, CodeSquare, Database, EnvelopeRight, FileText, Home, Menu, MessageText, Search, Send, Settings, Shield, ShieldCheck, SidebarLeft, SlashSquare, GemSparkle, UserTag, Users } from 'reicon-react'
 
 const pageDestinations = [
   { label: 'Overview', path: '/' },
@@ -14,6 +14,7 @@ const pageDestinations = [
   { label: 'Modmail', path: '/modmail' },
   { label: 'Honeypot', path: '/honeypot' },
   { label: 'Verification', path: '/verification' },
+  { label: 'Self roles', path: '/self-roles' },
   { label: 'Members', path: '/members' },
   { label: 'Contributors', path: '/contributors' },
   { label: 'Paging', path: '/paging' },
@@ -27,7 +28,7 @@ const pageDestinations = [
 type AppShellProps = {
   children: ReactNode
   path: string
-  activePage: 'Overview' | 'Posts' | 'Developer reviews' | 'Workflows' | 'Knowledge base' | 'Paging' | 'Logs' | 'Messages' | 'Moderation' | 'Sensitive scanner' | 'Modmail' | 'Honeypot' | 'Verification' | 'Members' | 'Contributors' | 'Configuration' | 'Stats' | 'Commands' | 'Database'
+  activePage: 'Overview' | 'Posts' | 'Developer reviews' | 'Workflows' | 'Knowledge base' | 'Paging' | 'Logs' | 'Messages' | 'Moderation' | 'Sensitive scanner' | 'Modmail' | 'Honeypot' | 'Verification' | 'Self roles' | 'Members' | 'Contributors' | 'Configuration' | 'Stats' | 'Commands' | 'Database'
   sidebarOpen: boolean
   onSidebarOpenChange: (open: boolean) => void
   onNavigate: (path: string) => void
@@ -105,6 +106,10 @@ export function AppShell({ children, path, activePage, sidebarOpen, onSidebarOpe
             <span className="sidebar-label">Verification</span>
           </a>
           <div className="nav-section">Community</div>
+          <a className={`nav-item${activePage === 'Self roles' ? ' active' : ''}`} href="/self-roles" aria-current={activePage === 'Self roles' ? 'page' : undefined} title="Self roles" onClick={(event) => { event.preventDefault(); onNavigate('/self-roles') }}>
+            <UserTag size={18} />
+            <span className="sidebar-label">Self roles</span>
+          </a>
           <a className={`nav-item${activePage === 'Members' ? ' active' : ''}`} href="/members" aria-current={activePage === 'Members' ? 'page' : undefined} title="Members" onClick={(event) => { event.preventDefault(); onNavigate('/members') }}>
             <Users size={18} />
             <span className="sidebar-label">Members</span>

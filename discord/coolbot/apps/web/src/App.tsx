@@ -13,6 +13,7 @@ import { ModerationPage } from './features/moderation/ModerationPage'
 import { ModmailPage } from './features/modmail/ModmailPage'
 import { SettingsPage } from './features/settings/SettingsPage'
 import { SensitiveScannerPage } from './features/sensitive-scanner/SensitiveScannerPage'
+import { SelfRolesPage } from './features/self-roles/SelfRolesPage'
 import { OverviewPage } from './features/overview/OverviewPage'
 import { StatsPage } from './features/stats/StatsPage'
 import { PagingPage } from './features/paging/PagingPage'
@@ -47,6 +48,7 @@ function App() {
   const isModeration = path.startsWith('/moderation')
   const isModmail = path.startsWith('/modmail')
   const isSensitiveScanner = path.startsWith('/sensitive-scanner')
+  const isSelfRoles = path.startsWith('/self-roles')
   const isSettings = path.startsWith('/settings')
   const isPosts = path.startsWith('/posts')
   const postId = path.startsWith('/posts/') ? path.slice('/posts/'.length) : null
@@ -57,11 +59,11 @@ function App() {
   const isVerification = path.startsWith('/verification')
   const isMembers = path === '/members'
   const isContributors = path.startsWith('/contributors')
-  const activePage = isDeveloperReviews ? 'Developer reviews' : isWorkflows ? 'Workflows' : isKnowledgeBase ? 'Knowledge base' : isPaging ? 'Paging' : isLogs ? 'Logs' : isMessages ? 'Messages' : isModeration ? 'Moderation' : isSensitiveScanner ? 'Sensitive scanner' : isModmail ? 'Modmail' : isHoneypot ? 'Honeypot' : isVerification ? 'Verification' : isSettings ? 'Configuration' : isStats ? 'Stats' : isCommands ? 'Commands' : isDatabase ? 'Database' : isMembers ? 'Members' : isContributors ? 'Contributors' : isPosts ? 'Posts' : 'Overview'
+  const activePage = isDeveloperReviews ? 'Developer reviews' : isWorkflows ? 'Workflows' : isKnowledgeBase ? 'Knowledge base' : isPaging ? 'Paging' : isLogs ? 'Logs' : isMessages ? 'Messages' : isModeration ? 'Moderation' : isSensitiveScanner ? 'Sensitive scanner' : isModmail ? 'Modmail' : isHoneypot ? 'Honeypot' : isVerification ? 'Verification' : isSelfRoles ? 'Self roles' : isSettings ? 'Configuration' : isStats ? 'Stats' : isCommands ? 'Commands' : isDatabase ? 'Database' : isMembers ? 'Members' : isContributors ? 'Contributors' : isPosts ? 'Posts' : 'Overview'
 
   return (
     <AppShell path={path} activePage={activePage} sidebarOpen={sidebarOpen} onSidebarOpenChange={setSidebarOpen} onNavigate={navigate}>
-      {isDeveloperReviews ? <DeveloperReviewsPage path={path} onNavigate={navigate} /> : isWorkflows ? <WorkflowsPage path={path} onNavigate={navigate} /> : isKnowledgeBase ? <KnowledgeBasePage path={path} onNavigate={navigate} /> : isPaging ? <PagingPage path={path} onNavigate={navigate} /> : isLogs ? <LogsPage path={path} onNavigate={navigate} /> : isMessages ? <MessagesPage path={path} onNavigate={navigate} /> : isModeration ? <ModerationPage path={path} onNavigate={navigate} /> : isSensitiveScanner ? <SensitiveScannerPage path={path} onNavigate={navigate} /> : isModmail ? <ModmailPage path={path} onNavigate={navigate} /> : isHoneypot ? <HoneypotPage path={path} onNavigate={navigate} /> : isVerification ? <VerificationPage path={path} onNavigate={navigate} /> : isSettings ? <SettingsPage path={path} onNavigate={navigate} /> : isStats ? <StatsPage /> : isCommands ? <CommandsPage /> : isDatabase ? <DatabasePage path={path} onNavigate={navigate} /> : isMembers ? <MembersPage /> : isContributors ? <ContributorsPage path={path} onNavigate={navigate} /> : postId ? <PostDetailsPage postId={postId} onNavigate={navigate} /> : isPosts ? <PostsPage onNavigate={navigate} /> : <OverviewPage onNavigate={navigate} />}
+      {isDeveloperReviews ? <DeveloperReviewsPage path={path} onNavigate={navigate} /> : isWorkflows ? <WorkflowsPage path={path} onNavigate={navigate} /> : isKnowledgeBase ? <KnowledgeBasePage path={path} onNavigate={navigate} /> : isPaging ? <PagingPage path={path} onNavigate={navigate} /> : isLogs ? <LogsPage path={path} onNavigate={navigate} /> : isMessages ? <MessagesPage path={path} onNavigate={navigate} /> : isModeration ? <ModerationPage path={path} onNavigate={navigate} /> : isSensitiveScanner ? <SensitiveScannerPage path={path} onNavigate={navigate} /> : isModmail ? <ModmailPage path={path} onNavigate={navigate} /> : isHoneypot ? <HoneypotPage path={path} onNavigate={navigate} /> : isVerification ? <VerificationPage path={path} onNavigate={navigate} /> : isSelfRoles ? <SelfRolesPage path={path} onNavigate={navigate} /> : isSettings ? <SettingsPage path={path} onNavigate={navigate} /> : isStats ? <StatsPage /> : isCommands ? <CommandsPage /> : isDatabase ? <DatabasePage path={path} onNavigate={navigate} /> : isMembers ? <MembersPage /> : isContributors ? <ContributorsPage path={path} onNavigate={navigate} /> : postId ? <PostDetailsPage postId={postId} onNavigate={navigate} /> : isPosts ? <PostsPage onNavigate={navigate} /> : <OverviewPage onNavigate={navigate} />}
     </AppShell>
   )
 }
