@@ -49,6 +49,16 @@
     "solved_tag_id": "1538580904459501569",
     "needs_attention_tag_id": "1538580974118641876"
   },
+  "sensitive_scanner": {
+    "enabled": true,
+    "category_ids": ["1334110227162992701"],
+    "ocr_workers": 2,
+    "queue_capacity": 64,
+    "max_attachments_per_message": 4,
+    "max_image_bytes": 8388608,
+    "max_text_file_bytes": 1048576,
+    "max_image_pixels": 25000000
+  },
   "contributors": {
     "enabled": false,
     "role_id": "1451524815709274122",

@@ -16,9 +16,31 @@ pub struct Config {
     pub paging: PagingConfig,
     pub honeypot: HoneypotConfig,
     pub modmail: ModmailConfig,
+    pub sensitive_scanner: SensitiveScannerConfig,
     pub contributors: ContributorConfig,
     pub verification: VerificationConfig,
     pub products: BTreeMap<String, ProductConfig>,
+}
+
+#[derive(Clone, Debug, Deserialize)]
+pub struct SensitiveScannerConfig {
+    pub enabled: bool,
+    category_ids: Vec<String>,
+    pub ocr_workers: usize,
+    pub queue_capacity: usize,
+    pub max_attachments_per_message: usize,
+    pub max_image_bytes: usize,
+    pub max_text_file_bytes: usize,
+    pub max_image_pixels: u64,
+}
+
+impl SensitiveScannerConfig {
+    pub fn category_ids(&self) -> Result<Vec<ChannelId>> {
+        self.category_ids
+            .iter()
+            .map(|id| parse_id(id, "sensitive_scanner.category_ids").map(ChannelId::new))
+            .collect()
+    }
 }
 
 #[derive(Clone, Debug, Deserialize)]
@@ -390,6 +412,18 @@ impl Config {
         self.modmail.waiting_for_reply_tag_id()?;
         self.modmail.solved_tag_id()?;
         self.modmail.needs_attention_tag_id()?;
+        self.sensitive_scanner.category_ids()?;
+        if self.sensitive_scanner.enabled
+            && (self.sensitive_scanner.category_ids.is_empty()
+                || self.sensitive_scanner.ocr_workers == 0
+                || self.sensitive_scanner.queue_capacity == 0
+                || self.sensitive_scanner.max_attachments_per_message == 0
+                || self.sensitive_scanner.max_image_bytes == 0
+                || self.sensitive_scanner.max_text_file_bytes == 0
+                || self.sensitive_scanner.max_image_pixels == 0)
+        {
+            bail!("enabled sensitive_scanner limits and category_ids must not be empty or zero");
+        }
         self.contributors.role_id()?;
         self.verification.role_id()?;
         if self.verification.enabled && self.verification.channel_id()?.is_none() {
