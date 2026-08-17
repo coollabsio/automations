@@ -93,8 +93,14 @@ pub async fn run(database: &SqlitePool) -> Result<CleanupStatus> {
             .execute(&mut *transaction).await?;
         let contributor_verifications = sqlx::query("DELETE FROM contributor_verifications WHERE expires_at <= unixepoch()")
             .execute(&mut *transaction).await?;
+        let autoresponse_activity = sqlx::query("DELETE FROM autoresponse_activity WHERE created_at < ?")
+            .bind(started_at / 1_000 - REVIEW_RETENTION_SECONDS).execute(&mut *transaction).await?;
+        let moderation_activity = sqlx::query("DELETE FROM moderation_activity WHERE created_at < ?")
+            .bind(started_at / 1_000 - REVIEW_RETENTION_SECONDS).execute(&mut *transaction).await?;
+        let autoresponse_cooldowns = sqlx::query("DELETE FROM autoresponse_cooldowns WHERE triggered_at < ?")
+            .bind(started_at / 1_000 - THIRTY_DAYS_SECONDS).execute(&mut *transaction).await?;
         transaction.commit().await?;
-        Ok::<u64, sqlx::Error>(metrics.rows_affected() + suggestions.rows_affected() + pages.rows_affected() + members.rows_affected() + logs.rows_affected() + reviews.rows_affected() + documentation.rows_affected() + honeypot.rows_affected() + sensitive_detections.rows_affected() + sensitive_ignores.rows_affected() + contributor_verifications.rows_affected())
+        Ok::<u64, sqlx::Error>(metrics.rows_affected() + suggestions.rows_affected() + pages.rows_affected() + members.rows_affected() + logs.rows_affected() + reviews.rows_affected() + documentation.rows_affected() + honeypot.rows_affected() + sensitive_detections.rows_affected() + sensitive_ignores.rows_affected() + contributor_verifications.rows_affected() + autoresponse_activity.rows_affected() + moderation_activity.rows_affected() + autoresponse_cooldowns.rows_affected())
     }.await;
     match cleanup {
         Ok(rows_removed) => {
@@ -166,6 +172,18 @@ pub async fn status(database: &SqlitePool) -> Result<CleanupStatus> {
             .await?;
     let sensitive_detections_eligible = sqlx::query_scalar::<_, i64>(
         "SELECT COUNT(*) FROM sensitive_detections WHERE updated_at < ?",
+    )
+    .bind(unix_millis() / 1_000 - REVIEW_RETENTION_SECONDS)
+    .fetch_one(database)
+    .await?;
+    let autoresponse_activity_eligible = sqlx::query_scalar::<_, i64>(
+        "SELECT COUNT(*) FROM autoresponse_activity WHERE created_at < ?",
+    )
+    .bind(unix_millis() / 1_000 - REVIEW_RETENTION_SECONDS)
+    .fetch_one(database)
+    .await?;
+    let moderation_activity_eligible = sqlx::query_scalar::<_, i64>(
+        "SELECT COUNT(*) FROM moderation_activity WHERE created_at < ?",
     )
     .bind(unix_millis() / 1_000 - REVIEW_RETENTION_SECONDS)
     .fetch_one(database)
@@ -261,6 +279,22 @@ pub async fn status(database: &SqlitePool) -> Result<CleanupStatus> {
                 purpose: "Sensitive-information alert metadata",
                 retention: "90 days",
                 eligible_rows: sensitive_detections_eligible,
+                last_cleanup_at: last_completed_at,
+                state: "Enabled",
+            },
+            CleanupPolicy {
+                dataset: "autoresponse_activity",
+                purpose: "Automated message delivery and cooldown history",
+                retention: "90 days",
+                eligible_rows: autoresponse_activity_eligible,
+                last_cleanup_at: last_completed_at,
+                state: "Enabled",
+            },
+            CleanupPolicy {
+                dataset: "moderation_activity",
+                purpose: "Automated moderation action history",
+                retention: "90 days",
+                eligible_rows: moderation_activity_eligible,
                 last_cleanup_at: last_completed_at,
                 state: "Enabled",
             },

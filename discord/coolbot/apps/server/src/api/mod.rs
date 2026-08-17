@@ -1,3 +1,4 @@
+mod automation;
 mod commands;
 mod contributors;
 mod database;
@@ -33,6 +34,18 @@ pub async fn serve(state: Arc<State>) -> Result<()> {
     let app = Router::new()
         .route("/api/stats", get(stats::snapshot))
         .route("/api/overview", get(overview::snapshot))
+        .route("/api/messages", get(automation::messages))
+        .route("/api/messages/rules", post(automation::create_message))
+        .route(
+            "/api/messages/rules/{id}",
+            post(automation::update_message).delete(automation::delete_message),
+        )
+        .route("/api/moderation", get(automation::moderation))
+        .route("/api/moderation/rules", post(automation::create_moderation))
+        .route(
+            "/api/moderation/rules/{id}",
+            post(automation::update_moderation).delete(automation::delete_moderation),
+        )
         .route("/api/workflows/{kind}", get(workflows::list))
         .route(
             "/api/workflows/scheduled/{id}/cancel",

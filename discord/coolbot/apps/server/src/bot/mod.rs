@@ -1,3 +1,4 @@
+pub(crate) mod automation;
 pub(crate) mod commands;
 mod contributor_role;
 pub(crate) mod developer_review;
@@ -65,6 +66,7 @@ pub struct State {
     post_updates: broadcast::Sender<()>,
     sensitive_updates: broadcast::Sender<()>,
     verification_updates: broadcast::Sender<()>,
+    automation_updates: broadcast::Sender<()>,
     current_members: AtomicU64,
     registered_commands: RwLock<HashSet<String>>,
     initialized: AtomicBool,
@@ -88,6 +90,8 @@ pub struct State {
     tag_automation_lock: tokio::sync::Mutex<()>,
     webhook_lock: tokio::sync::Mutex<()>,
     user_id: OnceLock<UserId>,
+    pub(crate) autoresponses: RwLock<Vec<automation::Autoresponse>>,
+    pub(crate) moderation_rules: RwLock<Vec<automation::Moderation>>,
 }
 
 pub struct Handler {
@@ -106,6 +110,7 @@ pub async fn run(settings: Settings, database: SqlitePool) -> Result<()> {
     let (post_updates, _) = broadcast::channel(32);
     let (sensitive_updates, _) = broadcast::channel(32);
     let (verification_updates, _) = broadcast::channel(32);
+    let (automation_updates, _) = broadcast::channel(32);
     let state = Arc::new(State {
         database: database.clone(),
         guild_id: settings.config.discord.guild_id()?,
@@ -123,6 +128,7 @@ pub async fn run(settings: Settings, database: SqlitePool) -> Result<()> {
         post_updates,
         sensitive_updates,
         verification_updates,
+        automation_updates,
         current_members: AtomicU64::new(0),
         registered_commands: RwLock::new(HashSet::new()),
         config: settings.config,
@@ -148,6 +154,8 @@ pub async fn run(settings: Settings, database: SqlitePool) -> Result<()> {
         tag_automation_lock: tokio::sync::Mutex::new(()),
         webhook_lock: tokio::sync::Mutex::new(()),
         user_id: OnceLock::new(),
+        autoresponses: RwLock::new(Vec::new()),
+        moderation_rules: RwLock::new(Vec::new()),
     });
     crate::database::cleanup::start(state.database.clone());
     let handler = Handler {
@@ -182,6 +190,15 @@ pub async fn run(settings: Settings, database: SqlitePool) -> Result<()> {
 }
 
 impl State {
+    pub(crate) fn automation_events(&self) -> broadcast::Receiver<()> {
+        self.automation_updates.subscribe()
+    }
+    pub(crate) fn notify_message_automation_update(&self) {
+        let _ = self.automation_updates.send(());
+    }
+    pub(crate) fn notify_moderation_update(&self) {
+        let _ = self.automation_updates.send(());
+    }
     pub(crate) fn set_guild_name(&self, name: String) {
         *self.guild_name.write().expect("guild name lock poisoned") = Some(name);
     }

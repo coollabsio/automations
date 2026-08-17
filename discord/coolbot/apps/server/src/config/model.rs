@@ -17,9 +17,59 @@ pub struct Config {
     pub honeypot: HoneypotConfig,
     pub modmail: ModmailConfig,
     pub sensitive_scanner: SensitiveScannerConfig,
+    #[serde(default)]
+    pub automated_messages: AutomatedMessagesConfig,
+    #[serde(default)]
+    pub moderation: ModerationConfig,
     pub contributors: ContributorConfig,
     pub verification: VerificationConfig,
     pub products: BTreeMap<String, ProductConfig>,
+}
+
+#[derive(Clone, Debug, Deserialize)]
+#[serde(default)]
+pub struct AutomatedMessagesConfig {
+    pub enabled: bool,
+}
+impl Default for AutomatedMessagesConfig {
+    fn default() -> Self {
+        Self { enabled: true }
+    }
+}
+
+#[derive(Clone, Debug, Deserialize)]
+#[serde(default)]
+pub struct ModerationConfig {
+    pub enabled: bool,
+    pub timeout_hours: u64,
+    pub cleanup_minutes: u64,
+    report_channel_id: Option<String>,
+    report_role_id: Option<String>,
+}
+impl Default for ModerationConfig {
+    fn default() -> Self {
+        Self {
+            enabled: true,
+            timeout_hours: 12,
+            cleanup_minutes: 5,
+            report_channel_id: None,
+            report_role_id: None,
+        }
+    }
+}
+impl ModerationConfig {
+    pub fn report_channel_id(&self) -> Result<Option<ChannelId>> {
+        self.report_channel_id
+            .as_deref()
+            .map(|id| parse_id(id, "moderation.report_channel_id").map(ChannelId::new))
+            .transpose()
+    }
+    pub fn report_role_id(&self) -> Result<Option<RoleId>> {
+        self.report_role_id
+            .as_deref()
+            .map(|id| parse_id(id, "moderation.report_role_id").map(RoleId::new))
+            .transpose()
+    }
 }
 
 #[derive(Clone, Debug, Deserialize)]

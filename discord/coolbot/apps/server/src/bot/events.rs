@@ -11,9 +11,10 @@ use serenity::{
 use tracing::{error, info, warn};
 
 use crate::bot::{
-    Handler, commands, contributor_role, developer_review, doc_search, honeypot, incomplete_post,
-    metrics, paging, post_recovery, presence, private_details, sensitive, solved_workflow, startup,
-    suggest_solved, support_index, support_post, tag_automation, verification,
+    Handler, automation, commands, contributor_role, developer_review, doc_search, honeypot,
+    incomplete_post, metrics, paging, post_recovery, presence, private_details, sensitive,
+    solved_workflow, startup, suggest_solved, support_index, support_post, tag_automation,
+    verification,
 };
 
 #[async_trait]
@@ -99,6 +100,9 @@ impl EventHandler for Handler {
         metrics::start(ctx.clone(), Arc::clone(&self.state));
         if let Err(error) = sensitive::initialize(&ctx, Arc::clone(&self.state)).await {
             error!(%error, "Sensitive scanner initialization failed");
+        }
+        if let Err(error) = automation::initialize(&self.state).await {
+            error!(%error, "Message automation initialization failed");
         }
 
         if self.state.initialized.swap(true, Ordering::AcqRel) {
@@ -368,6 +372,18 @@ impl EventHandler for Handler {
                 &self.state,
                 format!(
                     "Sensitive scanner could not enqueue message {}: {error:#}",
+                    message.id
+                ),
+            )
+            .await;
+        }
+        if let Err(error) = automation::handle(&ctx, &message, &self.state).await {
+            error!(message_id = %message.id, %error, "Message automation failed");
+            support_post::report_error(
+                &ctx,
+                &self.state,
+                format!(
+                    "Message automation failed for message {}: {error:#}",
                     message.id
                 ),
             )

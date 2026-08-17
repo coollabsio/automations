@@ -67,6 +67,16 @@
     "max_text_file_bytes": 1048576,
     "max_image_pixels": 25000000
   },
+  "automated_messages": {
+    "enabled": true
+  },
+  "moderation": {
+    "enabled": true,
+    "timeout_hours": 12,
+    "cleanup_minutes": 5,
+    "report_channel_id": null,
+    "report_role_id": null
+  },
   "contributors": {
     "enabled": false,
     "role_id": "1451524815709274122",
