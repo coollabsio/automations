@@ -3,7 +3,7 @@ use std::sync::{Arc, atomic::Ordering};
 use serenity::{
     all::{
         ChannelId, Context, EventHandler, Guild, GuildId, Interaction, Member, Message, MessageId,
-        Ready, User,
+        MessageUpdateEvent, Ready, User,
     },
     async_trait,
     http::RatelimitInfo,
@@ -12,7 +12,7 @@ use tracing::{error, info, warn};
 
 use crate::bot::{
     Handler, commands, contributor_role, developer_review, doc_search, honeypot, incomplete_post,
-    metrics, paging, post_recovery, presence, private_details, solved_workflow, startup,
+    metrics, paging, post_recovery, presence, private_details, sensitive, solved_workflow, startup,
     suggest_solved, support_index, support_post, tag_automation, verification,
 };
 
@@ -96,6 +96,9 @@ impl EventHandler for Handler {
         presence::apply(&ctx, &self.state);
         presence::start_reconciler(ctx.clone(), Arc::clone(&self.state));
         metrics::start(ctx.clone(), Arc::clone(&self.state));
+        if let Err(error) = sensitive::initialize(&ctx, Arc::clone(&self.state)).await {
+            error!(%error, "Sensitive scanner initialization failed");
+        }
 
         if self.state.initialized.swap(true, Ordering::AcqRel) {
             self.state.reconnects.fetch_add(1, Ordering::Relaxed);
@@ -357,6 +360,18 @@ impl EventHandler for Handler {
                 return;
             }
         }
+        if let Err(error) = sensitive::enqueue(&ctx, &self.state, message.clone()).await {
+            error!(message_id = %message.id, %error, "Sensitive message enqueue failed");
+            support_post::report_error(
+                &ctx,
+                &self.state,
+                format!(
+                    "Sensitive scanner could not enqueue message {}: {error:#}",
+                    message.id
+                ),
+            )
+            .await;
+        }
         if let Err(error) = support_index::message(&self.state, &message).await {
             error!(message_id = %message.id, %error, "Support post index update failed");
         }
@@ -410,6 +425,30 @@ impl EventHandler for Handler {
                 ),
             )
             .await;
+        }
+    }
+
+    async fn message_update(
+        &self,
+        ctx: Context,
+        _: Option<Message>,
+        new: Option<Message>,
+        event: MessageUpdateEvent,
+    ) {
+        metrics::record_received_event(&self.state);
+        let message = match new {
+            Some(message) => Ok(message),
+            None => event.channel_id.message(&ctx.http, event.id).await,
+        };
+        match message {
+            Ok(message) => {
+                if let Err(error) = sensitive::enqueue(&ctx, &self.state, message).await {
+                    error!(message_id = %event.id, %error, "Sensitive message edit enqueue failed");
+                }
+            }
+            Err(error) => {
+                warn!(message_id = %event.id, %error, "Could not fetch edited message for sensitive scan")
+            }
         }
     }
 

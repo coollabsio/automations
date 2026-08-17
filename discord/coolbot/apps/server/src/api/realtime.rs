@@ -41,6 +41,7 @@ async fn run(mut socket: WebSocket, state: Arc<BotState>) {
     let mut paging_events = state.paging_events();
     let mut post_events = state.post_events();
     let mut verification_events = state.verification_events();
+    let mut sensitive_events = state.sensitive_events();
     let mut heartbeat = tokio::time::interval(Duration::from_secs(30));
     heartbeat.tick().await;
     let mut stats_subscribed = false;
@@ -54,6 +55,7 @@ async fn run(mut socket: WebSocket, state: Arc<BotState>) {
     let mut paging_subscribed = false;
     let mut posts_subscribed = false;
     let mut verification_subscribed = false;
+    let mut sensitive_subscribed = false;
     loop {
         tokio::select! {
             message = socket.recv() => match message {
@@ -71,6 +73,7 @@ async fn run(mut socket: WebSocket, state: Arc<BotState>) {
                         paging_subscribed = subscribing && message.topics.iter().any(|topic| topic == "paging");
                         posts_subscribed = subscribing && message.topics.iter().any(|topic| topic == "posts");
                         verification_subscribed = subscribing && message.topics.iter().any(|topic| topic == "verification");
+                        sensitive_subscribed = subscribing && message.topics.iter().any(|topic| topic == "sensitive-scanner");
                     }
                 }
                 Some(Ok(Message::Close(_))) | None | Some(Err(_)) => break,
@@ -124,6 +127,9 @@ async fn run(mut socket: WebSocket, state: Arc<BotState>) {
             },
             event = verification_events.recv(), if verification_subscribed => {
                 if event.is_err() || send_update(&mut socket, "verification", "verification.updated").await.is_err() { break; }
+            },
+            event = sensitive_events.recv(), if sensitive_subscribed => {
+                if event.is_err() || send_update(&mut socket, "sensitive-scanner", "sensitive-scanner.updated").await.is_err() { break; }
             },
             _ = heartbeat.tick() => {
                 if socket.send(Message::Ping(Vec::new().into())).await.is_err() {

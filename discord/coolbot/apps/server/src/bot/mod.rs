@@ -13,6 +13,7 @@ mod post_owner;
 mod post_recovery;
 mod presence;
 mod private_details;
+pub(crate) mod sensitive;
 pub(crate) mod solved_workflow;
 mod startup;
 pub(crate) mod suggest_solved;
@@ -61,6 +62,7 @@ pub struct State {
     log_updates: broadcast::Sender<()>,
     paging_updates: broadcast::Sender<()>,
     post_updates: broadcast::Sender<()>,
+    sensitive_updates: broadcast::Sender<()>,
     verification_updates: broadcast::Sender<()>,
     current_members: AtomicU64,
     registered_commands: RwLock<HashSet<String>>,
@@ -101,6 +103,7 @@ pub async fn run(settings: Settings, database: SqlitePool) -> Result<()> {
     let (log_updates, _) = broadcast::channel(32);
     let (paging_updates, _) = broadcast::channel(32);
     let (post_updates, _) = broadcast::channel(32);
+    let (sensitive_updates, _) = broadcast::channel(32);
     let (verification_updates, _) = broadcast::channel(32);
     let state = Arc::new(State {
         database: database.clone(),
@@ -116,6 +119,7 @@ pub async fn run(settings: Settings, database: SqlitePool) -> Result<()> {
         log_updates,
         paging_updates,
         post_updates,
+        sensitive_updates,
         verification_updates,
         current_members: AtomicU64::new(0),
         registered_commands: RwLock::new(HashSet::new()),
@@ -234,6 +238,14 @@ impl State {
 
     pub(crate) fn notify_command_update(&self) {
         let _ = self.command_updates.send(());
+    }
+
+    pub(crate) fn sensitive_events(&self) -> broadcast::Receiver<()> {
+        self.sensitive_updates.subscribe()
+    }
+
+    pub(crate) fn notify_sensitive_update(&self) {
+        let _ = self.sensitive_updates.send(());
     }
 
     pub(crate) fn documentation_events(&self) -> broadcast::Receiver<()> {
