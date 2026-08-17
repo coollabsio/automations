@@ -23,7 +23,44 @@ pub struct Config {
     pub moderation: ModerationConfig,
     pub contributors: ContributorConfig,
     pub verification: VerificationConfig,
+    #[serde(default)]
+    pub self_roles: SelfRolesConfig,
     pub products: BTreeMap<String, ProductConfig>,
+}
+
+#[derive(Clone, Debug, Default, Deserialize)]
+#[serde(default)]
+pub struct SelfRolesConfig {
+    pub enabled: bool,
+    channel_id: Option<String>,
+    pub groups: BTreeMap<String, SelfRoleGroupConfig>,
+}
+
+#[derive(Clone, Debug, Deserialize)]
+pub struct SelfRoleGroupConfig {
+    pub label: String,
+    pub roles: BTreeMap<String, SelfRoleConfig>,
+}
+
+#[derive(Clone, Debug, Deserialize)]
+pub struct SelfRoleConfig {
+    pub label: String,
+    role_id: String,
+}
+
+impl SelfRolesConfig {
+    pub fn channel_id(&self) -> Result<Option<ChannelId>> {
+        self.channel_id
+            .as_deref()
+            .map(|id| parse_id(id, "self_roles.channel_id").map(ChannelId::new))
+            .transpose()
+    }
+}
+
+impl SelfRoleConfig {
+    pub fn role_id(&self) -> Result<RoleId> {
+        parse_id(&self.role_id, "self_roles.groups.*.roles.*.role_id").map(RoleId::new)
+    }
 }
 
 #[derive(Clone, Debug, Deserialize)]
@@ -491,6 +528,40 @@ impl Config {
         if self.verification.enabled && self.verification.channel_id()?.is_none() {
             bail!("verification.channel_id is required when verification is enabled");
         }
+        if self.self_roles.enabled {
+            if self.self_roles.channel_id()?.is_none() {
+                bail!("self_roles.channel_id is required when self roles are enabled");
+            }
+            if self.self_roles.groups.is_empty() || self.self_roles.groups.len() > 25 {
+                bail!("self_roles.groups must contain between 1 and 25 groups when enabled");
+            }
+            for (group_key, group) in &self.self_roles.groups {
+                if !valid_component_key(group_key)
+                    || group.label.trim().is_empty()
+                    || group.label.chars().count() > 80
+                {
+                    bail!(
+                        "self_roles group keys must contain only letters, numbers, underscores, or hyphens and labels may contain at most 80 characters"
+                    );
+                }
+                if group.roles.is_empty() || group.roles.len() > 24 {
+                    bail!(
+                        "self_roles.groups.{group_key}.roles must contain between 1 and 24 roles"
+                    );
+                }
+                for (role_key, role) in &group.roles {
+                    if !valid_component_key(role_key)
+                        || role.label.trim().is_empty()
+                        || role.label.chars().count() > 100
+                    {
+                        bail!(
+                            "self role keys must contain only letters, numbers, underscores, or hyphens and labels may contain at most 100 characters"
+                        );
+                    }
+                    role.role_id()?;
+                }
+            }
+        }
         if self.contributors.enabled && self.contributors.repositories.is_empty() {
             bail!("contributors.repositories must not be empty when enabled");
         }
@@ -650,6 +721,14 @@ fn display_name(value: &str) -> String {
         })
         .collect::<Vec<_>>()
         .join(" ")
+}
+
+fn valid_component_key(value: &str) -> bool {
+    !value.is_empty()
+        && value.len() <= 32
+        && value
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'_' | b'-'))
 }
 
 fn parse_id(value: &str, field: &str) -> Result<u64> {

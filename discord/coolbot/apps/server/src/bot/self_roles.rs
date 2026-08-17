@@ -1,0 +1,325 @@
+use anyhow::{Context as _, Result};
+use serenity::all::{
+    ButtonStyle, ComponentInteraction, ComponentInteractionDataKind, Context, CreateActionRow,
+    CreateAllowedMentions, CreateButton, CreateEmbed, CreateInteractionResponse,
+    CreateInteractionResponseMessage, CreateMessage, CreateSelectMenu, CreateSelectMenuKind,
+    CreateSelectMenuOption, EditMessage, MessageId,
+};
+
+use crate::bot::State;
+
+const PREFIX: &str = "self_roles:";
+const REMOVE_ALL: &str = "remove_all";
+const BRAND_COLOR: u32 = 0x91_5EF9;
+const ERROR_COLOR: u32 = 0xED_4245;
+const SUCCESS_COLOR: u32 = 0x57_F287;
+
+pub async fn ensure_panel(ctx: &Context, state: &State) -> Result<()> {
+    if !state.config.self_roles.enabled {
+        return Ok(());
+    }
+    let channel_id = state
+        .config
+        .self_roles
+        .channel_id()?
+        .context("self roles channel is not configured")?;
+    let stored = sqlx::query_scalar::<_, String>(
+        "SELECT value FROM app_metadata WHERE key = 'self_roles_message_id'",
+    )
+    .fetch_optional(&state.database)
+    .await?
+    .and_then(|id| id.parse::<u64>().ok())
+    .map(MessageId::new);
+
+    if let Some(message_id) = stored {
+        let edit = EditMessage::new()
+            .embed(panel_embed())
+            .components(panel_components(state))
+            .allowed_mentions(CreateAllowedMentions::new())
+            .remove_all_attachments();
+        if channel_id
+            .edit_message(&ctx.http, message_id, edit)
+            .await
+            .is_ok()
+        {
+            return Ok(());
+        }
+        let _ = channel_id.delete_message(&ctx.http, message_id).await;
+    }
+
+    let message_id = channel_id
+        .send_message(
+            &ctx.http,
+            CreateMessage::new()
+                .embed(panel_embed())
+                .components(panel_components(state))
+                .allowed_mentions(CreateAllowedMentions::new()),
+        )
+        .await?
+        .id
+        .to_string();
+    sqlx::query("INSERT INTO app_metadata (key, value, updated_at) VALUES ('self_roles_message_id', ?, unixepoch()) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at")
+        .bind(message_id)
+        .execute(&state.database)
+        .await?;
+    Ok(())
+}
+
+pub async fn component(
+    ctx: &Context,
+    component: &ComponentInteraction,
+    state: &State,
+) -> Result<()> {
+    let Some(action) = component.data.custom_id.strip_prefix(PREFIX) else {
+        return Ok(());
+    };
+    if !state.config.self_roles.enabled {
+        return reply(
+            ctx,
+            component,
+            "Self roles are currently disabled.",
+            ERROR_COLOR,
+        )
+        .await;
+    }
+    let Some((kind, group_key)) = action.split_once(':') else {
+        return reply(
+            ctx,
+            component,
+            "This self-role control is no longer valid.",
+            ERROR_COLOR,
+        )
+        .await;
+    };
+    if !state.config.self_roles.groups.contains_key(group_key) {
+        return reply(
+            ctx,
+            component,
+            "This role group is no longer configured.",
+            ERROR_COLOR,
+        )
+        .await;
+    }
+    match kind {
+        "group" => show_group(ctx, component, state, group_key, false).await,
+        "select" => toggle_role(ctx, component, state, group_key).await,
+        _ => Ok(()),
+    }
+}
+
+async fn toggle_role(
+    ctx: &Context,
+    component: &ComponentInteraction,
+    state: &State,
+    group_key: &str,
+) -> Result<()> {
+    let ComponentInteractionDataKind::StringSelect { values } = &component.data.kind else {
+        return Ok(());
+    };
+    let Some(value) = values.first() else {
+        return reply(ctx, component, "No role was selected.", ERROR_COLOR).await;
+    };
+    let group = &state.config.self_roles.groups[group_key];
+    let member = state
+        .guild_id
+        .member(&ctx.http, component.user.id)
+        .await
+        .context("failed to fetch self-role member")?;
+
+    let result = if value == REMOVE_ALL {
+        for role in group.roles.values() {
+            let role_id = role.role_id()?;
+            if member.roles.contains(&role_id) {
+                member.remove_role(&ctx.http, role_id).await?;
+            }
+        }
+        "All roles in this group were removed.".to_owned()
+    } else {
+        let Some(role) = group.roles.get(value) else {
+            return reply(
+                ctx,
+                component,
+                "This role is no longer configured.",
+                ERROR_COLOR,
+            )
+            .await;
+        };
+        let role_id = role.role_id()?;
+        if member.roles.contains(&role_id) {
+            member.remove_role(&ctx.http, role_id).await?;
+            format!("**{}** was removed.", role.label)
+        } else {
+            member.add_role(&ctx.http, role_id).await?;
+            format!("**{}** was added.", role.label)
+        }
+    };
+
+    let member = state
+        .guild_id
+        .member(&ctx.http, component.user.id)
+        .await
+        .context("failed to refresh self-role member")?;
+    update_group(
+        ctx,
+        component,
+        state,
+        group_key,
+        &member.roles,
+        Some(&result),
+    )
+    .await
+}
+
+async fn show_group(
+    ctx: &Context,
+    component: &ComponentInteraction,
+    state: &State,
+    group_key: &str,
+    update_existing: bool,
+) -> Result<()> {
+    let member = state
+        .guild_id
+        .member(&ctx.http, component.user.id)
+        .await
+        .context("failed to fetch self-role member")?;
+    let message = group_message(state, group_key, &member.roles, None).ephemeral(!update_existing);
+    let response = if update_existing {
+        CreateInteractionResponse::UpdateMessage(message)
+    } else {
+        CreateInteractionResponse::Message(message)
+    };
+    component.create_response(&ctx.http, response).await?;
+    Ok(())
+}
+
+async fn update_group(
+    ctx: &Context,
+    component: &ComponentInteraction,
+    state: &State,
+    group_key: &str,
+    current_roles: &[serenity::all::RoleId],
+    result: Option<&str>,
+) -> Result<()> {
+    component
+        .create_response(
+            &ctx.http,
+            CreateInteractionResponse::UpdateMessage(group_message(
+                state,
+                group_key,
+                current_roles,
+                result,
+            )),
+        )
+        .await?;
+    Ok(())
+}
+
+fn group_message(
+    state: &State,
+    group_key: &str,
+    current_roles: &[serenity::all::RoleId],
+    result: Option<&str>,
+) -> CreateInteractionResponseMessage {
+    let group = &state.config.self_roles.groups[group_key];
+    let current = group
+        .roles
+        .values()
+        .filter_map(|role| {
+            role.role_id()
+                .ok()
+                .filter(|id| current_roles.contains(id))
+                .map(|_| format!("- {}", role.label))
+        })
+        .collect::<Vec<_>>();
+    let current = if current.is_empty() {
+        "- No roles selected".to_owned()
+    } else {
+        current.join("\n")
+    };
+    let has_result = result.is_some();
+    let result = result.map(|text| format!("\n\n{text}")).unwrap_or_default();
+    let options = group
+        .roles
+        .iter()
+        .map(|(key, role)| {
+            let selected = role.role_id().is_ok_and(|id| current_roles.contains(&id));
+            CreateSelectMenuOption::new(&role.label, key).description(if selected {
+                "Currently selected — choose to remove"
+            } else {
+                "Choose to add this role"
+            })
+        })
+        .chain(std::iter::once(
+            CreateSelectMenuOption::new("Remove all roles", REMOVE_ALL)
+                .description("Remove every role in this group"),
+        ))
+        .collect();
+    CreateInteractionResponseMessage::new()
+        .embed(
+            CreateEmbed::new()
+                .description(format!(
+                    "### {}\nChoose a role to add or remove.\n\n**Your current roles:**\n{current}{result}",
+                    group.label
+                ))
+                .color(if has_result {
+                    SUCCESS_COLOR
+                } else {
+                    BRAND_COLOR
+                }),
+        )
+        .select_menu(
+            CreateSelectMenu::new(
+                format!("{PREFIX}select:{group_key}"),
+                CreateSelectMenuKind::String { options },
+            )
+            .placeholder("Choose a role"),
+        )
+}
+
+fn panel_embed() -> CreateEmbed {
+    CreateEmbed::new()
+        .description("## Choose your roles\n\nSelect a category below to manage the roles you want. You can return at any time to add or remove them.")
+        .color(BRAND_COLOR)
+}
+
+fn panel_components(state: &State) -> Vec<CreateActionRow> {
+    state
+        .config
+        .self_roles
+        .groups
+        .iter()
+        .collect::<Vec<_>>()
+        .chunks(5)
+        .map(|groups| {
+            CreateActionRow::Buttons(
+                groups
+                    .iter()
+                    .map(|(key, group)| {
+                        CreateButton::new(format!("{PREFIX}group:{key}"))
+                            .label(&group.label)
+                            .style(ButtonStyle::Secondary)
+                    })
+                    .collect(),
+            )
+        })
+        .collect()
+}
+
+async fn reply(
+    ctx: &Context,
+    component: &ComponentInteraction,
+    description: &str,
+    color: u32,
+) -> Result<()> {
+    component
+        .create_response(
+            &ctx.http,
+            CreateInteractionResponse::Message(
+                CreateInteractionResponseMessage::new()
+                    .ephemeral(true)
+                    .embed(CreateEmbed::new().description(description).color(color)),
+            ),
+        )
+        .await?;
+    Ok(())
+}

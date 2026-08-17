@@ -12,9 +12,9 @@ use tracing::{error, info, warn};
 
 use crate::bot::{
     Handler, automation, commands, contributor_role, developer_review, doc_search, honeypot,
-    incomplete_post, metrics, paging, post_recovery, presence, private_details, sensitive,
-    solved_workflow, startup, suggest_solved, support_index, support_post, tag_automation,
-    verification,
+    incomplete_post, metrics, paging, post_recovery, presence, private_details, self_roles,
+    sensitive, solved_workflow, startup, suggest_solved, support_index, support_post,
+    tag_automation, verification,
 };
 
 #[async_trait]
@@ -138,6 +138,9 @@ impl EventHandler for Handler {
         if let Err(error) = verification::ensure_panel(&ctx, &self.state).await {
             error!(%error, "Verification panel update failed");
         }
+        if let Err(error) = self_roles::ensure_panel(&ctx, &self.state).await {
+            error!(%error, "Self-role panel update failed");
+        }
         support_post::validate_webhooks(&ctx, &self.state).await;
         if let Err(error) = support_index::backfill_active(&ctx, &self.state).await {
             error!(%error, "Active support post backfill failed");
@@ -222,6 +225,15 @@ impl EventHandler for Handler {
                         &ctx,
                         &self.state,
                         format!("Verification interaction failed: {error:#}"),
+                    )
+                    .await;
+                }
+                if let Err(error) = self_roles::component(&ctx, &component, &self.state).await {
+                    error!(%error, "Self-role interaction failed");
+                    support_post::report_error(
+                        &ctx,
+                        &self.state,
+                        format!("Self-role interaction failed: {error:#}"),
                     )
                     .await;
                 }

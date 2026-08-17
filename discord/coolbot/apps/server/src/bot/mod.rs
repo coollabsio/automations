@@ -14,6 +14,7 @@ mod post_owner;
 mod post_recovery;
 mod presence;
 mod private_details;
+mod self_roles;
 pub(crate) mod sensitive;
 pub(crate) mod solved_workflow;
 mod startup;
