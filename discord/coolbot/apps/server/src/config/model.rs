@@ -1,7 +1,7 @@
 use std::{collections::BTreeMap, path::PathBuf};
 
 use anyhow::{Context, Result, bail};
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use serenity::all::{ChannelId, ForumTagId, GuildId, OnlineStatus, RoleId};
 
 #[derive(Clone, Debug, Deserialize)]
@@ -25,6 +25,7 @@ pub struct Config {
 #[derive(Clone, Debug, Deserialize)]
 pub struct SensitiveScannerConfig {
     pub enabled: bool,
+    pub detections: SensitiveDetectionConfig,
     category_ids: Vec<String>,
     pub ocr_workers: usize,
     pub queue_capacity: usize,
@@ -32,6 +33,17 @@ pub struct SensitiveScannerConfig {
     pub max_image_bytes: usize,
     pub max_text_file_bytes: usize,
     pub max_image_pixels: u64,
+}
+
+#[derive(Clone, Debug, Deserialize, Serialize)]
+#[serde(rename_all(serialize = "camelCase"))]
+pub struct SensitiveDetectionConfig {
+    pub email_addresses: bool,
+    pub public_ip_addresses: bool,
+    pub credential_urls: bool,
+    pub private_keys: bool,
+    pub api_tokens: bool,
+    pub assigned_secrets: bool,
 }
 
 impl SensitiveScannerConfig {

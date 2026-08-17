@@ -6,6 +6,8 @@ use std::{
 
 use regex::Regex;
 
+use crate::config::SensitiveDetectionConfig;
+
 static EMAIL: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(r"(?i)\b[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+\b").expect("valid email regex")
 });
@@ -15,7 +17,7 @@ static CREDENTIAL_URL: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(r"(?i)\b(?:postgres(?:ql)?|mysql|mariadb|mongodb(?:\+srv)?|redis|rediss)://[^\s<>()\[\]{}]+") .expect("valid credential URL regex")
 });
 static PRIVATE_KEY: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(r"(?s)-----BEGIN (?:RSA |EC |DSA |OPENSSH )?PRIVATE KEY-----.*?-----END (?:RSA |EC |DSA |OPENSSH )?PRIVATE KEY-----").expect("valid private key regex")
+    Regex::new(r"(?is)(?:-{2,}\s*)?BEGIN\s+(?:(?:RSA|EC|DSA|OPENSSH)\s+)?PRIVATE\s+KEY(?:\s*-{2,})?.{20,}?(?:-{2,}\s*)?END\s+(?:(?:RSA|EC|DSA|OPENSSH)\s+)?PRIVATE\s+KEY(?:\s*-{2,})?").expect("valid private key regex")
 });
 static KNOWN_TOKEN: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(r"(?x)\b(?:gh[pousr]_[A-Za-z0-9]{36,255}|github_pat_[A-Za-z0-9_]{50,255}|AKIA[0-9A-Z]{16}|ASIA[0-9A-Z]{16}|sk_live_[A-Za-z0-9]{16,}|xox[baprs]-[A-Za-z0-9-]{20,}|(?:mfa\.)?[A-Za-z0-9_-]{24}\.[A-Za-z0-9_-]{6}\.[A-Za-z0-9_-]{20,})\b").expect("valid token regex")
@@ -66,7 +68,7 @@ pub struct Finding {
     pub source: String,
 }
 
-pub fn scan(text: &str, source: &str) -> Vec<Finding> {
+pub fn scan(text: &str, source: &str, enabled: &SensitiveDetectionConfig) -> Vec<Finding> {
     let mut findings = Vec::new();
     add_matches(
         &mut findings,
@@ -123,10 +125,24 @@ pub fn scan(text: &str, source: &str) -> Vec<Finding> {
         }
     }
     let mut seen = HashSet::new();
+    findings.retain(|finding| finding.kind.enabled(enabled));
     findings.retain(|finding| {
         seen.insert((finding.kind, finding.value.clone(), finding.source.clone()))
     });
     findings
+}
+
+impl Kind {
+    fn enabled(self, config: &SensitiveDetectionConfig) -> bool {
+        match self {
+            Self::Email => config.email_addresses,
+            Self::PublicIpv4 | Self::PublicIpv6 => config.public_ip_addresses,
+            Self::CredentialUrl => config.credential_urls,
+            Self::PrivateKey => config.private_keys,
+            Self::ApiToken => config.api_tokens,
+            Self::AssignedSecret => config.assigned_secrets,
+        }
+    }
 }
 
 fn add_matches<'a>(

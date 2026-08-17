@@ -51,6 +51,14 @@
   },
   "sensitive_scanner": {
     "enabled": true,
+    "detections": {
+      "email_addresses": true,
+      "public_ip_addresses": true,
+      "credential_urls": true,
+      "private_keys": true,
+      "api_tokens": true,
+      "assigned_secrets": true
+    },
     "category_ids": ["1334110227162992701"],
     "ocr_workers": 2,
     "queue_capacity": 64,

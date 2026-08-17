@@ -25,6 +25,7 @@ static CHANNELS: LazyLock<RwLock<HashSet<ChannelId>>> =
 struct Handle {
     sender: SyncSender<Message>,
     queued: AtomicUsize,
+    processing: AtomicUsize,
     processed: AtomicU64,
     dropped: AtomicU64,
 }
@@ -32,6 +33,7 @@ struct Handle {
 #[derive(Clone, Copy)]
 pub struct Snapshot {
     pub queued: usize,
+    pub processing: usize,
     pub processed: u64,
     pub dropped: u64,
 }
@@ -64,6 +66,7 @@ pub async fn initialize(ctx: &Context, state: Arc<State>) -> Result<()> {
     let handle = Handle {
         sender,
         queued: AtomicUsize::new(0),
+        processing: AtomicUsize::new(0),
         processed: AtomicU64::new(0),
         dropped: AtomicU64::new(0),
     };
@@ -93,13 +96,17 @@ pub async fn initialize(ctx: &Context, state: Arc<State>) -> Result<()> {
                     };
                     if let Some(handle) = HANDLE.get() {
                         handle.queued.fetch_sub(1, Ordering::Relaxed);
+                        handle.processing.fetch_add(1, Ordering::Relaxed);
                     }
+                    state.notify_sensitive_update();
                     if let Err(error) = runtime.block_on(process(&state, &engine, message)) {
                         error!(%error, worker, "Sensitive scan failed");
                     }
                     if let Some(handle) = HANDLE.get() {
+                        handle.processing.fetch_sub(1, Ordering::Relaxed);
                         handle.processed.fetch_add(1, Ordering::Relaxed);
                     }
+                    state.notify_sensitive_update();
                 }
             })?;
     }
@@ -117,19 +124,32 @@ pub async fn enqueue(ctx: &Context, state: &State, message: Message) -> Result<(
     if !scoped(ctx, state, message.channel_id).await? {
         return Ok(());
     }
+    if sensitive_detections::is_ignored(
+        &state.database,
+        message.channel_id.get(),
+        message.author.id.get(),
+    )
+    .await?
+    {
+        return Ok(());
+    }
     let Some(handle) = HANDLE.get() else {
         return Ok(());
     };
+    handle.queued.fetch_add(1, Ordering::Relaxed);
     match handle.sender.try_send(message) {
         Ok(()) => {
-            handle.queued.fetch_add(1, Ordering::Relaxed);
+            state.notify_sensitive_update();
         }
         Err(std::sync::mpsc::TrySendError::Full(message)) => {
+            handle.queued.fetch_sub(1, Ordering::Relaxed);
             handle.dropped.fetch_add(1, Ordering::Relaxed);
+            state.notify_sensitive_update();
             warn!(message_id = %message.id, channel_id = %message.channel_id, "Sensitive scan queue is full");
             anyhow::bail!("sensitive scan queue is full for message {}", message.id);
         }
         Err(std::sync::mpsc::TrySendError::Disconnected(_)) => {
+            handle.queued.fetch_sub(1, Ordering::Relaxed);
             anyhow::bail!("sensitive scan workers are unavailable")
         }
     }
@@ -140,11 +160,13 @@ pub fn snapshot() -> Snapshot {
     HANDLE.get().map_or(
         Snapshot {
             queued: 0,
+            processing: 0,
             processed: 0,
             dropped: 0,
         },
         |handle| Snapshot {
             queued: handle.queued.load(Ordering::Relaxed),
+            processing: handle.processing.load(Ordering::Relaxed),
             processed: handle.processed.load(Ordering::Relaxed),
             dropped: handle.dropped.load(Ordering::Relaxed),
         },
@@ -194,7 +216,8 @@ async fn scoped(ctx: &Context, state: &State, channel_id: ChannelId) -> Result<b
 }
 
 async fn process(state: &State, engine: &ocr::Engine, message: Message) -> Result<()> {
-    let mut findings = scanner::scan(&message.content, "message");
+    let detections = &state.config.sensitive_scanner.detections;
+    let mut findings = scanner::scan(&message.content, "message", detections);
     let mut source_types = BTreeSet::new();
     if !findings.is_empty() {
         source_types.insert("message".to_owned());
@@ -215,7 +238,7 @@ async fn process(state: &State, engine: &ocr::Engine, message: Message) -> Resul
             if let Ok(bytes) = attachment.download().await
                 && let Ok(text) = String::from_utf8(bytes)
             {
-                let found = scanner::scan(&text, &attachment.filename);
+                let found = scanner::scan(&text, &attachment.filename, detections);
                 if !found.is_empty() {
                     source_types.insert("text_file".to_owned());
                     findings.extend(found);
@@ -227,19 +250,41 @@ async fn process(state: &State, engine: &ocr::Engine, message: Message) -> Resul
             if let Ok(bytes) = attachment.download().await {
                 match engine.text(&bytes, state.config.sensitive_scanner.max_image_pixels) {
                     Ok(text) => {
-                        let mut found = scanner::scan(&text, &attachment.filename);
-                        if found.is_empty()
+                        let mut found = scanner::scan(&text, &attachment.filename, detections);
+                        let needs_private_key_pass = detections.private_keys
+                            && !found
+                                .iter()
+                                .any(|finding| finding.kind == scanner::Kind::PrivateKey);
+                        if (found.is_empty() || needs_private_key_pass)
                             && let Err(error) = engine.visit_detailed_text(
                                 &bytes,
                                 state.config.sensitive_scanner.max_image_pixels,
                                 |text| {
-                                    found.extend(scanner::scan(text, &attachment.filename));
-                                    found.is_empty()
+                                    found.extend(scanner::scan(
+                                        text,
+                                        &attachment.filename,
+                                        detections,
+                                    ));
+                                    if needs_private_key_pass {
+                                        !found.iter().any(|finding| {
+                                            finding.kind == scanner::Kind::PrivateKey
+                                        })
+                                    } else {
+                                        found.is_empty()
+                                    }
                                 },
                             )
                         {
                             warn!(message_id = %message.id, filename = %attachment.filename, %error, "Sensitive scanner detailed image pass failed");
                         }
+                        let mut unique = HashSet::new();
+                        found.retain(|finding| {
+                            unique.insert((
+                                finding.kind,
+                                finding.value.clone(),
+                                finding.source.clone(),
+                            ))
+                        });
                         if !found.is_empty() {
                             source_types.insert("screenshot".to_owned());
                             findings.extend(found);

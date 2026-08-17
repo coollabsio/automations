@@ -23,11 +23,11 @@ pub async fn snapshot(State(state): State<Arc<BotState>>) -> Result<Json<Value>,
         json!({ "messageId": detection.message_id.to_string(), "channelId": detection.channel_id.to_string(), "userId": detection.user_id.to_string(), "user": detection.user_name, "avatarUrl": detection.avatar_url, "categories": categories, "sources": sources, "dmDelivered": detection.dm_delivered, "messageUrl": detection.message_url, "detectedAt": detection.detected_at, "updatedAt": detection.updated_at })
     }).collect::<Vec<_>>();
     Ok(Json(json!({
-        "summary": { "enabled": state.config.sensitive_scanner.enabled, "flagged": detections.len(), "dmFailures": dm_failures, "processed": queue.processed, "queued": queue.queued, "dropped": queue.dropped },
+        "summary": { "enabled": state.config.sensitive_scanner.enabled, "flagged": detections.len(), "dmFailures": dm_failures, "processed": queue.processed, "queued": queue.queued, "processing": queue.processing, "dropped": queue.dropped },
         "categories": category_counts.into_iter().map(|(category, count)| json!({ "category": category, "count": count })).collect::<Vec<_>>(),
         "history": daily.into_iter().map(|(timestamp, count)| json!({ "timestamp": timestamp * 1000, "value": count })).collect::<Vec<_>>(),
         "items": items,
-        "configuration": { "enabled": state.config.sensitive_scanner.enabled, "categoryIds": state.config.sensitive_scanner.category_ids()?.into_iter().map(|id| id.to_string()).collect::<Vec<_>>(), "ocrWorkers": state.config.sensitive_scanner.ocr_workers, "queueCapacity": state.config.sensitive_scanner.queue_capacity, "maxAttachments": state.config.sensitive_scanner.max_attachments_per_message, "maxImageBytes": state.config.sensitive_scanner.max_image_bytes, "maxTextFileBytes": state.config.sensitive_scanner.max_text_file_bytes, "maxImagePixels": state.config.sensitive_scanner.max_image_pixels }
+        "configuration": { "enabled": state.config.sensitive_scanner.enabled, "detections": state.config.sensitive_scanner.detections, "categoryIds": state.config.sensitive_scanner.category_ids()?.into_iter().map(|id| id.to_string()).collect::<Vec<_>>(), "ocrWorkers": state.config.sensitive_scanner.ocr_workers, "queueCapacity": state.config.sensitive_scanner.queue_capacity, "maxAttachments": state.config.sensitive_scanner.max_attachments_per_message, "maxImageBytes": state.config.sensitive_scanner.max_image_bytes, "maxTextFileBytes": state.config.sensitive_scanner.max_text_file_bytes, "maxImagePixels": state.config.sensitive_scanner.max_image_pixels }
     })))
 }
 
