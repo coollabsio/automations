@@ -1,5 +1,6 @@
 mod lifecycle;
 mod ping;
+mod sensitive_ignore;
 mod set_post_owner;
 
 use std::collections::HashSet;
@@ -109,6 +110,12 @@ pub(crate) const COMMANDS: &[CommandSpec] = &[
         scope: "Any channel",
     },
     CommandSpec {
+        name: "sensitive-ignore",
+        description: "Temporarily or indefinitely exclude a post or user from sensitive scanning",
+        access: "Moderators",
+        scope: "Scanned channels",
+    },
+    CommandSpec {
         name: "contributors-db-sync",
         description: "Synchronize configured GitHub repository contributors",
         access: "Moderators",
@@ -146,6 +153,7 @@ pub async fn handle(
         "doc-search" => crate::bot::doc_search::command(ctx, command, state).await,
         "docs-db-sync" => crate::bot::doc_search::sync_command(ctx, command, state).await,
         "page" => crate::bot::paging::command(ctx, command, state).await,
+        "sensitive-ignore" => sensitive_ignore::run(ctx, command, state).await,
         "contributors-db-sync" => {
             crate::bot::contributor_role::sync_command(ctx, command, state).await
         }
@@ -195,6 +203,8 @@ pub async fn sync(http: &serenity::http::Http, guild_id: GuildId) -> Result<Hash
                 )
             } else if spec.name == "page" {
                 page_command(command)
+            } else if spec.name == "sensitive-ignore" {
+                sensitive_ignore_command(command)
             } else {
                 command
             }
@@ -250,6 +260,12 @@ fn options_match(existing: &Command, desired: &CommandSpec) -> bool {
             && option_matches(existing, "description", CommandOptionType::String)
             && option_matches(existing, "priority", CommandOptionType::Integer);
     }
+    if desired.name == "sensitive-ignore" {
+        return existing.options.len() == 3
+            && option_matches(existing, "scope", CommandOptionType::String)
+            && option_matches(existing, "duration", CommandOptionType::String)
+            && option_matches_optional(existing, "user", CommandOptionType::User);
+    }
     if desired.name != "doc-search" {
         return existing.options.is_empty();
     }
@@ -259,6 +275,37 @@ fn options_match(existing: &Command, desired: &CommandSpec) -> bool {
         && existing.options[0].kind == CommandOptionType::String
         && existing.options[0].required
         && existing.options[0].autocomplete
+}
+
+fn sensitive_ignore_command(command: CreateCommand) -> CreateCommand {
+    command
+        .add_option(
+            CreateCommandOption::new(
+                CommandOptionType::String,
+                "scope",
+                "What should be excluded from scanning",
+            )
+            .required(true)
+            .add_string_choice("Current post or channel", "channel")
+            .add_string_choice("User", "user"),
+        )
+        .add_option(
+            CreateCommandOption::new(
+                CommandOptionType::String,
+                "duration",
+                "How long the exclusion should remain active",
+            )
+            .required(true)
+            .add_string_choice("Indefinite", "indefinite")
+            .add_string_choice("1 hour", "1h")
+            .add_string_choice("1 day", "1d")
+            .add_string_choice("7 days", "7d"),
+        )
+        .add_option(CreateCommandOption::new(
+            CommandOptionType::User,
+            "user",
+            "User to exclude when the scope is User",
+        ))
 }
 
 fn page_command(command: CreateCommand) -> CreateCommand {
@@ -296,4 +343,11 @@ fn option_matches(existing: &Command, name: &str, kind: CommandOptionType) -> bo
         .options
         .iter()
         .any(|option| option.name == name && option.kind == kind && option.required)
+}
+
+fn option_matches_optional(existing: &Command, name: &str, kind: CommandOptionType) -> bool {
+    existing
+        .options
+        .iter()
+        .any(|option| option.name == name && option.kind == kind && !option.required)
 }
