@@ -401,3 +401,6 @@
 .sensitive-table { min-width: 68rem; }
 .sensitive-table td { white-space: nowrap; }
 .scanner-badges { display: flex; flex-wrap: wrap; gap: 0.375rem; }
+.automation-dialog { width: min(34rem, 100%); }
+.automation-checkbox { display: flex; align-items: center; gap: 0.5rem; margin-top: 1rem; color: var(--fg-dim); font-size: 12px; }
+.automation-checkbox input { accent-color: #8b5cf6; }
