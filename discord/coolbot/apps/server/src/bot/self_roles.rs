@@ -3,7 +3,7 @@ use serenity::all::{
     ButtonStyle, ComponentInteraction, ComponentInteractionDataKind, Context, CreateActionRow,
     CreateAllowedMentions, CreateButton, CreateEmbed, CreateInteractionResponse,
     CreateInteractionResponseMessage, CreateMessage, CreateSelectMenu, CreateSelectMenuKind,
-    CreateSelectMenuOption, EditMessage, Message, MessageId, ReactionType, RoleId,
+    CreateSelectMenuOption, Message, MessageId, ReactionType, RoleId,
 };
 
 use crate::{bot::State, database::self_roles};
@@ -96,9 +96,7 @@ pub async fn component(
         let Some(group_key) = selected_value(component) else {
             return reply(ctx, component, "No category was selected.", ERROR_COLOR).await;
         };
-        show_group(ctx, component, state, group_key, false).await?;
-        reset_public_panel(ctx, component, state).await;
-        return Ok(());
+        return show_group(ctx, component, state, group_key, false).await;
     }
     if action == "category_update" {
         let Some(group_key) = selected_value(component) else {
@@ -410,21 +408,6 @@ async fn update_categories(
         )
         .await?;
     Ok(())
-}
-
-async fn reset_public_panel(ctx: &Context, component: &ComponentInteraction, state: &State) {
-    let edit = EditMessage::new()
-        .embed(panel_embed())
-        .components(panel_components(state))
-        .allowed_mentions(CreateAllowedMentions::new());
-    if let Err(error) = component
-        .message
-        .channel_id
-        .edit_message(&ctx.http, component.message.id, edit)
-        .await
-    {
-        tracing::warn!(%error, "Self-role category selector reset failed");
-    }
 }
 
 fn selected_value(component: &ComponentInteraction) -> Option<&str> {
