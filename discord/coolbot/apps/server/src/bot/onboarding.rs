@@ -122,7 +122,7 @@ pub async fn component(
 
 fn panel_embed() -> CreateEmbed {
     CreateEmbed::new()
-        .description("## Welcome to the coolLabs community!\n\nThis short guide will introduce you to the community, help you stay safe, explain where to get help, and show you how to manage access to product channels and updates.\n\nThe guide is private to you and can be opened again at any time.")
+        .description("## New to the coolLabs community?\n\nGetting started in a new community can feel overwhelming, so we've created this guide to walk you through everything you need to know.\n\nIt will help you understand how the community works, stay safe, find the right place for help, and manage access to product channels and updates.\n\nClick **Start onboarding** below when you're ready.")
         .color(BRAND_COLOR)
 }
 
