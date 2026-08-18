@@ -108,7 +108,7 @@ pub async fn component(
             navigation(Some(MODERATION), ROLES, "Continue"),
         ),
         ROLES => roles_page(state)?,
-        COMPLETE => page(completion_embed(state)?, Vec::new()),
+        COMPLETE => completion_page(state, component.user.id)?,
         _ => return Ok(()),
     };
     let response = if component.data.custom_id == START {
@@ -134,7 +134,7 @@ fn welcome_embed() -> CreateEmbed {
 
 fn privacy_embed() -> CreateEmbed {
     CreateEmbed::new()
-        .description("## Protect yourself from unwanted messages\n\nScammers may impersonate team members, moderators, or helpful community members and contact you privately. We strongly recommend disabling direct messages from server members.\n\n### Review your privacy settings\n1. Click **coolLabs** at the top of the server's channel list.\n2. Open **Privacy Settings**.\n3. Disable **Direct messages**.\n4. You may also disable **Message requests**.\n\nThis does not prevent you from contacting the moderation team through the official modmail bot. The bot cannot inspect or change these settings, so please review them yourself before continuing.")
+        .description("## Protect yourself from unwanted messages\n\nScammers may impersonate team members, moderators, or helpful community members and contact you privately.\n\nWe strongly recommend disabling direct messages from server members.\n\n### Review your privacy settings\n1. Click **coolLabs** at the top of the server's channel list.\n2. Open **Privacy Settings**.\n3. Disable **Direct messages**.\n4. You may also disable **Message requests**.\n\nThis does not prevent you from contacting the moderation team through the official modmail bot. The bot cannot inspect or change these settings, so please review them yourself before continuing.")
         .color(BRAND_COLOR)
 }
 
@@ -147,12 +147,12 @@ fn support_embed() -> CreateEmbed {
 fn moderation_embed(state: &State) -> Result<CreateEmbed> {
     let coolmod_id = state.coolmod_user_id()?;
     Ok(CreateEmbed::new()
-        .description(format!("## Contacting the moderation team\n\nFor harassment, scams, community-rule violations, or another private community concern, send a direct message to <@{coolmod_id}> and use the official modmail system. Your conversation is shared with the moderation team, and the identity of the responding moderator remains private.\n\n### Reports about direct messages\nModerators cannot independently verify what happened in private messages. Preserve screenshots, message links, user IDs, and any other relevant evidence, but understand that the moderation team may be limited in what it can do about activity that happened outside the server.\n\nDo not use modmail for product support, bug reports, deployment assistance, or feature requests.")).color(BRAND_COLOR))
+        .description(format!("## Contacting the moderation team\n\nFor harassment, scams, community-rule violations, or another private community concern, send a direct message to <@{coolmod_id}> and use the official modmail system.\n\n### Incidents in direct messages\nModerators cannot verify the contents of Discord direct messages and generally cannot take action on conduct that happens only in DMs. Block the account and report the messages directly to Discord instead.\n\nDo not use modmail for product support, bug reports, deployment assistance, or feature requests.")).color(BRAND_COLOR))
 }
 
 fn community_roles_embed() -> CreateEmbed {
     CreateEmbed::new()
-        .description("## Recognize community roles\n\nCommunity roles help you understand who someone is and whether they officially represent coolLabs.\n\n**The Captain**\nThe founder of coolLabs and owner of this community, Andras Bacsai.\n\n**coolLabs Team**\nPeople who work on coolLabs products and officially represent the company.\n\n**Admins and Moderators**\nPeople responsible for community safety and moderation. Many are also coolLabs team members.\n\n**Community Experts**\nKnowledgeable community members who voluntarily help others with particular coolLabs products. Community Experts are not necessarily coolLabs employees.\n\n**Contributors**\nPeople who have contributed to coolLabs products or made meaningful contributions to the community.\n\nRoles provide useful context, but you should never share credentials or sensitive information with anyone.")
+        .description("## Recognize community roles\n\nCommunity roles help you understand who someone is and whether they officially represent coolLabs.\n\n- **The Captain**\n  - The founder of coolLabs and owner of this community, Andras Bacsai.\n- **coolLabs Team**\n  - People who work on coolLabs products and officially represent the company.\n- **Admins and Moderators**\n  - People responsible for community safety and moderation. Many are also coolLabs team members.\n- **Community Experts**\n  - Knowledgeable community members who voluntarily help others with particular coolLabs products. Community Experts are not necessarily coolLabs employees.\n- **Contributors**\n  - People who have contributed to coolLabs products or made meaningful contributions to the community.\n\nRoles provide useful context, but you should never share credentials or sensitive information with anyone.")
         .color(BRAND_COLOR)
 }
 
@@ -180,11 +180,29 @@ fn roles_page(state: &State) -> Result<CreateInteractionResponseMessage> {
     ))
 }
 
-fn completion_embed(state: &State) -> Result<CreateEmbed> {
+fn completion_page(
+    state: &State,
+    user_id: serenity::all::UserId,
+) -> Result<CreateInteractionResponseMessage> {
     let coolmod_id = state.coolmod_user_id()?;
-    Ok(CreateEmbed::new()
-        .description(format!("## You're ready!\n\nYou have finished the community guide.\n\nRemember:\n- Use the appropriate forum for product support.\n- Contact <@{coolmod_id}> for private moderation concerns.\n- The coolLabs team will not contact you through unsolicited direct messages.\n- Never share credentials, tokens, or private keys.\n- You can update your product access from the roles channel at any time.\n\nWelcome to the coolLabs community!"))
-        .color(BRAND_COLOR))
+    let mut components = Vec::new();
+    if state.config.self_roles.enabled {
+        if let Some(channel_id) = state.config.self_roles.channel_id()? {
+            components.push(CreateActionRow::Buttons(vec![
+                CreateButton::new_link(format!(
+                    "https://discord.com/channels/{}/{}",
+                    state.guild_id, channel_id
+                ))
+                .label("Get roles and access channels"),
+            ]));
+        }
+    }
+    Ok(page(
+        CreateEmbed::new()
+            .description(format!("## You're ready, <@{user_id}>!\n\nYou have finished the community guide.\n\nRemember:\n- Use the appropriate forum for product support.\n- Contact <@{coolmod_id}> for private moderation concerns.\n- The coolLabs team will not contact you through unsolicited direct messages.\n- Never share credentials, tokens, or private keys.\n- You can update your product access from the roles channel at any time."))
+            .color(BRAND_COLOR),
+        components,
+    ))
 }
 
 fn page(embed: CreateEmbed, components: Vec<CreateActionRow>) -> CreateInteractionResponseMessage {
