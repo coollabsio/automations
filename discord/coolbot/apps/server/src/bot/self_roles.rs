@@ -9,7 +9,6 @@ use serenity::all::{
 use crate::{bot::State, database::self_roles};
 
 const PREFIX: &str = "self_roles:";
-const REMOVE_ALL: &str = "remove_all";
 const BRAND_COLOR: u32 = 0x91_5EF9;
 const ERROR_COLOR: u32 = 0xED_4245;
 const SUCCESS_COLOR: u32 = 0x57_F287;
@@ -120,20 +119,20 @@ pub async fn component(
     match kind {
         // Keep supporting panels published by the previous version.
         "group" => show_group(ctx, component, state, group_key, false).await,
-        "select" => toggle_role(ctx, component, state, group_key).await,
+        "select" => update_roles(ctx, component, state, group_key).await,
         "more" => show_group(ctx, component, state, group_key, true).await,
         _ => Ok(()),
     }
 }
 
-async fn toggle_role(
+async fn update_roles(
     ctx: &Context,
     component: &ComponentInteraction,
     state: &State,
     group_key: &str,
 ) -> Result<()> {
-    let Some(value) = selected_value(component) else {
-        return reply(ctx, component, "No role was selected.", ERROR_COLOR).await;
+    let ComponentInteractionDataKind::StringSelect { values } = &component.data.kind else {
+        return Ok(());
     };
     let group = &state.config.self_roles.groups[group_key];
     let member = state
@@ -141,68 +140,51 @@ async fn toggle_role(
         .member(&ctx.http, component.user.id)
         .await
         .context("failed to fetch self-role member")?;
+    let selected = values.iter().collect::<std::collections::HashSet<_>>();
+    let avatar_url = component.user.avatar_url();
+    let mut recorded_change = false;
+    let mut added = Vec::new();
+    let mut removed = Vec::new();
 
-    let (result, role_key, role_label, action) = if value == REMOVE_ALL {
-        for role in group.roles.values() {
-            let role_id = role.role_id()?;
-            if member.roles.contains(&role_id) {
+    for (role_key, role) in &group.roles {
+        let role_id = role.role_id()?;
+        let has_role = member.roles.contains(&role_id);
+        let wants_role = selected.contains(role_key);
+        let action = match (has_role, wants_role) {
+            (false, true) => {
+                member.add_role(&ctx.http, role_id).await?;
+                added.push(role.label.clone());
+                "added"
+            }
+            (true, false) => {
                 member.remove_role(&ctx.http, role_id).await?;
+                removed.push(role.label.clone());
+                "removed"
+            }
+            _ => continue,
+        };
+        match self_roles::record(
+            &state.database,
+            self_roles::NewEvent {
+                user_id: component.user.id,
+                user_name: component.user.display_name(),
+                avatar_url: avatar_url.as_deref(),
+                group_key,
+                group_label: &group.label,
+                role_key: Some(role_key),
+                role_label: Some(&role.label),
+                action,
+            },
+        )
+        .await
+        {
+            Ok(()) => recorded_change = true,
+            Err(error) => {
+                tracing::error!(user_id = %component.user.id, %error, "Self-role event recording failed")
             }
         }
-        (
-            format!("You no longer have any roles for **{}**.", group.label),
-            None,
-            None,
-            "removed_all",
-        )
-    } else {
-        let Some(role) = group.roles.get(value) else {
-            return reply(
-                ctx,
-                component,
-                "This role is no longer configured.",
-                ERROR_COLOR,
-            )
-            .await;
-        };
-        let role_id = role.role_id()?;
-        if member.roles.contains(&role_id) {
-            member.remove_role(&ctx.http, role_id).await?;
-            (
-                format!("You no longer have **{}**.", role.label),
-                Some(value),
-                Some(role.label.as_str()),
-                "removed",
-            )
-        } else {
-            member.add_role(&ctx.http, role_id).await?;
-            (
-                format!("You now have **{}**.", role.label),
-                Some(value),
-                Some(role.label.as_str()),
-                "added",
-            )
-        }
-    };
-
-    let avatar_url = component.user.avatar_url();
-    if let Err(error) = self_roles::record(
-        &state.database,
-        self_roles::NewEvent {
-            user_id: component.user.id,
-            user_name: component.user.display_name(),
-            avatar_url: avatar_url.as_deref(),
-            group_key,
-            group_label: &group.label,
-            role_key,
-            role_label,
-            action,
-        },
-    )
-    .await
-    {
-        tracing::error!(user_id = %component.user.id, %error, "Self-role event recording failed");
-    } else {
+    }
+    if recorded_change {
         state.notify_self_role_update();
     }
 
@@ -218,7 +200,8 @@ async fn toggle_role(
                 state,
                 group_key,
                 &member.roles,
-                &result,
+                &added,
+                &removed,
             )),
         )
         .await?;
@@ -253,21 +236,22 @@ fn group_message(
     current_roles: &[RoleId],
 ) -> CreateInteractionResponseMessage {
     let group = &state.config.self_roles.groups[group_key];
-    let roles = role_sections(state, group_key, current_roles);
     let options = group
         .roles
         .iter()
-        .map(|(key, role)| CreateSelectMenuOption::new(&role.label, key))
-        .chain(std::iter::once(CreateSelectMenuOption::new(
-            format!("Remove all {} roles", group.label),
-            REMOVE_ALL,
-        )))
+        .map(|(key, role)| {
+            CreateSelectMenuOption::new(&role.label, key)
+                .default_selection(role.role_id().is_ok_and(|id| current_roles.contains(&id)))
+        })
         .collect();
     CreateInteractionResponseMessage::new()
         .embed(
             CreateEmbed::new()
                 .description(format!(
-                    "{roles}\n\nUse the dropdown below to add or remove roles."
+                    "### {} roles\nChoose which {} roles you'd like to have.\n\n{}\n\nUse the dropdown below to update your roles.",
+                    group.label,
+                    group.label,
+                    role_sections(state, group_key, current_roles)
                 ))
                 .color(BRAND_COLOR),
         )
@@ -276,7 +260,9 @@ fn group_message(
                 format!("{PREFIX}select:{group_key}"),
                 CreateSelectMenuKind::String { options },
             )
-            .placeholder(format!("Manage {} roles", group.label)),
+            .placeholder(format!("Manage {} roles", group.label))
+            .min_values(0)
+            .max_values(group.roles.len() as u8),
         )
 }
 
@@ -284,14 +270,44 @@ fn result_message(
     state: &State,
     group_key: &str,
     current_roles: &[RoleId],
-    result: &str,
+    added: &[String],
+    removed: &[String],
 ) -> CreateInteractionResponseMessage {
     let group = &state.config.self_roles.groups[group_key];
-    let roles = role_sections(state, group_key, current_roles);
+    let mut changes = Vec::new();
+    if !added.is_empty() {
+        changes.push(format!(
+            "You now have:\n{}",
+            added
+                .iter()
+                .map(|role| format!("> - {role}"))
+                .collect::<Vec<_>>()
+                .join("\n")
+        ));
+    }
+    if !removed.is_empty() {
+        changes.push(format!(
+            "You no longer have:\n{}",
+            removed
+                .iter()
+                .map(|role| format!("> - {role}"))
+                .collect::<Vec<_>>()
+                .join("\n")
+        ));
+    }
+    let changes = if changes.is_empty() {
+        "Your selections were already up to date.".to_owned()
+    } else {
+        changes.join("\n\n")
+    };
     CreateInteractionResponseMessage::new()
         .embed(
             CreateEmbed::new()
-                .description(format!("{result}\n\n{roles}"))
+                .description(format!(
+                    "### {} roles updated\n{changes}\n\n{}",
+                    group.label,
+                    role_sections(state, group_key, current_roles)
+                ))
                 .color(SUCCESS_COLOR),
         )
         .components(vec![CreateActionRow::Buttons(vec![
@@ -310,41 +326,37 @@ fn role_sections(state: &State, group_key: &str, current_roles: &[RoleId]) -> St
         .roles
         .values()
         .partition(|role| role.role_id().is_ok_and(|id| current_roles.contains(&id)));
-    let current = if current.is_empty() {
-        format!("You don't have any roles for **{}** yet.", group.label)
+    let mut sections = Vec::new();
+    if current.is_empty() {
+        sections.push(format!("You don't have any {} roles yet.", group.label));
     } else {
-        format!(
-            "These are the roles you have for **{}**:\n{}",
-            group.label,
+        sections.push(format!(
+            "**Your roles:**\n{}",
             current
                 .iter()
                 .map(|role| format!("> - {}", role.label))
                 .collect::<Vec<_>>()
                 .join("\n")
-        )
-    };
-    let available = if available.is_empty() {
-        format!(
-            "You already have every role available for **{}**.",
-            group.label
-        )
+        ));
+    }
+    if available.is_empty() {
+        sections.push(format!("You have every available {} role.", group.label));
     } else {
-        format!(
-            "These are the roles available for **{}** that you don't have:\n{}",
-            group.label,
+        sections.push(format!(
+            "**Available roles:**\n{}",
             available
                 .iter()
                 .map(|role| format!("> - {}", role.label))
                 .collect::<Vec<_>>()
                 .join("\n")
-        )
-    };
-    format!("{current}\n\n{available}")
+        ));
+    }
+    sections.join("\n\n")
 }
 
 fn panel_embed() -> CreateEmbed {
     CreateEmbed::new()
-        .description("## Customize your roles\n\nChoose roles for the products you use and the updates you want to receive. You can change your selections at any time.\n\n**How it works:**\n1. Choose a product or category below.\n2. Select a role to add or remove it.\n3. Repeat for any other roles you want.")
+        .description("## Customize your roles\n\nChoose roles for the products you use and the updates you want to receive. You can change your selections at any time.\n\n**How it works:**\n1. Choose a product or category below.\n2. Select the roles you want.\n3. Change your selections at any time.")
         .color(BRAND_COLOR)
 }
 
