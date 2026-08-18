@@ -160,12 +160,12 @@ async fn update_roles(
         .await
         .context("failed to fetch self-role member")?;
     let role_id = role.role_id()?;
-    let (action, removed) = if member.roles.contains(&role_id) {
+    let action = if member.roles.contains(&role_id) {
         member.remove_role(&ctx.http, role_id).await?;
-        ("removed", Some(role.label.clone()))
+        "removed"
     } else {
         member.add_role(&ctx.http, role_id).await?;
-        ("added", None)
+        "added"
     };
 
     let avatar_url = component.user.avatar_url();
@@ -202,7 +202,6 @@ async fn update_roles(
                 state,
                 group_key,
                 &member.roles,
-                removed.as_deref(),
             )),
         )
         .await?;
@@ -274,28 +273,16 @@ fn result_message(
     state: &State,
     group_key: &str,
     current_roles: &[RoleId],
-    removed: Option<&str>,
 ) -> CreateInteractionResponseMessage {
     let group = &state.config.self_roles.groups[group_key];
-    let current = group
-        .roles
-        .values()
-        .filter(|role| role.role_id().is_ok_and(|id| current_roles.contains(&id)))
-        .map(|role| format!("> - {}", role.label))
-        .collect::<Vec<_>>();
-    let mut sections = vec![format!("### {} access updated", group.label)];
-    if let Some(role) = removed {
-        sections.push(format!("You no longer have **{role}**."));
-    }
-    if current.is_empty() {
-        sections.push(format!("You don't have any {} roles.", group.label));
-    } else {
-        sections.push(format!("You now have:\n{}", current.join("\n")));
-    }
     CreateInteractionResponseMessage::new()
         .embed(
             CreateEmbed::new()
-                .description(sections.join("\n\n"))
+                .description(format!(
+                    "### {} access updated\n\n{}",
+                    group.label,
+                    access_summary(state, group_key, current_roles)
+                ))
                 .color(SUCCESS_COLOR),
         )
         .components(vec![CreateActionRow::Buttons(vec![
@@ -306,6 +293,47 @@ fn result_message(
                 .label("Choose another product")
                 .style(ButtonStyle::Secondary),
         ])])
+}
+
+fn access_summary(state: &State, group_key: &str, current_roles: &[RoleId]) -> String {
+    let group = &state.config.self_roles.groups[group_key];
+    let clauses = group
+        .roles
+        .values()
+        .filter(|role| role.role_id().is_ok_and(|id| current_roles.contains(&id)))
+        .map(|role| {
+            role.access_summary
+                .as_deref()
+                .map(str::trim)
+                .filter(|summary| !summary.is_empty())
+                .map(|summary| summary.trim_end_matches(['.', '!', '?']).to_owned())
+                .unwrap_or_else(|| format!("you have the {} role", role.label))
+        })
+        .collect::<Vec<_>>();
+    if clauses.is_empty() {
+        return format!("You don't currently have any {} access roles.", group.label);
+    }
+    let sentence = match clauses.as_slice() {
+        [only] => only.clone(),
+        [first, second] => format!("{first}, and {second}"),
+        _ => format!(
+            "{}, and {}",
+            clauses[..clauses.len() - 1].join(", "),
+            clauses.last().expect("access summary has a final clause")
+        ),
+    };
+    let mut characters = sentence.chars();
+    match characters.next() {
+        Some(first) => format!("{}{}.", first.to_uppercase(), characters.as_str()),
+        None => String::new(),
+    }
+}
+
+fn role_line(role: &crate::config::SelfRoleConfig) -> String {
+    match role.description.as_deref() {
+        Some(description) => format!("> - **{}** — {description}", role.label),
+        None => format!("> - {}", role.label),
+    }
 }
 
 fn role_sections(state: &State, group_key: &str, current_roles: &[RoleId]) -> String {
@@ -320,7 +348,7 @@ fn role_sections(state: &State, group_key: &str, current_roles: &[RoleId]) -> St
             "**Your access:**\n{}",
             current
                 .iter()
-                .map(|role| format!("> - {}", role.label))
+                .map(|role| role_line(role))
                 .collect::<Vec<_>>()
                 .join("\n")
         ));
@@ -335,7 +363,7 @@ fn role_sections(state: &State, group_key: &str, current_roles: &[RoleId]) -> St
             "**Available roles:**\n{}",
             available
                 .iter()
-                .map(|role| format!("> - {}", role.label))
+                .map(|role| role_line(role))
                 .collect::<Vec<_>>()
                 .join("\n")
         ));
