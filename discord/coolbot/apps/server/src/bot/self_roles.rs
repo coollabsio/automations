@@ -257,25 +257,18 @@ fn group_message(
     let options = group
         .roles
         .iter()
-        .map(|(key, role)| {
-            let selected = role.role_id().is_ok_and(|id| current_roles.contains(&id));
-            CreateSelectMenuOption::new(&role.label, key).description(if selected {
-                "Currently selected — choose to remove"
-            } else {
-                "Choose to add this role"
-            })
-        })
-        .chain(std::iter::once(
-            CreateSelectMenuOption::new("Remove all roles", REMOVE_ALL)
-                .description("Remove every role in this category"),
-        ))
+        .map(|(key, role)| CreateSelectMenuOption::new(&role.label, key))
+        .chain(std::iter::once(CreateSelectMenuOption::new(
+            format!("Remove all {} roles", group.label),
+            REMOVE_ALL,
+        )))
         .collect();
     CreateInteractionResponseMessage::new()
         .embed(
             CreateEmbed::new()
                 .description(format!(
-                    "### {} roles\nUse the menu below to add or remove one role at a time.\n\n**Your current {} roles:**\n{current}",
-                    group.label, group.label
+                    "You currently have the following roles for **{}**:\n{current}\n\nUse the dropdown below to add or remove roles.",
+                    group.label
                 ))
                 .color(BRAND_COLOR),
         )
@@ -300,14 +293,14 @@ fn result_message(
         .embed(
             CreateEmbed::new()
                 .description(format!(
-                    "### Role updated\n{result}\n\n**Your current {} roles:**\n{current}",
+                    "{result}\n\nYou now have these roles for **{}**:\n{current}",
                     group.label
                 ))
                 .color(SUCCESS_COLOR),
         )
         .components(vec![CreateActionRow::Buttons(vec![
             CreateButton::new(format!("{PREFIX}more:{group_key}"))
-                .label("Manage more roles")
+                .label(format!("Manage more {} roles", group.label))
                 .style(ButtonStyle::Secondary),
             CreateButton::new(format!("{PREFIX}categories"))
                 .label("Choose another category")
@@ -323,11 +316,11 @@ fn role_list(state: &State, group_key: &str, current_roles: &[RoleId]) -> String
             role.role_id()
                 .ok()
                 .filter(|id| current_roles.contains(id))
-                .map(|_| format!("- `{}`", role.label))
+                .map(|_| format!("> - {}", role.label))
         })
         .collect::<Vec<_>>();
     if roles.is_empty() {
-        "- No roles selected".to_owned()
+        "> - No roles selected".to_owned()
     } else {
         roles.join("\n")
     }
