@@ -2,7 +2,7 @@ use std::{collections::BTreeMap, path::PathBuf};
 
 use anyhow::{Context, Result, bail};
 use serde::{Deserialize, Serialize};
-use serenity::all::{ChannelId, EmojiId, ForumTagId, GuildId, OnlineStatus, ReactionType, RoleId};
+use serenity::all::{ChannelId, ForumTagId, GuildId, OnlineStatus, RoleId};
 
 #[derive(Clone, Debug, Deserialize)]
 pub struct Config {
@@ -499,15 +499,6 @@ impl ForumConfig {
 }
 
 impl Config {
-    pub fn emoji(&self, name: &str) -> Option<ReactionType> {
-        let id = self.emojis.get(name)?.as_deref()?.parse::<u64>().ok()?;
-        Some(ReactionType::Custom {
-            animated: false,
-            id: EmojiId::new(id),
-            name: Some(name.to_owned()),
-        })
-    }
-
     pub fn validate(&self) -> Result<()> {
         self.discord.guild_id()?;
         for (name, id) in &self.emojis {

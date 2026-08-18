@@ -86,7 +86,9 @@ pub async fn component(
         let Some(group_key) = selected_value(component) else {
             return reply(ctx, component, "No category was selected.", ERROR_COLOR).await;
         };
-        return show_group(ctx, component, state, group_key, false).await;
+        show_group(ctx, component, state, group_key, false).await?;
+        reset_public_panel(ctx, component, state).await;
+        return Ok(());
     }
     if action == "category_update" {
         let Some(group_key) = selected_value(component) else {
@@ -233,7 +235,12 @@ fn group_message(
         .iter()
         .map(|(key, role)| {
             let assigned = role.role_id().is_ok_and(|id| current_roles.contains(&id));
-            CreateSelectMenuOption::new(&role.label, key).emoji(role_state_emoji(state, assigned))
+            let option = CreateSelectMenuOption::new(&role.label, key);
+            if assigned {
+                option.emoji(ReactionType::Unicode("✅".to_owned()))
+            } else {
+                option
+            }
         })
         .collect();
     CreateInteractionResponseMessage::new()
@@ -254,18 +261,6 @@ fn group_message(
             )
             .placeholder(format!("Manage {} roles", group.label)),
         )
-}
-
-fn role_state_emoji(state: &State, assigned: bool) -> ReactionType {
-    let (name, fallback) = if assigned {
-        ("checkmark", "✅")
-    } else {
-        ("plus", "➕")
-    };
-    state
-        .config
-        .emoji(name)
-        .unwrap_or_else(|| ReactionType::Unicode(fallback.to_owned()))
 }
 
 fn result_message(
@@ -421,6 +416,21 @@ async fn update_categories(
         )
         .await?;
     Ok(())
+}
+
+async fn reset_public_panel(ctx: &Context, component: &ComponentInteraction, state: &State) {
+    let edit = EditMessage::new()
+        .embed(panel_embed())
+        .components(panel_components(state))
+        .allowed_mentions(CreateAllowedMentions::new());
+    if let Err(error) = component
+        .message
+        .channel_id
+        .edit_message(&ctx.http, component.message.id, edit)
+        .await
+    {
+        tracing::warn!(%error, "Self-role category selector reset failed");
+    }
 }
 
 fn selected_value(component: &ComponentInteraction) -> Option<&str> {

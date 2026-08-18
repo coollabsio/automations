@@ -2,10 +2,7 @@
   "discord": {
     "guild_id": "1316051128026267730"
   },
-  "emojis": {
-    "plus": "1539213845334065203",
-    "checkmark": "1539213805173735454"
-  },
+  "emojis": {},
   "presence": {
     "status": "online",
     "activity": {
