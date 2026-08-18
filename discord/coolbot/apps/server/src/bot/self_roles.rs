@@ -258,9 +258,9 @@ fn group_message(
 
 fn role_state_emoji(state: &State, assigned: bool) -> ReactionType {
     let (name, fallback) = if assigned {
-        ("role_assigned", "✅")
+        ("checkmark", "✅")
     } else {
-        ("role_available", "➕")
+        ("plus", "➕")
     };
     state
         .config
