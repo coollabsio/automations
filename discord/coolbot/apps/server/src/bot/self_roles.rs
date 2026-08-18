@@ -3,7 +3,7 @@ use serenity::all::{
     ButtonStyle, ComponentInteraction, ComponentInteractionDataKind, Context, CreateActionRow,
     CreateAllowedMentions, CreateButton, CreateEmbed, CreateInteractionResponse,
     CreateInteractionResponseMessage, CreateMessage, CreateSelectMenu, CreateSelectMenuKind,
-    CreateSelectMenuOption, EditMessage, MessageId,
+    CreateSelectMenuOption, EditMessage, MessageId, RoleId,
 };
 
 use crate::{bot::State, database::self_roles};
@@ -82,6 +82,23 @@ pub async fn component(
         )
         .await;
     }
+
+    if action == "category" {
+        let Some(group_key) = selected_value(component) else {
+            return reply(ctx, component, "No category was selected.", ERROR_COLOR).await;
+        };
+        return show_group(ctx, component, state, group_key, false).await;
+    }
+    if action == "category_update" {
+        let Some(group_key) = selected_value(component) else {
+            return reply(ctx, component, "No category was selected.", ERROR_COLOR).await;
+        };
+        return show_group(ctx, component, state, group_key, true).await;
+    }
+    if action == "categories" {
+        return update_categories(ctx, component, state).await;
+    }
+
     let Some((kind, group_key)) = action.split_once(':') else {
         return reply(
             ctx,
@@ -95,14 +112,16 @@ pub async fn component(
         return reply(
             ctx,
             component,
-            "This role group is no longer configured.",
+            "This role category is no longer configured.",
             ERROR_COLOR,
         )
         .await;
     }
     match kind {
+        // Keep supporting panels published by the previous version.
         "group" => show_group(ctx, component, state, group_key, false).await,
         "select" => toggle_role(ctx, component, state, group_key).await,
+        "more" => show_group(ctx, component, state, group_key, true).await,
         _ => Ok(()),
     }
 }
@@ -113,10 +132,7 @@ async fn toggle_role(
     state: &State,
     group_key: &str,
 ) -> Result<()> {
-    let ComponentInteractionDataKind::StringSelect { values } = &component.data.kind else {
-        return Ok(());
-    };
-    let Some(value) = values.first() else {
+    let Some(value) = selected_value(component) else {
         return reply(ctx, component, "No role was selected.", ERROR_COLOR).await;
     };
     let group = &state.config.self_roles.groups[group_key];
@@ -134,7 +150,7 @@ async fn toggle_role(
             }
         }
         (
-            "All roles in this group were removed.".to_owned(),
+            "All roles in this category were removed.".to_owned(),
             None,
             None,
             "removed_all",
@@ -154,7 +170,7 @@ async fn toggle_role(
             member.remove_role(&ctx.http, role_id).await?;
             (
                 format!("**{}** was removed.", role.label),
-                Some(value.as_str()),
+                Some(value),
                 Some(role.label.as_str()),
                 "removed",
             )
@@ -162,7 +178,7 @@ async fn toggle_role(
             member.add_role(&ctx.http, role_id).await?;
             (
                 format!("**{}** was added.", role.label),
-                Some(value.as_str()),
+                Some(value),
                 Some(role.label.as_str()),
                 "added",
             )
@@ -195,15 +211,18 @@ async fn toggle_role(
         .member(&ctx.http, component.user.id)
         .await
         .context("failed to refresh self-role member")?;
-    update_group(
-        ctx,
-        component,
-        state,
-        group_key,
-        &member.roles,
-        Some(&result),
-    )
-    .await
+    component
+        .create_response(
+            &ctx.http,
+            CreateInteractionResponse::UpdateMessage(result_message(
+                state,
+                group_key,
+                &member.roles,
+                &result,
+            )),
+        )
+        .await?;
+    Ok(())
 }
 
 async fn show_group(
@@ -218,7 +237,7 @@ async fn show_group(
         .member(&ctx.http, component.user.id)
         .await
         .context("failed to fetch self-role member")?;
-    let message = group_message(state, group_key, &member.roles, None).ephemeral(!update_existing);
+    let message = group_message(state, group_key, &member.roles).ephemeral(!update_existing);
     let response = if update_existing {
         CreateInteractionResponse::UpdateMessage(message)
     } else {
@@ -228,52 +247,13 @@ async fn show_group(
     Ok(())
 }
 
-async fn update_group(
-    ctx: &Context,
-    component: &ComponentInteraction,
-    state: &State,
-    group_key: &str,
-    current_roles: &[serenity::all::RoleId],
-    result: Option<&str>,
-) -> Result<()> {
-    component
-        .create_response(
-            &ctx.http,
-            CreateInteractionResponse::UpdateMessage(group_message(
-                state,
-                group_key,
-                current_roles,
-                result,
-            )),
-        )
-        .await?;
-    Ok(())
-}
-
 fn group_message(
     state: &State,
     group_key: &str,
-    current_roles: &[serenity::all::RoleId],
-    result: Option<&str>,
+    current_roles: &[RoleId],
 ) -> CreateInteractionResponseMessage {
     let group = &state.config.self_roles.groups[group_key];
-    let current = group
-        .roles
-        .values()
-        .filter_map(|role| {
-            role.role_id()
-                .ok()
-                .filter(|id| current_roles.contains(id))
-                .map(|_| format!("- {}", role.label))
-        })
-        .collect::<Vec<_>>();
-    let current = if current.is_empty() {
-        "- No roles selected".to_owned()
-    } else {
-        current.join("\n")
-    };
-    let has_result = result.is_some();
-    let result = result.map(|text| format!("\n\n{text}")).unwrap_or_default();
+    let current = role_list(state, group_key, current_roles);
     let options = group
         .roles
         .iter()
@@ -287,58 +267,132 @@ fn group_message(
         })
         .chain(std::iter::once(
             CreateSelectMenuOption::new("Remove all roles", REMOVE_ALL)
-                .description("Remove every role in this group"),
+                .description("Remove every role in this category"),
         ))
         .collect();
     CreateInteractionResponseMessage::new()
         .embed(
             CreateEmbed::new()
                 .description(format!(
-                    "### {}\nChoose a role to add or remove.\n\n**Your current roles:**\n{current}{result}",
-                    group.label
+                    "### {} roles\nUse the menu below to add or remove one role at a time.\n\n**Your current {} roles:**\n{current}",
+                    group.label, group.label
                 ))
-                .color(if has_result {
-                    SUCCESS_COLOR
-                } else {
-                    BRAND_COLOR
-                }),
+                .color(BRAND_COLOR),
         )
         .select_menu(
             CreateSelectMenu::new(
                 format!("{PREFIX}select:{group_key}"),
                 CreateSelectMenuKind::String { options },
             )
-            .placeholder("Choose a role"),
+            .placeholder(format!("Manage {} roles", group.label)),
         )
+}
+
+fn result_message(
+    state: &State,
+    group_key: &str,
+    current_roles: &[RoleId],
+    result: &str,
+) -> CreateInteractionResponseMessage {
+    let group = &state.config.self_roles.groups[group_key];
+    let current = role_list(state, group_key, current_roles);
+    CreateInteractionResponseMessage::new()
+        .embed(
+            CreateEmbed::new()
+                .description(format!(
+                    "### Role updated\n{result}\n\n**Your current {} roles:**\n{current}",
+                    group.label
+                ))
+                .color(SUCCESS_COLOR),
+        )
+        .components(vec![CreateActionRow::Buttons(vec![
+            CreateButton::new(format!("{PREFIX}more:{group_key}"))
+                .label("Manage more roles")
+                .style(ButtonStyle::Secondary),
+            CreateButton::new(format!("{PREFIX}categories"))
+                .label("Choose another category")
+                .style(ButtonStyle::Secondary),
+        ])])
+}
+
+fn role_list(state: &State, group_key: &str, current_roles: &[RoleId]) -> String {
+    let roles = state.config.self_roles.groups[group_key]
+        .roles
+        .values()
+        .filter_map(|role| {
+            role.role_id()
+                .ok()
+                .filter(|id| current_roles.contains(id))
+                .map(|_| format!("- `{}`", role.label))
+        })
+        .collect::<Vec<_>>();
+    if roles.is_empty() {
+        "- No roles selected".to_owned()
+    } else {
+        roles.join("\n")
+    }
 }
 
 fn panel_embed() -> CreateEmbed {
     CreateEmbed::new()
-        .description("## Choose your roles\n\nSelect a category below to manage the roles you want. You can return at any time to add or remove them.")
+        .description("## Customize your roles\n\nChoose roles for the products you use and the updates you want to receive. You can change your selections at any time.\n\n**How it works:**\n1. Choose a product or category below.\n2. Select a role to add or remove it.\n3. Repeat for any other roles you want.")
         .color(BRAND_COLOR)
 }
 
 fn panel_components(state: &State) -> Vec<CreateActionRow> {
-    state
+    vec![category_menu(state, "category")]
+}
+
+fn category_menu(state: &State, action: &str) -> CreateActionRow {
+    let options = state
         .config
         .self_roles
         .groups
         .iter()
-        .collect::<Vec<_>>()
-        .chunks(5)
-        .map(|groups| {
-            CreateActionRow::Buttons(
-                groups
-                    .iter()
-                    .map(|(key, group)| {
-                        CreateButton::new(format!("{PREFIX}group:{key}"))
-                            .label(&group.label)
-                            .style(ButtonStyle::Secondary)
-                    })
-                    .collect(),
-            )
+        .map(|(key, group)| {
+            CreateSelectMenuOption::new(&group.label, key).description(format!(
+                "Manage {} available {}",
+                group.roles.len(),
+                if group.roles.len() == 1 {
+                    "role"
+                } else {
+                    "roles"
+                }
+            ))
         })
-        .collect()
+        .collect();
+    CreateActionRow::SelectMenu(
+        CreateSelectMenu::new(
+            format!("{PREFIX}{action}"),
+            CreateSelectMenuKind::String { options },
+        )
+        .placeholder("Choose a product or category"),
+    )
+}
+
+async fn update_categories(
+    ctx: &Context,
+    component: &ComponentInteraction,
+    state: &State,
+) -> Result<()> {
+    component
+        .create_response(
+            &ctx.http,
+            CreateInteractionResponse::UpdateMessage(
+                CreateInteractionResponseMessage::new()
+                    .embed(panel_embed())
+                    .components(vec![category_menu(state, "category_update")]),
+            ),
+        )
+        .await?;
+    Ok(())
+}
+
+fn selected_value(component: &ComponentInteraction) -> Option<&str> {
+    let ComponentInteractionDataKind::StringSelect { values } = &component.data.kind else {
+        return None;
+    };
+    values.first().map(String::as_str)
 }
 
 async fn reply(
