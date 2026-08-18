@@ -256,7 +256,7 @@ fn group_message(
         .embed(
             CreateEmbed::new()
                 .description(format!(
-                    "### Manage {} access\nChoose the {} channels, resources, and updates you want access to.\n\n{}\n\nUse the dropdown below to update your access.",
+                    "### Manage {} access\nChoose the {} roles that match the access and updates you want.\n\n{}\n\nUse the dropdown below to update your access.",
                     group.label,
                     group.label,
                     role_sections(state, group_key, current_roles)
@@ -334,7 +334,7 @@ fn role_sections(state: &State, group_key: &str, current_roles: &[RoleId]) -> St
         ));
     } else {
         sections.push(format!(
-            "**Other available roles:**\n{}",
+            "**Available roles:**\n{}",
             available
                 .iter()
                 .map(|role| format!("> - {}", role.label))
@@ -347,7 +347,7 @@ fn role_sections(state: &State, group_key: &str, current_roles: &[RoleId]) -> St
 
 fn panel_embed() -> CreateEmbed {
     CreateEmbed::new()
-        .description("## Manage your access\n\nChoose the products and areas you want access to. Your roles control which channels, resources, and updates are available to you.\n\nYou can update your access at any time.\n\n**Select a product or category below to manage its roles.**")
+        .description("## Manage your access\n\nChoose the products and areas you want access to. Your roles determine which channels, resources, and updates are available to you.\n\nYou can update your access at any time.\n\n**Select a product or category below to manage its roles.**")
         .color(BRAND_COLOR)
 }
 
