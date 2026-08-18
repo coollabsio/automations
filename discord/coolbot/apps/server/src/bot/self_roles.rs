@@ -150,7 +150,7 @@ async fn toggle_role(
             }
         }
         (
-            "All roles in this category were removed.".to_owned(),
+            format!("You no longer have any roles for **{}**.", group.label),
             None,
             None,
             "removed_all",
@@ -169,7 +169,7 @@ async fn toggle_role(
         if member.roles.contains(&role_id) {
             member.remove_role(&ctx.http, role_id).await?;
             (
-                format!("**{}** was removed.", role.label),
+                format!("You no longer have **{}**.", role.label),
                 Some(value),
                 Some(role.label.as_str()),
                 "removed",
@@ -177,7 +177,7 @@ async fn toggle_role(
         } else {
             member.add_role(&ctx.http, role_id).await?;
             (
-                format!("**{}** was added.", role.label),
+                format!("You now have **{}**.", role.label),
                 Some(value),
                 Some(role.label.as_str()),
                 "added",
@@ -370,6 +370,14 @@ async fn update_categories(
     component: &ComponentInteraction,
     state: &State,
 ) -> Result<()> {
+    let categories = state
+        .config
+        .self_roles
+        .groups
+        .values()
+        .map(|group| format!("> - {}", group.label))
+        .collect::<Vec<_>>()
+        .join("\n");
     component
         .create_response(
             &ctx.http,
@@ -377,7 +385,7 @@ async fn update_categories(
                 CreateInteractionResponseMessage::new()
                     .embed(
                         CreateEmbed::new()
-                            .description("### Choose another category\nSelect a product or category below to continue managing your roles.")
+                            .description(format!("### Choose another category\nThese are the available categories:\n{categories}\n\nUse the dropdown below to choose a category."))
                             .color(BRAND_COLOR),
                     )
                     .components(vec![category_menu(state, "category_update")]),
