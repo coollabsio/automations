@@ -253,7 +253,7 @@ fn group_message(
     current_roles: &[RoleId],
 ) -> CreateInteractionResponseMessage {
     let group = &state.config.self_roles.groups[group_key];
-    let (current, available) = role_lists(state, group_key, current_roles);
+    let roles = role_sections(state, group_key, current_roles);
     let options = group
         .roles
         .iter()
@@ -267,8 +267,7 @@ fn group_message(
         .embed(
             CreateEmbed::new()
                 .description(format!(
-                    "These are the roles you have for **{}**:\n{current}\n\nThese are the roles available for **{}** that you don't have:\n{available}\n\nUse the dropdown below to add or remove roles.",
-                    group.label, group.label
+                    "{roles}\n\nUse the dropdown below to add or remove roles."
                 ))
                 .color(BRAND_COLOR),
         )
@@ -288,14 +287,11 @@ fn result_message(
     result: &str,
 ) -> CreateInteractionResponseMessage {
     let group = &state.config.self_roles.groups[group_key];
-    let (current, available) = role_lists(state, group_key, current_roles);
+    let roles = role_sections(state, group_key, current_roles);
     CreateInteractionResponseMessage::new()
         .embed(
             CreateEmbed::new()
-                .description(format!(
-                    "{result}\n\nThese are the roles you have for **{}**:\n{current}\n\nThese are the roles available for **{}** that you don't have:\n{available}",
-                    group.label, group.label
-                ))
+                .description(format!("{result}\n\n{roles}"))
                 .color(SUCCESS_COLOR),
         )
         .components(vec![CreateActionRow::Buttons(vec![
@@ -308,24 +304,42 @@ fn result_message(
         ])])
 }
 
-fn role_lists(state: &State, group_key: &str, current_roles: &[RoleId]) -> (String, String) {
+fn role_sections(state: &State, group_key: &str, current_roles: &[RoleId]) -> String {
     let group = &state.config.self_roles.groups[group_key];
-    let format_roles = |has_role: bool| {
-        let roles = group
-            .roles
-            .values()
-            .filter_map(|role| {
-                let assigned = role.role_id().is_ok_and(|id| current_roles.contains(&id));
-                (assigned == has_role).then(|| format!("> - {}", role.label))
-            })
-            .collect::<Vec<_>>();
-        if roles.is_empty() {
-            "> - None".to_owned()
-        } else {
-            roles.join("\n")
-        }
+    let (current, available): (Vec<_>, Vec<_>) = group
+        .roles
+        .values()
+        .partition(|role| role.role_id().is_ok_and(|id| current_roles.contains(&id)));
+    let current = if current.is_empty() {
+        format!("You don't have any roles for **{}** yet.", group.label)
+    } else {
+        format!(
+            "These are the roles you have for **{}**:\n{}",
+            group.label,
+            current
+                .iter()
+                .map(|role| format!("> - {}", role.label))
+                .collect::<Vec<_>>()
+                .join("\n")
+        )
     };
-    (format_roles(true), format_roles(false))
+    let available = if available.is_empty() {
+        format!(
+            "You already have every role available for **{}**.",
+            group.label
+        )
+    } else {
+        format!(
+            "These are the roles available for **{}** that you don't have:\n{}",
+            group.label,
+            available
+                .iter()
+                .map(|role| format!("> - {}", role.label))
+                .collect::<Vec<_>>()
+                .join("\n")
+        )
+    };
+    format!("{current}\n\n{available}")
 }
 
 fn panel_embed() -> CreateEmbed {
