@@ -47,6 +47,10 @@ pub struct SelfRoleGroupConfig {
 #[derive(Clone, Debug, Deserialize)]
 pub struct SelfRoleConfig {
     pub label: String,
+    #[serde(default)]
+    pub description: Option<String>,
+    #[serde(default)]
+    pub access_summary: Option<String>,
     role_id: String,
 }
 
@@ -566,6 +570,22 @@ impl Config {
                     {
                         bail!(
                             "self role keys must contain only letters, numbers, underscores, or hyphens and labels may contain at most 100 characters"
+                        );
+                    }
+                    if role
+                        .description
+                        .as_deref()
+                        .is_some_and(|value| value.trim().is_empty() || value.chars().count() > 200)
+                    {
+                        bail!("self role descriptions must contain between 1 and 200 characters");
+                    }
+                    if role
+                        .access_summary
+                        .as_deref()
+                        .is_some_and(|value| value.trim().is_empty() || value.chars().count() > 160)
+                    {
+                        bail!(
+                            "self role access summaries must contain between 1 and 160 characters"
                         );
                     }
                     role.role_id()?;

@@ -106,26 +106,38 @@
         "roles": {
           "self_hosted_user": {
             "label": "Coolify Self-Hosted User",
+            "description": "Access to channels and resources for self-hosted Coolify users.",
+            "access_summary": "you have access to Coolify self-hosted channels",
             "role_id": "1539147892478967838"
           },
           "cloud_user": {
             "label": "Coolify Cloud User",
+            "description": "Access to channels and resources for Coolify Cloud users.",
+            "access_summary": "you have access to Coolify Cloud channels",
             "role_id": "1539148133517365248"
           },
           "stable_releases": {
             "label": "Stable Release Notifications",
+            "description": "Notifications for stable Coolify releases.",
+            "access_summary": "you will be notified when a new stable Coolify version is released",
             "role_id": "1539148016416723034"
           },
           "development_releases": {
             "label": "Development Release Notifications",
+            "description": "Notifications for development Coolify releases.",
+            "access_summary": "you will be notified when a new development Coolify version is released",
             "role_id": "1539148066815344690"
           },
           "socials": {
             "label": "Social Notifications",
+            "description": "Notifications for Coolify social updates.",
+            "access_summary": "you will be notified about new Coolify social updates",
             "role_id": "1539148672540090390"
           },
           "cloud_status": {
             "label": "Cloud Status Notifications",
+            "description": "Notifications for Coolify Cloud status updates.",
+            "access_summary": "you will be notified about Coolify Cloud status updates",
             "role_id": "1539148094258679818"
           }
         }
@@ -135,10 +147,14 @@
         "roles": {
           "users": {
             "label": "Jean Users",
+            "description": "Access to channels and resources for Jean users.",
+            "access_summary": "you have access to Jean community channels",
             "role_id": "1539148739304751145"
           },
           "releases": {
             "label": "Jean Release Notifications",
+            "description": "Notifications for new Jean releases.",
+            "access_summary": "you will be notified when a new Jean version is released",
             "role_id": "1539148798327136406"
           }
         }
@@ -148,10 +164,14 @@
         "roles": {
           "users": {
             "label": "Shoutrrr Users",
+            "description": "Access to channels and resources for Shoutrrr users.",
+            "access_summary": "you have access to Shoutrrr community channels",
             "role_id": "1539148858624446564"
           },
           "releases": {
             "label": "Shoutrrr Release Notifications",
+            "description": "Notifications for new Shoutrrr releases.",
+            "access_summary": "you will be notified when a new Shoutrrr version is released",
             "role_id": "1539148905873145938"
           }
         }
