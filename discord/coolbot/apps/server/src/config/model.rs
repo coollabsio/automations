@@ -50,8 +50,22 @@ pub struct SelfRoleConfig {
     #[serde(default)]
     pub description: Option<String>,
     #[serde(default)]
-    pub access_summary: Option<String>,
+    pub access_summary: Option<SelfRoleAccessSummary>,
     role_id: String,
+}
+
+#[derive(Clone, Debug, Deserialize, Serialize)]
+pub struct SelfRoleAccessSummary {
+    #[serde(rename = "type")]
+    pub kind: SelfRoleAccessSummaryType,
+    pub value: String,
+}
+
+#[derive(Clone, Copy, Debug, Deserialize, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum SelfRoleAccessSummaryType {
+    ChannelAccess,
+    Notifications,
 }
 
 impl SelfRolesConfig {
@@ -579,13 +593,11 @@ impl Config {
                     {
                         bail!("self role descriptions must contain between 1 and 200 characters");
                     }
-                    if role
-                        .access_summary
-                        .as_deref()
-                        .is_some_and(|value| value.trim().is_empty() || value.chars().count() > 160)
-                    {
+                    if role.access_summary.as_ref().is_some_and(|summary| {
+                        summary.value.trim().is_empty() || summary.value.chars().count() > 100
+                    }) {
                         bail!(
-                            "self role access summaries must contain between 1 and 160 characters"
+                            "self role access summary values must contain between 1 and 100 characters"
                         );
                     }
                     role.role_id()?;

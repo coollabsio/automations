@@ -8,7 +8,7 @@ use anyhow::{Context, Result};
 pub use environment::Environment;
 pub use model::{
     ActivityType, Config, DeveloperReviewUserType, ForumConfig, PresenceStatus, ProductConfig,
-    SelfRoleConfig, SensitiveDetectionConfig,
+    SelfRoleAccessSummaryType, SelfRoleConfig, SensitiveDetectionConfig,
 };
 
 pub struct Settings {
