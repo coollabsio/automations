@@ -1,0 +1,212 @@
+use anyhow::Result;
+use serenity::all::{
+    ButtonStyle, ComponentInteraction, Context, CreateActionRow, CreateAllowedMentions,
+    CreateButton, CreateEmbed, CreateInteractionResponse, CreateInteractionResponseMessage,
+    CreateMessage, Message, MessageId,
+};
+
+use crate::bot::State;
+
+const PREFIX: &str = "onboarding:";
+const START: &str = "onboarding:start";
+const WELCOME: &str = "onboarding:welcome";
+const PRIVACY: &str = "onboarding:privacy";
+const SUPPORT: &str = "onboarding:support";
+const MODERATION: &str = "onboarding:moderation";
+const COMMUNITY_ROLES: &str = "onboarding:community_roles";
+const ROLES: &str = "onboarding:roles";
+const COMPLETE: &str = "onboarding:complete";
+const BRAND_COLOR: u32 = 0x91_5EF9;
+
+pub async fn handle_message(ctx: &Context, message: &Message, state: &State) -> Result<bool> {
+    if !state.config.verification.enabled {
+        return Ok(false);
+    }
+    let Some(channel_id) = state.config.verification.onboarding_channel_id()? else {
+        return Ok(false);
+    };
+    if message.channel_id != channel_id || message.author.bot {
+        return Ok(false);
+    }
+    let Some(bot_id) = state.user_id.get().copied() else {
+        return Ok(false);
+    };
+    let content = message.content.trim();
+    if content != format!("<@{bot_id}>") && content != format!("<@!{bot_id}>") {
+        return Ok(false);
+    }
+    let authorized_role = state.config.authorization.authorized_role_id()?;
+    if !message
+        .member
+        .as_ref()
+        .is_some_and(|member| member.roles.contains(&authorized_role))
+    {
+        return Ok(true);
+    }
+
+    let stored = sqlx::query_scalar::<_, String>(
+        "SELECT value FROM app_metadata WHERE key = 'onboarding_message_id'",
+    )
+    .fetch_optional(&state.database)
+    .await?
+    .and_then(|id| id.parse::<u64>().ok())
+    .map(MessageId::new);
+    if let Some(message_id) = stored {
+        let _ = channel_id.delete_message(&ctx.http, message_id).await;
+    }
+
+    let message_id = channel_id
+        .send_message(
+            &ctx.http,
+            CreateMessage::new()
+                .embed(panel_embed())
+                .button(
+                    CreateButton::new(START)
+                        .label("Start onboarding")
+                        .style(ButtonStyle::Success),
+                )
+                .allowed_mentions(CreateAllowedMentions::new()),
+        )
+        .await?
+        .id
+        .to_string();
+    sqlx::query("INSERT INTO app_metadata (key, value, updated_at) VALUES ('onboarding_message_id', ?, unixepoch()) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at")
+        .bind(message_id)
+        .execute(&state.database)
+        .await?;
+    if let Err(error) = message.delete(&ctx.http).await {
+        tracing::warn!(message_id = %message.id, %error, "Onboarding panel trigger cleanup failed");
+    }
+    Ok(true)
+}
+
+pub async fn component(
+    ctx: &Context,
+    component: &ComponentInteraction,
+    state: &State,
+) -> Result<()> {
+    if !component.data.custom_id.starts_with(PREFIX) {
+        return Ok(());
+    }
+    let message = match component.data.custom_id.as_str() {
+        START => page(welcome_embed(), navigation(None, PRIVACY, "Continue")).ephemeral(true),
+        WELCOME => page(welcome_embed(), navigation(None, PRIVACY, "Continue")),
+        PRIVACY => page(
+            privacy_embed(),
+            navigation(Some(WELCOME), SUPPORT, "Continue"),
+        ),
+        SUPPORT => page(
+            support_embed(),
+            navigation(Some(PRIVACY), MODERATION, "Continue"),
+        ),
+        MODERATION => page(
+            moderation_embed(state)?,
+            navigation(Some(SUPPORT), COMMUNITY_ROLES, "Continue"),
+        ),
+        COMMUNITY_ROLES => page(
+            community_roles_embed(),
+            navigation(Some(MODERATION), ROLES, "Continue"),
+        ),
+        ROLES => roles_page(state)?,
+        COMPLETE => page(completion_embed(state)?, Vec::new()),
+        _ => return Ok(()),
+    };
+    let response = if component.data.custom_id == START {
+        CreateInteractionResponse::Message(message)
+    } else {
+        CreateInteractionResponse::UpdateMessage(message)
+    };
+    component.create_response(&ctx.http, response).await?;
+    Ok(())
+}
+
+fn panel_embed() -> CreateEmbed {
+    CreateEmbed::new()
+        .description("## Welcome to the coolLabs community!\n\nThis short guide will introduce you to the community, help you stay safe, explain where to get help, and show you how to manage access to product channels and updates.\n\nThe guide is private to you and can be opened again at any time.")
+        .color(BRAND_COLOR)
+}
+
+fn welcome_embed() -> CreateEmbed {
+    CreateEmbed::new()
+        .description("## Welcome to the coolLabs community!\n\nThis is the official Discord community operated by the coolLabs team.\n\ncoolLabs is the company behind open-source products including **Coolify**, **Jean**, **Shoutrrr**, **Maxio**, and more. All coolLabs products share this community.\n\nAccess to product channels, resources, and notifications is managed through Discord roles. You can configure your access during this guide or update it later from the roles channel.\n\n### Stay safe\n- The coolLabs team will **never contact you through an unsolicited direct message**.\n- This is the **only official coolLabs Discord server**.\n- Anyone inviting you to another server for coolLabs help or support is attempting to scam you.\n- Never share passwords, private keys, tokens, recovery codes, or payment details with anyone.")
+        .color(BRAND_COLOR)
+}
+
+fn privacy_embed() -> CreateEmbed {
+    CreateEmbed::new()
+        .description("## Protect yourself from unwanted messages\n\nScammers may impersonate team members, moderators, or helpful community members and contact you privately. We strongly recommend disabling direct messages from server members.\n\n### Review your privacy settings\n1. Click **coolLabs** at the top of the server's channel list.\n2. Open **Privacy Settings**.\n3. Disable **Direct messages**.\n4. You may also disable **Message requests**.\n\nThis does not prevent you from contacting the moderation team through the official modmail bot. The bot cannot inspect or change these settings, so please review them yourself before continuing.")
+        .color(BRAND_COLOR)
+}
+
+fn support_embed() -> CreateEmbed {
+    CreateEmbed::new()
+        .description("## Getting product support\n\nAlways use the appropriate support forum when you need help with a coolLabs product. Official support areas are forum channels with **support** or **forum** in their names.\n\nBefore creating a post:\n- Choose the forum for the relevant product.\n- Search for an existing answer.\n- Include the information requested by the post form.\n- Remove passwords, tokens, private keys, public IP addresses, and other sensitive information.\n\nDo not directly message team members or moderators for product support, bug reports, deployment assistance, or feature requests.")
+        .color(BRAND_COLOR)
+}
+
+fn moderation_embed(state: &State) -> Result<CreateEmbed> {
+    let coolmod_id = state.coolmod_user_id()?;
+    Ok(CreateEmbed::new()
+        .description(format!("## Contacting the moderation team\n\nFor harassment, scams, community-rule violations, or another private community concern, send a direct message to <@{coolmod_id}> and use the official modmail system. Your conversation is shared with the moderation team, and the identity of the responding moderator remains private.\n\n### Reports about direct messages\nModerators cannot independently verify what happened in private messages. Preserve screenshots, message links, user IDs, and any other relevant evidence, but understand that the moderation team may be limited in what it can do about activity that happened outside the server.\n\nDo not use modmail for product support, bug reports, deployment assistance, or feature requests.")).color(BRAND_COLOR))
+}
+
+fn community_roles_embed() -> CreateEmbed {
+    CreateEmbed::new()
+        .description("## Recognize community roles\n\nCommunity roles help you understand who someone is and whether they officially represent coolLabs.\n\n**The Captain**\nThe founder of coolLabs and owner of this community, Andras Bacsai.\n\n**coolLabs Team**\nPeople who work on coolLabs products and officially represent the company.\n\n**Admins and Moderators**\nPeople responsible for community safety and moderation. Many are also coolLabs team members.\n\n**Community Experts**\nKnowledgeable community members who voluntarily help others with particular coolLabs products. Community Experts are not necessarily coolLabs employees.\n\n**Contributors**\nPeople who have contributed to coolLabs products or made meaningful contributions to the community.\n\nRoles provide useful context, but you should never share credentials or sensitive information with anyone.")
+        .color(BRAND_COLOR)
+}
+
+fn roles_page(state: &State) -> Result<CreateInteractionResponseMessage> {
+    let mut components = navigation(Some(COMMUNITY_ROLES), COMPLETE, "Finish onboarding");
+    if state.config.self_roles.enabled {
+        if let Some(channel_id) = state.config.self_roles.channel_id()? {
+            components.insert(
+                0,
+                CreateActionRow::Buttons(vec![
+                    CreateButton::new_link(format!(
+                        "https://discord.com/channels/{}/{}",
+                        state.guild_id, channel_id
+                    ))
+                    .label("Manage your access"),
+                ]),
+            );
+        }
+    }
+    Ok(page(
+        CreateEmbed::new()
+            .description("## Configure your access\n\nChoose the products and areas you are interested in. Your roles determine which product channels, resources, and notifications are available to you.\n\nOpen the roles channel to manage your access with the self-role system. You can return there and update your choices at any time.\n\nWhen you are ready, return here and select **Finish onboarding**.")
+            .color(BRAND_COLOR),
+        components,
+    ))
+}
+
+fn completion_embed(state: &State) -> Result<CreateEmbed> {
+    let coolmod_id = state.coolmod_user_id()?;
+    Ok(CreateEmbed::new()
+        .description(format!("## You're ready!\n\nYou have finished the community guide.\n\nRemember:\n- Use the appropriate forum for product support.\n- Contact <@{coolmod_id}> for private moderation concerns.\n- The coolLabs team will not contact you through unsolicited direct messages.\n- Never share credentials, tokens, or private keys.\n- You can update your product access from the roles channel at any time.\n\nWelcome to the coolLabs community!"))
+        .color(BRAND_COLOR))
+}
+
+fn page(embed: CreateEmbed, components: Vec<CreateActionRow>) -> CreateInteractionResponseMessage {
+    CreateInteractionResponseMessage::new()
+        .embed(embed)
+        .components(components)
+        .allowed_mentions(CreateAllowedMentions::new())
+}
+
+fn navigation(back: Option<&str>, next: &str, next_label: &str) -> Vec<CreateActionRow> {
+    let mut buttons = Vec::new();
+    if let Some(back) = back {
+        buttons.push(
+            CreateButton::new(back)
+                .label("Back")
+                .style(ButtonStyle::Secondary),
+        );
+    }
+    buttons.push(
+        CreateButton::new(next)
+            .label(next_label)
+            .style(ButtonStyle::Success),
+    );
+    vec![CreateActionRow::Buttons(buttons)]
+}

@@ -12,8 +12,8 @@ use tracing::{error, info, warn};
 
 use crate::bot::{
     Handler, automation, commands, contributor_role, developer_review, doc_search, honeypot,
-    incomplete_post, metrics, paging, post_recovery, presence, private_details, self_roles,
-    sensitive, solved_workflow, startup, suggest_solved, support_index, support_post,
+    incomplete_post, metrics, onboarding, paging, post_recovery, presence, private_details,
+    self_roles, sensitive, solved_workflow, startup, suggest_solved, support_index, support_post,
     tag_automation, verification,
 };
 
@@ -225,6 +225,15 @@ impl EventHandler for Handler {
                     )
                     .await;
                 }
+                if let Err(error) = onboarding::component(&ctx, &component, &self.state).await {
+                    error!(%error, "Onboarding interaction failed");
+                    support_post::report_error(
+                        &ctx,
+                        &self.state,
+                        format!("Onboarding interaction failed: {error:#}"),
+                    )
+                    .await;
+                }
                 if let Err(error) = self_roles::component(&ctx, &component, &self.state).await {
                     error!(%error, "Self-role interaction failed");
                     support_post::report_error(
@@ -383,6 +392,20 @@ impl EventHandler for Handler {
                     &ctx,
                     &self.state,
                     format!("Self-role panel publishing failed: {error:#}"),
+                )
+                .await;
+                return;
+            }
+        }
+        match onboarding::handle_message(&ctx, &message, &self.state).await {
+            Ok(true) => return,
+            Ok(false) => {}
+            Err(error) => {
+                error!(message_id = %message.id, %error, "Onboarding panel publishing failed");
+                support_post::report_error(
+                    &ctx,
+                    &self.state,
+                    format!("Onboarding panel publishing failed: {error:#}"),
                 )
                 .await;
                 return;

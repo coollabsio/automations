@@ -41,6 +41,7 @@ impl Handler {
 impl EventHandler for Handler {
     async fn ready(&self, ctx: Context, ready: Ready) {
         self.state.set_coolmod_context(ctx.clone());
+        self.state.set_coolmod_user_id(ready.user.id);
         info!(user = %ready.user.name, "coolMod is ready");
         if let Err(error) = sync_commands(&ctx, self.state.guild_id).await {
             error!(%error, "coolMod command synchronization failed");

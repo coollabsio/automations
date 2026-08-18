@@ -9,6 +9,7 @@ pub(crate) mod incomplete_post;
 mod metrics;
 pub(crate) mod modmail;
 mod move_to_community;
+mod onboarding;
 mod paging;
 mod post_owner;
 mod post_recovery;
@@ -56,6 +57,7 @@ pub struct State {
     guild_name: RwLock<Option<String>>,
     dashboard_context: OnceLock<serenity::all::Context>,
     coolmod_context: OnceLock<serenity::all::Context>,
+    coolmod_user_id: OnceLock<UserId>,
     command_updates: broadcast::Sender<()>,
     contributor_updates: broadcast::Sender<()>,
     documentation_updates: broadcast::Sender<()>,
@@ -120,6 +122,7 @@ pub async fn run(settings: Settings, database: SqlitePool) -> Result<()> {
         guild_name: RwLock::new(None),
         dashboard_context: OnceLock::new(),
         coolmod_context: OnceLock::new(),
+        coolmod_user_id: OnceLock::new(),
         command_updates,
         contributor_updates,
         documentation_updates,
@@ -231,6 +234,17 @@ impl State {
 
     pub(crate) fn set_coolmod_context(&self, context: serenity::all::Context) {
         let _ = self.coolmod_context.set(context);
+    }
+
+    pub(crate) fn set_coolmod_user_id(&self, user_id: UserId) {
+        let _ = self.coolmod_user_id.set(user_id);
+    }
+
+    pub(crate) fn coolmod_user_id(&self) -> anyhow::Result<UserId> {
+        self.coolmod_user_id
+            .get()
+            .copied()
+            .context("coolMod user is unavailable")
     }
 
     pub(crate) fn modmail_events(&self) -> broadcast::Receiver<()> {
