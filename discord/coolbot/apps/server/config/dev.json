@@ -97,35 +97,35 @@
     "role_id": "1334112970468491326"
   },
   "self_roles": {
-    "enabled": false,
-    "channel_id": null,
+    "enabled": true,
+    "channel_id": "1539147851844816948",
     "groups": {
       "coolify": {
         "label": "Coolify",
         "roles": {
           "self_hosted_user": {
             "label": "Coolify Self-Hosted User",
-            "role_id": "ROLE_ID"
+            "role_id": "1539147892478967838"
           },
           "cloud_user": {
             "label": "Coolify Cloud User",
-            "role_id": "ROLE_ID"
+            "role_id": "1539148133517365248"
           },
           "stable_releases": {
             "label": "Stable Release Notifications",
-            "role_id": "ROLE_ID"
+            "role_id": "1539148016416723034"
           },
           "development_releases": {
             "label": "Development Release Notifications",
-            "role_id": "ROLE_ID"
+            "role_id": "1539148066815344690"
           },
           "socials": {
             "label": "Social Notifications",
-            "role_id": "ROLE_ID"
+            "role_id": "1539148672540090390"
           },
           "cloud_status": {
             "label": "Cloud Status Notifications",
-            "role_id": "ROLE_ID"
+            "role_id": "1539148094258679818"
           }
         }
       },
@@ -134,11 +134,11 @@
         "roles": {
           "users": {
             "label": "Jean Users",
-            "role_id": "ROLE_ID"
+            "role_id": "1539148739304751145"
           },
           "releases": {
             "label": "Jean Release Notifications",
-            "role_id": "ROLE_ID"
+            "role_id": "1539148798327136406"
           }
         }
       },
@@ -147,11 +147,11 @@
         "roles": {
           "users": {
             "label": "Shoutrrr Users",
-            "role_id": "ROLE_ID"
+            "role_id": "1539148858624446564"
           },
           "releases": {
             "label": "Shoutrrr Release Notifications",
-            "role_id": "ROLE_ID"
+            "role_id": "1539148905873145938"
           }
         }
       }
