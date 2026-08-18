@@ -2,11 +2,13 @@ use std::{collections::BTreeMap, path::PathBuf};
 
 use anyhow::{Context, Result, bail};
 use serde::{Deserialize, Serialize};
-use serenity::all::{ChannelId, ForumTagId, GuildId, OnlineStatus, RoleId};
+use serenity::all::{ChannelId, EmojiId, ForumTagId, GuildId, OnlineStatus, ReactionType, RoleId};
 
 #[derive(Clone, Debug, Deserialize)]
 pub struct Config {
     pub discord: DiscordConfig,
+    #[serde(default)]
+    pub emojis: BTreeMap<String, Option<String>>,
     pub presence: PresenceConfig,
     pub logging: LoggingConfig,
     pub commands: CommandConfig,
@@ -497,8 +499,25 @@ impl ForumConfig {
 }
 
 impl Config {
+    pub fn emoji(&self, name: &str) -> Option<ReactionType> {
+        let id = self.emojis.get(name)?.as_deref()?.parse::<u64>().ok()?;
+        Some(ReactionType::Custom {
+            animated: false,
+            id: EmojiId::new(id),
+            name: Some(name.to_owned()),
+        })
+    }
+
     pub fn validate(&self) -> Result<()> {
         self.discord.guild_id()?;
+        for (name, id) in &self.emojis {
+            if name.trim().is_empty() {
+                bail!("emoji names cannot be empty");
+            }
+            if let Some(id) = id {
+                parse_id(id, &format!("emojis.{name}"))?;
+            }
+        }
         self.logging.startup_thread_id()?;
         self.logging.post_create_thread_id()?;
         self.logging.info_thread_id()?;
