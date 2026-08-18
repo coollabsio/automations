@@ -253,7 +253,7 @@ fn group_message(
     current_roles: &[RoleId],
 ) -> CreateInteractionResponseMessage {
     let group = &state.config.self_roles.groups[group_key];
-    let current = role_list(state, group_key, current_roles);
+    let (current, available) = role_lists(state, group_key, current_roles);
     let options = group
         .roles
         .iter()
@@ -267,8 +267,8 @@ fn group_message(
         .embed(
             CreateEmbed::new()
                 .description(format!(
-                    "You currently have the following roles for **{}**:\n{current}\n\nUse the dropdown below to add or remove roles.",
-                    group.label
+                    "These are the roles you have for **{}**:\n{current}\n\nThese are the roles available for **{}** that you don't have:\n{available}\n\nUse the dropdown below to add or remove roles.",
+                    group.label, group.label
                 ))
                 .color(BRAND_COLOR),
         )
@@ -288,13 +288,13 @@ fn result_message(
     result: &str,
 ) -> CreateInteractionResponseMessage {
     let group = &state.config.self_roles.groups[group_key];
-    let current = role_list(state, group_key, current_roles);
+    let (current, available) = role_lists(state, group_key, current_roles);
     CreateInteractionResponseMessage::new()
         .embed(
             CreateEmbed::new()
                 .description(format!(
-                    "{result}\n\nYou now have these roles for **{}**:\n{current}",
-                    group.label
+                    "{result}\n\nThese are the roles you have for **{}**:\n{current}\n\nThese are the roles available for **{}** that you don't have:\n{available}",
+                    group.label, group.label
                 ))
                 .color(SUCCESS_COLOR),
         )
@@ -308,22 +308,24 @@ fn result_message(
         ])])
 }
 
-fn role_list(state: &State, group_key: &str, current_roles: &[RoleId]) -> String {
-    let roles = state.config.self_roles.groups[group_key]
-        .roles
-        .values()
-        .filter_map(|role| {
-            role.role_id()
-                .ok()
-                .filter(|id| current_roles.contains(id))
-                .map(|_| format!("> - {}", role.label))
-        })
-        .collect::<Vec<_>>();
-    if roles.is_empty() {
-        "> - No roles selected".to_owned()
-    } else {
-        roles.join("\n")
-    }
+fn role_lists(state: &State, group_key: &str, current_roles: &[RoleId]) -> (String, String) {
+    let group = &state.config.self_roles.groups[group_key];
+    let format_roles = |has_role: bool| {
+        let roles = group
+            .roles
+            .values()
+            .filter_map(|role| {
+                let assigned = role.role_id().is_ok_and(|id| current_roles.contains(&id));
+                (assigned == has_role).then(|| format!("> - {}", role.label))
+            })
+            .collect::<Vec<_>>();
+        if roles.is_empty() {
+            "> - None".to_owned()
+        } else {
+            roles.join("\n")
+        }
+    };
+    (format_roles(true), format_roles(false))
 }
 
 fn panel_embed() -> CreateEmbed {
@@ -373,7 +375,11 @@ async fn update_categories(
             &ctx.http,
             CreateInteractionResponse::UpdateMessage(
                 CreateInteractionResponseMessage::new()
-                    .embed(panel_embed())
+                    .embed(
+                        CreateEmbed::new()
+                            .description("### Choose another category\nSelect a product or category below to continue managing your roles.")
+                            .color(BRAND_COLOR),
+                    )
                     .components(vec![category_menu(state, "category_update")]),
             ),
         )
