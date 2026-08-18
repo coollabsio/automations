@@ -152,12 +152,12 @@ async fn update_roles(
         .await
         .context("failed to fetch self-role member")?;
     let role_id = role.role_id()?;
-    let (action, added, removed) = if member.roles.contains(&role_id) {
+    let (action, removed) = if member.roles.contains(&role_id) {
         member.remove_role(&ctx.http, role_id).await?;
-        ("removed", Vec::new(), vec![role.label.clone()])
+        ("removed", Some(role.label.clone()))
     } else {
         member.add_role(&ctx.http, role_id).await?;
-        ("added", vec![role.label.clone()], Vec::new())
+        ("added", None)
     };
 
     let avatar_url = component.user.avatar_url();
@@ -194,8 +194,7 @@ async fn update_roles(
                 state,
                 group_key,
                 &member.roles,
-                &added,
-                &removed,
+                removed.as_deref(),
             )),
         )
         .await?;
@@ -267,44 +266,28 @@ fn result_message(
     state: &State,
     group_key: &str,
     current_roles: &[RoleId],
-    added: &[String],
-    removed: &[String],
+    removed: Option<&str>,
 ) -> CreateInteractionResponseMessage {
     let group = &state.config.self_roles.groups[group_key];
-    let mut changes = Vec::new();
-    if !added.is_empty() {
-        changes.push(format!(
-            "You now have:\n{}",
-            added
-                .iter()
-                .map(|role| format!("> - {role}"))
-                .collect::<Vec<_>>()
-                .join("\n")
-        ));
+    let current = group
+        .roles
+        .values()
+        .filter(|role| role.role_id().is_ok_and(|id| current_roles.contains(&id)))
+        .map(|role| format!("> - {}", role.label))
+        .collect::<Vec<_>>();
+    let mut sections = vec![format!("### {} roles updated", group.label)];
+    if let Some(role) = removed {
+        sections.push(format!("You no longer have **{role}**."));
     }
-    if !removed.is_empty() {
-        changes.push(format!(
-            "You no longer have:\n{}",
-            removed
-                .iter()
-                .map(|role| format!("> - {role}"))
-                .collect::<Vec<_>>()
-                .join("\n")
-        ));
-    }
-    let changes = if changes.is_empty() {
-        "Your selections were already up to date.".to_owned()
+    if current.is_empty() {
+        sections.push(format!("You don't have any {} roles.", group.label));
     } else {
-        changes.join("\n\n")
-    };
+        sections.push(format!("You now have:\n{}", current.join("\n")));
+    }
     CreateInteractionResponseMessage::new()
         .embed(
             CreateEmbed::new()
-                .description(format!(
-                    "### {} roles updated\n{changes}\n\n{}",
-                    group.label,
-                    role_sections(state, group_key, current_roles)
-                ))
+                .description(sections.join("\n\n"))
                 .color(SUCCESS_COLOR),
         )
         .components(vec![CreateActionRow::Buttons(vec![
