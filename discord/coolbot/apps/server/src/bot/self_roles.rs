@@ -3,7 +3,7 @@ use serenity::all::{
     ButtonStyle, ComponentInteraction, ComponentInteractionDataKind, Context, CreateActionRow,
     CreateAllowedMentions, CreateButton, CreateEmbed, CreateInteractionResponse,
     CreateInteractionResponseMessage, CreateMessage, CreateSelectMenu, CreateSelectMenuKind,
-    CreateSelectMenuOption, EditMessage, MessageId, ReactionType, RoleId,
+    CreateSelectMenuOption, EditMessage, Message, MessageId, ReactionType, RoleId,
 };
 
 use crate::{bot::State, database::self_roles};
@@ -13,15 +13,34 @@ const BRAND_COLOR: u32 = 0x91_5EF9;
 const ERROR_COLOR: u32 = 0xED_4245;
 const SUCCESS_COLOR: u32 = 0x57_F287;
 
-pub async fn ensure_panel(ctx: &Context, state: &State) -> Result<()> {
+pub async fn handle_message(ctx: &Context, message: &Message, state: &State) -> Result<bool> {
     if !state.config.self_roles.enabled {
-        return Ok(());
+        return Ok(false);
     }
     let channel_id = state
         .config
         .self_roles
         .channel_id()?
         .context("self roles channel is not configured")?;
+    if message.channel_id != channel_id || message.author.bot {
+        return Ok(false);
+    }
+    let Some(bot_id) = state.user_id.get().copied() else {
+        return Ok(false);
+    };
+    let content = message.content.trim();
+    if content != format!("<@{bot_id}>") && content != format!("<@!{bot_id}>") {
+        return Ok(false);
+    }
+    let authorized_role = state.config.authorization.authorized_role_id()?;
+    if !message
+        .member
+        .as_ref()
+        .is_some_and(|member| member.roles.contains(&authorized_role))
+    {
+        return Ok(true);
+    }
+
     let stored = sqlx::query_scalar::<_, String>(
         "SELECT value FROM app_metadata WHERE key = 'self_roles_message_id'",
     )
@@ -31,18 +50,6 @@ pub async fn ensure_panel(ctx: &Context, state: &State) -> Result<()> {
     .map(MessageId::new);
 
     if let Some(message_id) = stored {
-        let edit = EditMessage::new()
-            .embed(panel_embed())
-            .components(panel_components(state))
-            .allowed_mentions(CreateAllowedMentions::new())
-            .remove_all_attachments();
-        if channel_id
-            .edit_message(&ctx.http, message_id, edit)
-            .await
-            .is_ok()
-        {
-            return Ok(());
-        }
         let _ = channel_id.delete_message(&ctx.http, message_id).await;
     }
 
@@ -61,7 +68,10 @@ pub async fn ensure_panel(ctx: &Context, state: &State) -> Result<()> {
         .bind(message_id)
         .execute(&state.database)
         .await?;
-    Ok(())
+    if let Err(error) = message.delete(&ctx.http).await {
+        tracing::warn!(message_id = %message.id, %error, "Self-role panel trigger cleanup failed");
+    }
+    Ok(true)
 }
 
 pub async fn component(
@@ -246,7 +256,7 @@ fn group_message(
         .embed(
             CreateEmbed::new()
                 .description(format!(
-                    "### {} roles\nChoose which {} roles you'd like to have.\n\n{}\n\nUse the dropdown below to update your roles.",
+                    "### Manage {} access\nChoose the {} channels, resources, and updates you want access to.\n\n{}\n\nUse the dropdown below to update your access.",
                     group.label,
                     group.label,
                     role_sections(state, group_key, current_roles)
@@ -258,7 +268,7 @@ fn group_message(
                 format!("{PREFIX}select:{group_key}"),
                 CreateSelectMenuKind::String { options },
             )
-            .placeholder(format!("Manage {} roles", group.label)),
+            .placeholder(format!("Manage {} access", group.label)),
         )
 }
 
@@ -275,7 +285,7 @@ fn result_message(
         .filter(|role| role.role_id().is_ok_and(|id| current_roles.contains(&id)))
         .map(|role| format!("> - {}", role.label))
         .collect::<Vec<_>>();
-    let mut sections = vec![format!("### {} roles updated", group.label)];
+    let mut sections = vec![format!("### {} access updated", group.label)];
     if let Some(role) = removed {
         sections.push(format!("You no longer have **{role}**."));
     }
@@ -295,7 +305,7 @@ fn result_message(
                 .label(format!("Manage more {} roles", group.label))
                 .style(ButtonStyle::Secondary),
             CreateButton::new(format!("{PREFIX}categories"))
-                .label("Choose another category")
+                .label("Choose another product")
                 .style(ButtonStyle::Secondary),
         ])])
 }
@@ -309,7 +319,7 @@ fn role_sections(state: &State, group_key: &str, current_roles: &[RoleId]) -> St
     let mut sections = Vec::new();
     if !current.is_empty() {
         sections.push(format!(
-            "**Your roles:**\n{}",
+            "**Your access:**\n{}",
             current
                 .iter()
                 .map(|role| format!("> - {}", role.label))
@@ -318,10 +328,13 @@ fn role_sections(state: &State, group_key: &str, current_roles: &[RoleId]) -> St
         ));
     }
     if available.is_empty() {
-        sections.push(format!("You have every available {} role.", group.label));
+        sections.push(format!(
+            "You have every available {} access role.",
+            group.label
+        ));
     } else {
         sections.push(format!(
-            "**Available roles:**\n{}",
+            "**Other available roles:**\n{}",
             available
                 .iter()
                 .map(|role| format!("> - {}", role.label))
@@ -334,7 +347,7 @@ fn role_sections(state: &State, group_key: &str, current_roles: &[RoleId]) -> St
 
 fn panel_embed() -> CreateEmbed {
     CreateEmbed::new()
-        .description("## Customize your roles\n\nChoose roles for the products you use and the updates you want to receive. You can change your selections at any time.\n\n**How it works:**\n1. Choose a product or category below.\n2. Select a role to add or remove it.\n3. Change your selections at any time.")
+        .description("## Manage your access\n\nChoose the products and areas you want access to. Your roles control which channels, resources, and updates are available to you.\n\nYou can update your access at any time.\n\n**Select a product or category below to manage its roles.**")
         .color(BRAND_COLOR)
 }
 
@@ -389,7 +402,7 @@ async fn update_categories(
                 CreateInteractionResponseMessage::new()
                     .embed(
                         CreateEmbed::new()
-                            .description(format!("### Choose another category\nThese are the available categories:\n{categories}\n\nUse the dropdown below to choose a category."))
+                            .description(format!("### Choose another product\nThese are the available products and categories:\n{categories}\n\nUse the dropdown below to choose a category."))
                             .color(BRAND_COLOR),
                     )
                     .components(vec![category_menu(state, "category_update")]),

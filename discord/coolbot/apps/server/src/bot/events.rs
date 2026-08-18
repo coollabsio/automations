@@ -138,9 +138,6 @@ impl EventHandler for Handler {
         if let Err(error) = verification::ensure_panel(&ctx, &self.state).await {
             error!(%error, "Verification panel update failed");
         }
-        if let Err(error) = self_roles::ensure_panel(&ctx, &self.state).await {
-            error!(%error, "Self-role panel update failed");
-        }
         support_post::validate_webhooks(&ctx, &self.state).await;
         if let Err(error) = support_index::backfill_active(&ctx, &self.state).await {
             error!(%error, "Active support post backfill failed");
@@ -372,6 +369,20 @@ impl EventHandler for Handler {
                         "Honeypot moderation failed for message {}: {error:#}",
                         message.id
                     ),
+                )
+                .await;
+                return;
+            }
+        }
+        match self_roles::handle_message(&ctx, &message, &self.state).await {
+            Ok(true) => return,
+            Ok(false) => {}
+            Err(error) => {
+                error!(message_id = %message.id, %error, "Self-role panel publishing failed");
+                support_post::report_error(
+                    &ctx,
+                    &self.state,
+                    format!("Self-role panel publishing failed: {error:#}"),
                 )
                 .await;
                 return;
