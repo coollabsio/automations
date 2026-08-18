@@ -3,7 +3,7 @@ use serenity::all::{
     ButtonStyle, ComponentInteraction, ComponentInteractionDataKind, Context, CreateActionRow,
     CreateAllowedMentions, CreateButton, CreateEmbed, CreateInteractionResponse,
     CreateInteractionResponseMessage, CreateMessage, CreateSelectMenu, CreateSelectMenuKind,
-    CreateSelectMenuOption, Message, MessageId, ReactionType, RoleId,
+    CreateSelectMenuOption, EditInteractionResponse, Message, MessageId, ReactionType, RoleId,
 };
 
 use crate::{bot::State, config::SelfRoleAccessSummaryType, database::self_roles};
@@ -154,6 +154,9 @@ async fn update_roles(
         )
         .await;
     };
+    component
+        .create_response(&ctx.http, CreateInteractionResponse::Acknowledge)
+        .await?;
     let member = state
         .guild_id
         .member(&ctx.http, component.user.id)
@@ -196,13 +199,11 @@ async fn update_roles(
         .await
         .context("failed to refresh self-role member")?;
     component
-        .create_response(
+        .edit_response(
             &ctx.http,
-            CreateInteractionResponse::UpdateMessage(result_message(
-                state,
-                group_key,
-                &member.roles,
-            )),
+            EditInteractionResponse::new()
+                .embed(result_embed(state, group_key, &member.roles))
+                .components(result_components(state, group_key)),
         )
         .await?;
     Ok(())
@@ -269,30 +270,27 @@ fn group_message(
         )
 }
 
-fn result_message(
-    state: &State,
-    group_key: &str,
-    current_roles: &[RoleId],
-) -> CreateInteractionResponseMessage {
+fn result_embed(state: &State, group_key: &str, current_roles: &[RoleId]) -> CreateEmbed {
     let group = &state.config.self_roles.groups[group_key];
-    CreateInteractionResponseMessage::new()
-        .embed(
-            CreateEmbed::new()
-                .description(format!(
-                    "### {} access updated\n\n{}",
-                    group.label,
-                    access_summary(state, group_key, current_roles)
-                ))
-                .color(SUCCESS_COLOR),
-        )
-        .components(vec![CreateActionRow::Buttons(vec![
-            CreateButton::new(format!("{PREFIX}more:{group_key}"))
-                .label(format!("Manage {} access", group.label))
-                .style(ButtonStyle::Secondary),
-            CreateButton::new(format!("{PREFIX}categories"))
-                .label("Choose another product")
-                .style(ButtonStyle::Secondary),
-        ])])
+    CreateEmbed::new()
+        .description(format!(
+            "### {} access updated\n\n{}",
+            group.label,
+            access_summary(state, group_key, current_roles)
+        ))
+        .color(SUCCESS_COLOR)
+}
+
+fn result_components(state: &State, group_key: &str) -> Vec<CreateActionRow> {
+    let group = &state.config.self_roles.groups[group_key];
+    vec![CreateActionRow::Buttons(vec![
+        CreateButton::new(format!("{PREFIX}more:{group_key}"))
+            .label(format!("Manage {} access", group.label))
+            .style(ButtonStyle::Secondary),
+        CreateButton::new(format!("{PREFIX}categories"))
+            .label("Choose another product")
+            .style(ButtonStyle::Secondary),
+    ])]
 }
 
 fn access_summary(state: &State, group_key: &str, current_roles: &[RoleId]) -> String {
