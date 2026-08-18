@@ -324,9 +324,7 @@ fn role_sections(state: &State, group_key: &str, current_roles: &[RoleId]) -> St
         .values()
         .partition(|role| role.role_id().is_ok_and(|id| current_roles.contains(&id)));
     let mut sections = Vec::new();
-    if current.is_empty() {
-        sections.push(format!("You don't have any {} roles yet.", group.label));
-    } else {
+    if !current.is_empty() {
         sections.push(format!(
             "**Your roles:**\n{}",
             current
