@@ -6,7 +6,7 @@ use serenity::all::{
     CreateSelectMenuOption, Message, MessageId, ReactionType, RoleId,
 };
 
-use crate::{bot::State, database::self_roles};
+use crate::{bot::State, config::SelfRoleAccessSummaryType, database::self_roles};
 
 const PREFIX: &str = "self_roles:";
 const BRAND_COLOR: u32 = 0x91_5EF9;
@@ -287,7 +287,7 @@ fn result_message(
         )
         .components(vec![CreateActionRow::Buttons(vec![
             CreateButton::new(format!("{PREFIX}more:{group_key}"))
-                .label(format!("Manage more {} roles", group.label))
+                .label(format!("Manage {} access", group.label))
                 .style(ButtonStyle::Secondary),
             CreateButton::new(format!("{PREFIX}categories"))
                 .label("Choose another product")
@@ -297,21 +297,47 @@ fn result_message(
 
 fn access_summary(state: &State, group_key: &str, current_roles: &[RoleId]) -> String {
     let group = &state.config.self_roles.groups[group_key];
-    let clauses = group
+    let mut channels = Vec::new();
+    let mut notifications = Vec::new();
+    let mut other_roles = Vec::new();
+    for role in group
         .roles
         .values()
         .filter(|role| role.role_id().is_ok_and(|id| current_roles.contains(&id)))
-        .map(|role| {
-            role.access_summary
-                .as_deref()
-                .map(str::trim)
-                .filter(|summary| !summary.is_empty())
-                .map(|summary| summary.trim_end_matches(['.', '!', '?']).to_owned())
-                .unwrap_or_else(|| format!("you have the {} role", role.label))
-        })
-        .collect::<Vec<_>>();
-    if clauses.is_empty() {
+    {
+        match &role.access_summary {
+            Some(summary) => match summary.kind {
+                SelfRoleAccessSummaryType::ChannelAccess => {
+                    channels.push(summary.value.trim().to_owned())
+                }
+                SelfRoleAccessSummaryType::Notifications => {
+                    notifications.push(summary.value.trim().to_owned())
+                }
+            },
+            None => other_roles.push(role.label.clone()),
+        }
+    }
+    if channels.is_empty() && notifications.is_empty() && other_roles.is_empty() {
         return format!("You don't currently have any {} access roles.", group.label);
+    }
+    let mut clauses = Vec::new();
+    if !channels.is_empty() {
+        clauses.push(format!(
+            "you now have access to {} channels",
+            join_items(&channels)
+        ));
+    }
+    if !notifications.is_empty() {
+        clauses.push(format!(
+            "you'll receive notifications for {}",
+            join_items(&notifications)
+        ));
+    }
+    if !other_roles.is_empty() {
+        clauses.push(format!(
+            "your active roles include {}",
+            join_items(&other_roles)
+        ));
     }
     let sentence = match clauses.as_slice() {
         [only] => only.clone(),
@@ -319,13 +345,26 @@ fn access_summary(state: &State, group_key: &str, current_roles: &[RoleId]) -> S
         _ => format!(
             "{}, and {}",
             clauses[..clauses.len() - 1].join(", "),
-            clauses.last().expect("access summary has a final clause")
+            clauses.last().expect("access clauses have a final value")
         ),
     };
     let mut characters = sentence.chars();
     match characters.next() {
         Some(first) => format!("{}{}.", first.to_uppercase(), characters.as_str()),
         None => String::new(),
+    }
+}
+
+fn join_items(items: &[String]) -> String {
+    match items {
+        [] => String::new(),
+        [only] => only.clone(),
+        [first, second] => format!("{first} and {second}"),
+        _ => format!(
+            "{}, and {}",
+            items[..items.len() - 1].join(", "),
+            items.last().expect("joined items have a final value")
+        ),
     }
 }
 
