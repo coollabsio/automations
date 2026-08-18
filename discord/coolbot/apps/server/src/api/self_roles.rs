@@ -36,6 +36,8 @@ pub async fn snapshot(State(state): State<Arc<BotState>>) -> Result<Json<Value>,
                 "roles": group.roles.iter().map(|(role_key, role)| json!({
                     "key": role_key,
                     "label": role.label,
+                    "description": role.description,
+                    "accessSummary": role.access_summary,
                     "roleId": role.role_id().map(|id| id.to_string()).unwrap_or_default()
                 })).collect::<Vec<_>>()
             })

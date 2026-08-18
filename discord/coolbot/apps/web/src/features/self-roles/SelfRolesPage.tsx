@@ -42,7 +42,7 @@ function ActivityTable({ rows, pagination }: { rows: SelfRoleEvent[]; pagination
 
 function Configuration({ snapshot }: { snapshot: ReturnType<typeof useSelfRoles> }) {
   const config = snapshot?.configuration
-  return <div className="configuration-list"><ConfigurationRow label="Self roles" description="Lets members add and remove approved Discord roles without moderator assistance." value={config?.enabled ? 'Enabled' : 'Disabled'} badge={config?.enabled} /><ConfigurationRow label="Roles channel" description="Channel containing the persistent self-role category panel." value={config?.channelId ?? 'Not configured'} />{(config?.groups ?? []).map((group) => <ConfigurationRow key={group.key} label={group.label} description={group.roles.map((role) => role.label).join(', ')} value={`${group.roles.length} ${group.roles.length === 1 ? 'role' : 'roles'}`} />)}</div>
+  return <div className="configuration-list"><ConfigurationRow label="Self roles" description="Lets members manage approved access and notification roles without moderator assistance." value={config?.enabled ? 'Enabled' : 'Disabled'} badge={config?.enabled} /><ConfigurationRow label="Roles channel" description="Channel containing the persistent access-management panel." value={config?.channelId ?? 'Not configured'} />{(config?.groups ?? []).map((group) => <ConfigurationRow key={group.key} label={group.label} description={group.roles.map((role) => role.description ? `${role.label} — ${role.description}` : role.label).join(', ')} value={`${group.roles.length} ${group.roles.length === 1 ? 'role' : 'roles'}`} />)}</div>
 }
 
 function Metric({ label, value }: { label: string; value: string }) { return <div><span>{label}</span><strong>{value}</strong></div> }

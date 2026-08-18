@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import type { DataPoint } from '../stats/statsTypes'
 
 export type SelfRoleEvent = { id: string; user: string; userId: string; avatarUrl: string | null; group: string; role: string | null; action: 'Added' | 'Removed' | 'Removed all'; createdAt: number }
-export type SelfRoleGroup = { key: string; label: string; roles: { key: string; label: string; roleId: string }[] }
+export type SelfRoleGroup = { key: string; label: string; roles: { key: string; label: string; description: string | null; accessSummary: string | null; roleId: string }[] }
 export type SelfRoleSnapshot = {
   summary: { enabled: boolean; additionsToday: number; removalsToday: number; uniqueMembers: number; groups: number; roles: number }
   history: DataPoint[]
