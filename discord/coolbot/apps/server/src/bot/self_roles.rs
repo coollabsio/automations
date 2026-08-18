@@ -3,7 +3,7 @@ use serenity::all::{
     ButtonStyle, ComponentInteraction, ComponentInteractionDataKind, Context, CreateActionRow,
     CreateAllowedMentions, CreateButton, CreateEmbed, CreateInteractionResponse,
     CreateInteractionResponseMessage, CreateMessage, CreateSelectMenu, CreateSelectMenuKind,
-    CreateSelectMenuOption, EditMessage, MessageId, RoleId,
+    CreateSelectMenuOption, EditMessage, MessageId, ReactionType, RoleId,
 };
 
 use crate::{bot::State, database::self_roles};
@@ -131,61 +131,53 @@ async fn update_roles(
     state: &State,
     group_key: &str,
 ) -> Result<()> {
-    let ComponentInteractionDataKind::StringSelect { values } = &component.data.kind else {
-        return Ok(());
+    let Some(role_key) = selected_value(component) else {
+        return reply(ctx, component, "No role was selected.", ERROR_COLOR).await;
     };
     let group = &state.config.self_roles.groups[group_key];
+    let Some(role) = group.roles.get(role_key) else {
+        return reply(
+            ctx,
+            component,
+            "This role is no longer configured.",
+            ERROR_COLOR,
+        )
+        .await;
+    };
     let member = state
         .guild_id
         .member(&ctx.http, component.user.id)
         .await
         .context("failed to fetch self-role member")?;
-    let selected = values.iter().collect::<std::collections::HashSet<_>>();
-    let avatar_url = component.user.avatar_url();
-    let mut recorded_change = false;
-    let mut added = Vec::new();
-    let mut removed = Vec::new();
+    let role_id = role.role_id()?;
+    let (action, added, removed) = if member.roles.contains(&role_id) {
+        member.remove_role(&ctx.http, role_id).await?;
+        ("removed", Vec::new(), vec![role.label.clone()])
+    } else {
+        member.add_role(&ctx.http, role_id).await?;
+        ("added", vec![role.label.clone()], Vec::new())
+    };
 
-    for (role_key, role) in &group.roles {
-        let role_id = role.role_id()?;
-        let has_role = member.roles.contains(&role_id);
-        let wants_role = selected.contains(role_key);
-        let action = match (has_role, wants_role) {
-            (false, true) => {
-                member.add_role(&ctx.http, role_id).await?;
-                added.push(role.label.clone());
-                "added"
-            }
-            (true, false) => {
-                member.remove_role(&ctx.http, role_id).await?;
-                removed.push(role.label.clone());
-                "removed"
-            }
-            _ => continue,
-        };
-        match self_roles::record(
-            &state.database,
-            self_roles::NewEvent {
-                user_id: component.user.id,
-                user_name: component.user.display_name(),
-                avatar_url: avatar_url.as_deref(),
-                group_key,
-                group_label: &group.label,
-                role_key: Some(role_key),
-                role_label: Some(&role.label),
-                action,
-            },
-        )
-        .await
-        {
-            Ok(()) => recorded_change = true,
-            Err(error) => {
-                tracing::error!(user_id = %component.user.id, %error, "Self-role event recording failed")
-            }
+    let avatar_url = component.user.avatar_url();
+    match self_roles::record(
+        &state.database,
+        self_roles::NewEvent {
+            user_id: component.user.id,
+            user_name: component.user.display_name(),
+            avatar_url: avatar_url.as_deref(),
+            group_key,
+            group_label: &group.label,
+            role_key: Some(role_key),
+            role_label: Some(&role.label),
+            action,
+        },
+    )
+    .await
+    {
+        Ok(()) => state.notify_self_role_update(),
+        Err(error) => {
+            tracing::error!(user_id = %component.user.id, %error, "Self-role event recording failed")
         }
-    }
-    if recorded_change {
-        state.notify_self_role_update();
     }
 
     let member = state
@@ -240,8 +232,8 @@ fn group_message(
         .roles
         .iter()
         .map(|(key, role)| {
-            CreateSelectMenuOption::new(&role.label, key)
-                .default_selection(role.role_id().is_ok_and(|id| current_roles.contains(&id)))
+            let assigned = role.role_id().is_ok_and(|id| current_roles.contains(&id));
+            CreateSelectMenuOption::new(&role.label, key).emoji(role_state_emoji(state, assigned))
         })
         .collect();
     CreateInteractionResponseMessage::new()
@@ -260,10 +252,20 @@ fn group_message(
                 format!("{PREFIX}select:{group_key}"),
                 CreateSelectMenuKind::String { options },
             )
-            .placeholder(format!("Manage {} roles", group.label))
-            .min_values(0)
-            .max_values(group.roles.len() as u8),
+            .placeholder(format!("Manage {} roles", group.label)),
         )
+}
+
+fn role_state_emoji(state: &State, assigned: bool) -> ReactionType {
+    let (name, fallback) = if assigned {
+        ("role_assigned", "✅")
+    } else {
+        ("role_available", "➕")
+    };
+    state
+        .config
+        .emoji(name)
+        .unwrap_or_else(|| ReactionType::Unicode(fallback.to_owned()))
 }
 
 fn result_message(
@@ -356,7 +358,7 @@ fn role_sections(state: &State, group_key: &str, current_roles: &[RoleId]) -> St
 
 fn panel_embed() -> CreateEmbed {
     CreateEmbed::new()
-        .description("## Customize your roles\n\nChoose roles for the products you use and the updates you want to receive. You can change your selections at any time.\n\n**How it works:**\n1. Choose a product or category below.\n2. Select the roles you want.\n3. Change your selections at any time.")
+        .description("## Customize your roles\n\nChoose roles for the products you use and the updates you want to receive. You can change your selections at any time.\n\n**How it works:**\n1. Choose a product or category below.\n2. Select a role to add or remove it.\n3. Change your selections at any time.")
         .color(BRAND_COLOR)
 }
 
