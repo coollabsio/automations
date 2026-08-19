@@ -1,12 +1,27 @@
 import type { BaseLayoutProps } from 'fumadocs-ui/layouts/shared';
-import { appName, gitConfig } from './shared';
+import { appName } from './shared';
+import { Logo } from '@/components/logo';
+import { ThemeToggle } from '@/components/theme-toggle';
 
 export function baseOptions(): BaseLayoutProps {
   return {
     nav: {
-      // JSX supported
-      title: appName,
+      title: (
+        <span className="inline-flex items-center gap-2 font-semibold">
+          <Logo className="size-6" />
+          {appName}
+        </span>
+      ),
     },
-    githubUrl: `https://github.com/${gitConfig.user}/${gitConfig.repo}`,
+    links: [
+      { text: 'Docs', url: '/docs', active: 'nested-url' },
+      {
+        type: 'custom',
+        secondary: true,
+        children: <button type="button" onClick={() => window.location.assign('/dashboard/')}>Dashboard</button>,
+      },
+      { type: 'custom', secondary: true, children: <ThemeToggle /> },
+    ],
+    themeSwitch: { enabled: false },
   };
 }
