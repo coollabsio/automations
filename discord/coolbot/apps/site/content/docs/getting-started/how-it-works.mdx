@@ -31,8 +31,6 @@ When Discord sends an event, Coolbot follows a predictable path:
 6. Publish a realtime topic when a dashboard view needs to refresh.
 7. Record operational errors when the feature cannot finish.
 
-The event-processing metric measures how long this application-side work takes. Discord network latency is tracked separately.
-
 ## Persistent state
 
 Coolbot uses SQLite for data that must survive a restart, including:

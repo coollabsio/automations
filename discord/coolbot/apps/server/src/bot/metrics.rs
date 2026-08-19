@@ -1,9 +1,6 @@
 use std::{
-    sync::{
-        Mutex,
-        atomic::{AtomicU64, Ordering},
-    },
-    time::{Duration, Instant, SystemTime, UNIX_EPOCH},
+    sync::atomic::{AtomicU64, Ordering},
+    time::{Duration, SystemTime, UNIX_EPOCH},
 };
 
 use anyhow::{Context as _, Result};
@@ -28,7 +25,6 @@ pub struct MetricPoint {
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct StatsSummary {
-    event_processing_time: Option<u64>,
     gateway_latency: Option<u64>,
     rest_latency: Option<u64>,
     uptime_seconds: u64,
@@ -41,7 +37,6 @@ pub struct StatsSummary {
 pub struct StatsSnapshot {
     generated_at: u64,
     summary: StatsSummary,
-    event_processing_time: Vec<MetricPoint>,
     gateway_latency: Vec<MetricPoint>,
     rest_latency: Vec<MetricPoint>,
     events_received: Vec<MetricPoint>,
@@ -49,15 +44,8 @@ pub struct StatsSnapshot {
     rate_limit_hits: Vec<MetricPoint>,
 }
 
-#[derive(Clone, Copy, Default)]
-struct ProcessingAggregate {
-    sum: u64,
-    count: u64,
-}
-
 pub struct Metrics {
     database: SqlitePool,
-    event_processing: Mutex<ProcessingAggregate>,
     gateway_latency: AtomicU64,
     rest_latency: AtomicU64,
     events_received: AtomicU64,
@@ -71,7 +59,6 @@ impl Metrics {
         let (updates, _) = broadcast::channel(32);
         Self {
             database,
-            event_processing: Mutex::new(ProcessingAggregate::default()),
             gateway_latency: AtomicU64::new(EMPTY),
             rest_latency: AtomicU64::new(EMPTY),
             events_received: AtomicU64::new(0),
@@ -85,14 +72,13 @@ impl Metrics {
         let now = unix_millis();
         let cutoff = now.saturating_sub((hours.clamp(0.5, 24.0) * 3_600_000.0) as u64);
         let rows = sqlx::query(
-            "SELECT metric, bucket_started_at, value, sample_count FROM metric_samples WHERE bucket_started_at >= ? ORDER BY bucket_started_at",
+            "SELECT metric, bucket_started_at, value FROM metric_samples WHERE bucket_started_at >= ? ORDER BY bucket_started_at",
         )
         .bind(cutoff as i64)
         .fetch_all(&self.database)
         .await
         .context("failed to load persisted bot metrics")?;
 
-        let mut event_processing_time = Vec::new();
         let mut gateway_latency = Vec::new();
         let mut rest_latency = Vec::new();
         let mut events_received = Vec::new();
@@ -104,13 +90,6 @@ impl Metrics {
                 value: row.get::<i64, _>("value") as u64,
             };
             match row.get::<String, _>("metric").as_str() {
-                "event_processing_time" => {
-                    let count = row.get::<i64, _>("sample_count").max(1) as u64;
-                    event_processing_time.push(MetricPoint {
-                        timestamp: point.timestamp,
-                        value: point.value / count,
-                    });
-                }
                 "gateway_latency" => gateway_latency.push(point),
                 "rest_latency" => rest_latency.push(point),
                 "events_received" => events_received.push(point),
@@ -123,7 +102,6 @@ impl Metrics {
         Ok(StatsSnapshot {
             generated_at: now,
             summary: StatsSummary {
-                event_processing_time: latest(&event_processing_time),
                 gateway_latency: latest(&gateway_latency),
                 rest_latency: latest(&rest_latency),
                 uptime_seconds: state.started_at.elapsed().as_secs(),
@@ -135,7 +113,6 @@ impl Metrics {
                     .as_secs(),
                 gateway_reconnects: state.reconnects.load(Ordering::Relaxed),
             },
-            event_processing_time,
             gateway_latency,
             rest_latency,
             events_received,
@@ -159,10 +136,6 @@ impl Metrics {
                 self.rate_limit_hits.load(Ordering::Relaxed),
             ),
         ];
-        let event_processing = *self
-            .event_processing
-            .lock()
-            .expect("event processing lock poisoned");
         let latencies = [
             (
                 "gateway_latency",
@@ -176,10 +149,6 @@ impl Metrics {
             ),
         ];
         let mut transaction = self.database.begin().await?;
-        if event_processing.count > 0 {
-            sqlx::query("INSERT INTO metric_samples (metric, bucket_started_at, value, sample_count) VALUES ('event_processing_time', ?, ?, ?) ON CONFLICT(metric, bucket_started_at) DO UPDATE SET value = value + excluded.value, sample_count = sample_count + excluded.sample_count")
-                .bind(bucket as i64).bind(event_processing.sum as i64).bind(event_processing.count as i64).execute(&mut *transaction).await?;
-        }
         for (metric, _, value) in counts {
             if value > 0 {
                 sqlx::query("INSERT INTO metric_samples (metric, bucket_started_at, value) VALUES (?, ?, ?) ON CONFLICT(metric, bucket_started_at) DO UPDATE SET value = value + excluded.value")
@@ -193,14 +162,6 @@ impl Metrics {
             }
         }
         transaction.commit().await?;
-        if event_processing.count > 0 {
-            let mut current = self
-                .event_processing
-                .lock()
-                .expect("event processing lock poisoned");
-            current.sum -= event_processing.sum;
-            current.count -= event_processing.count;
-        }
         for (_, counter, value) in counts {
             if value > 0 {
                 counter.fetch_sub(value, Ordering::Relaxed);
@@ -259,31 +220,6 @@ async fn sample_latencies(ctx: &Context, state: &State) {
             state.metrics.errors.fetch_add(1, Ordering::Relaxed);
             warn!(%error, "Failed to sample Discord REST latency");
         }
-    }
-}
-
-pub fn track_event_processing(state: &State) -> EventProcessingTimer<'_> {
-    EventProcessingTimer {
-        metrics: &state.metrics,
-        started_at: Instant::now(),
-    }
-}
-
-pub struct EventProcessingTimer<'a> {
-    metrics: &'a Metrics,
-    started_at: Instant,
-}
-
-impl Drop for EventProcessingTimer<'_> {
-    fn drop(&mut self) {
-        let elapsed = self.started_at.elapsed().as_micros().div_ceil(1_000).max(1) as u64;
-        let mut aggregate = self
-            .metrics
-            .event_processing
-            .lock()
-            .expect("event processing lock poisoned");
-        aggregate.sum += elapsed;
-        aggregate.count += 1;
     }
 }
 

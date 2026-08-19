@@ -20,7 +20,6 @@ use crate::bot::{
 #[async_trait]
 impl EventHandler for Handler {
     async fn guild_create(&self, _: Context, guild: Guild, _: Option<bool>) {
-        let _processing = metrics::track_event_processing(&self.state);
         metrics::record_received_event(&self.state);
         if guild.id != self.state.guild_id {
             return;
@@ -39,7 +38,6 @@ impl EventHandler for Handler {
     }
 
     async fn guild_member_addition(&self, _: Context, new_member: Member) {
-        let _processing = metrics::track_event_processing(&self.state);
         metrics::record_received_event(&self.state);
         if new_member.guild_id != self.state.guild_id {
             return;
@@ -170,7 +168,6 @@ impl EventHandler for Handler {
     }
 
     async fn interaction_create(&self, ctx: Context, interaction: Interaction) {
-        let _processing = metrics::track_event_processing(&self.state);
         metrics::record_received_event(&self.state);
         match interaction {
             Interaction::Command(command) => {
@@ -364,7 +361,6 @@ impl EventHandler for Handler {
     }
 
     async fn message(&self, ctx: Context, message: Message) {
-        let _processing = metrics::track_event_processing(&self.state);
         metrics::record_received_event(&self.state);
         match honeypot::handle_message(&ctx, &message, &self.state).await {
             Ok(true) => return,
@@ -516,7 +512,6 @@ impl EventHandler for Handler {
     }
 
     async fn thread_create(&self, _: Context, thread: serenity::all::GuildChannel) {
-        let _processing = metrics::track_event_processing(&self.state);
         metrics::record_received_event(&self.state);
         if let Err(error) = support_index::thread_changed(&self.state, &thread).await {
             error!(thread_id = %thread.id, %error, "Support post creation index failed");
@@ -529,7 +524,6 @@ impl EventHandler for Handler {
         _: Option<serenity::all::GuildChannel>,
         thread: serenity::all::GuildChannel,
     ) {
-        let _processing = metrics::track_event_processing(&self.state);
         metrics::record_received_event(&self.state);
         if let Err(error) = support_index::thread_changed(&self.state, &thread).await {
             error!(thread_id = %thread.id, %error, "Support post index refresh failed");
@@ -543,7 +537,6 @@ impl EventHandler for Handler {
         deleted_message_id: MessageId,
         guild_id: Option<GuildId>,
     ) {
-        let _processing = metrics::track_event_processing(&self.state);
         metrics::record_received_event(&self.state);
         if let Err(error) = post_recovery::starter_deleted(
             &ctx,
@@ -571,7 +564,6 @@ impl EventHandler for Handler {
         deleted_message_ids: Vec<MessageId>,
         guild_id: Option<GuildId>,
     ) {
-        let _processing = metrics::track_event_processing(&self.state);
         metrics::record_received_event(&self.state);
         if deleted_message_ids
             .iter()
@@ -606,7 +598,6 @@ impl EventHandler for Handler {
         user: User,
         _: Option<serenity::all::Member>,
     ) {
-        let _processing = metrics::track_event_processing(&self.state);
         metrics::record_received_event(&self.state);
         if guild_id == self.state.guild_id {
             let count = self.state.member_left();
