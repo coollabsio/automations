@@ -129,10 +129,6 @@ export function AppShell({ children, path, activePage, sidebarOpen, onSidebarOpe
             <span className="sidebar-label">Paging</span>
           </a>
           <div className="nav-section">Bot</div>
-          <a className={`nav-item${activePage === 'Access' ? ' active' : ''}`} href="/access" aria-current={activePage === 'Access' ? 'page' : undefined} title="Access" onClick={(event) => { event.preventDefault(); onNavigate('/access') }}>
-            <Users size={18} />
-            <span className="sidebar-label">Access</span>
-          </a>
           <a className={`nav-item${activePage === 'Configuration' ? ' active' : ''}`} href="/settings" aria-current={activePage === 'Configuration' ? 'page' : undefined} title="Configuration" onClick={(event) => { event.preventDefault(); onNavigate('/settings') }}>
             <Settings size={18} />
             <span className="sidebar-label">Configuration</span>
@@ -149,7 +145,11 @@ export function AppShell({ children, path, activePage, sidebarOpen, onSidebarOpe
             <FileText size={18} />
             <span className="sidebar-label">Logs</span>
           </a>
-          <div className="nav-section">Data</div>
+          <div className="nav-section">Administration</div>
+          <a className={`nav-item${activePage === 'Access' ? ' active' : ''}`} href="/access" aria-current={activePage === 'Access' ? 'page' : undefined} title="Access" onClick={(event) => { event.preventDefault(); onNavigate('/access') }}>
+            <Users size={18} />
+            <span className="sidebar-label">Access</span>
+          </a>
           <a className={`nav-item${activePage === 'Database' ? ' active' : ''}`} href="/database" aria-current={activePage === 'Database' ? 'page' : undefined} title="Database" onClick={(event) => { event.preventDefault(); onNavigate('/database') }}>
             <Database size={18} />
             <span className="sidebar-label">Database</span>
