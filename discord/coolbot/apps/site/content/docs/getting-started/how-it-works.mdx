@@ -51,6 +51,8 @@ Non-secret behavior lives in `config/dev.json` and `config/production.json`. Dis
 
 Secrets remain in environment variables. These include Discord bot tokens, Discord OAuth credentials, the dashboard session secret, and ntfy credentials.
 
+`PUBLIC_URL` defines the application's public origin. Coolbot uses it to derive absolute application URLs, including the Discord OAuth callback at `/api/auth/callback`.
+
 The active configuration is selected by `APP_ENV`:
 
 - `dev` loads the development server and test IDs.

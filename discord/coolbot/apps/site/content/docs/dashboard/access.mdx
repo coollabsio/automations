@@ -90,13 +90,13 @@ Revocation takes effect on the next authenticated request or realtime reconnect.
 Production requires:
 
 - `dashboard_auth.enabled` set to `true`.
-- An exact HTTPS callback URI ending in `/api/auth/callback`.
+- `PUBLIC_URL` set to the public HTTPS origin, such as `https://coolbot.coollabs.io`.
 - Approved Discord user IDs.
 - `DISCORD_OAUTH_CLIENT_ID`.
 - `DISCORD_OAUTH_CLIENT_SECRET`.
 - A strong `DASHBOARD_SESSION_SECRET` containing at least 32 characters.
 
-The exact callback URI must also be registered in the Discord developer portal. A mismatched scheme, host, port, or path causes the OAuth exchange to fail.
+Coolbot derives the callback as `<PUBLIC_URL>/api/auth/callback`. That exact callback URI must also be registered in the Discord developer portal. A mismatched scheme, host, port, or path causes the OAuth exchange to fail.
 
 ## Security boundaries
 

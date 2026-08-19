@@ -53,11 +53,13 @@ impl Settings {
             anyhow::bail!("Discord bot tokens cannot be empty");
         }
 
+        let public_url = public_url()?;
         let path = environment.config_path();
         let contents = fs::read_to_string(path)
             .with_context(|| format!("failed to read configuration from {path}"))?;
-        let config: Config = serde_json::from_str(&contents)
+        let mut config: Config = serde_json::from_str(&contents)
             .with_context(|| format!("failed to parse configuration from {path}"))?;
+        config.dashboard_auth.redirect_uri = Some(format!("{public_url}/api/auth/callback"));
         config.validate()?;
 
         let dashboard_auth = DashboardAuthSecrets {
@@ -103,4 +105,24 @@ fn optional_env(name: &str) -> Option<String> {
         .ok()
         .map(|value| value.trim().to_owned())
         .filter(|value| !value.is_empty())
+}
+
+fn public_url() -> Result<String> {
+    let value = env::var("PUBLIC_URL")
+        .context("PUBLIC_URL is required")?
+        .trim()
+        .trim_end_matches('/')
+        .to_owned();
+    let url = reqwest::Url::parse(&value).context("PUBLIC_URL must be a valid URL")?;
+    if !matches!(url.scheme(), "http" | "https")
+        || url.host_str().is_none()
+        || !url.username().is_empty()
+        || url.password().is_some()
+        || url.query().is_some()
+        || url.fragment().is_some()
+        || url.path() != "/"
+    {
+        anyhow::bail!("PUBLIC_URL must be an HTTP(S) origin without a path, query, or fragment");
+    }
+    Ok(value)
 }

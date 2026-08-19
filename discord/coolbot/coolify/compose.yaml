@@ -4,6 +4,7 @@ services:
     pull_policy: always
     environment:
       - APP_ENV=production
+      - PUBLIC_URL=https://coolbot.coollabs.io
       - COOLBOT_DISCORD_TOKEN=${COOLBOT_DISCORD_TOKEN:?}
       - MODMAIL_DISCORD_TOKEN=${MODMAIL_DISCORD_TOKEN}
       - DISCORD_OAUTH_CLIENT_ID=${DISCORD_OAUTH_CLIENT_ID}
