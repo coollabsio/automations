@@ -58,12 +58,11 @@ pub(super) async fn create_ticket(
         webhook.id.get(),
     )
     .await?;
-    modmail::record_message(
+    modmail::record_message_metadata(
         &state.database,
         ticket.id,
         "inbound",
         user_id.get(),
-        &first.content,
         serde_json::from_str::<Vec<modmail::Attachment>>(&first.attachments_json)?.len(),
     )
     .await?;
@@ -117,12 +116,11 @@ pub(super) async fn relay_user_message(
             .allowed_mentions(CreateAllowedMentions::new()),
         )
         .await?;
-    modmail::record_message(
+    modmail::record_message_metadata(
         &state.database,
         ticket.id,
         "inbound",
         message.author.id.get(),
-        &message.content,
         message.attachments.len(),
     )
     .await?;
@@ -172,12 +170,11 @@ async fn relay_pending(
         )
         .await?;
     let count = serde_json::from_str::<Vec<modmail::Attachment>>(&message.attachments_json)?.len();
-    modmail::record_message(
+    modmail::record_message_metadata(
         &state.database,
         ticket.id,
         "inbound",
         message.user_id as u64,
-        &message.content,
         count,
     )
     .await?;

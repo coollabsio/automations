@@ -7,6 +7,7 @@ use tracing::error;
 
 const RETENTION_MILLIS: i64 = 24 * 60 * 60 * 1_000;
 const CLEANUP_INTERVAL_MILLIS: i64 = 24 * 60 * 60 * 1_000;
+const DAY_SECONDS: i64 = 24 * 60 * 60;
 const THIRTY_DAYS_SECONDS: i64 = 30 * 24 * 60 * 60;
 const REVIEW_RETENTION_SECONDS: i64 = 90 * 24 * 60 * 60;
 const MEMBER_RETENTION_MILLIS: i64 = 120 * 24 * 60 * 60 * 1_000;
@@ -104,8 +105,10 @@ pub async fn run(database: &SqlitePool) -> Result<CleanupStatus> {
             .execute(&mut *transaction).await?;
         let dashboard_sessions = sqlx::query("DELETE FROM dashboard_sessions WHERE expires_at <= unixepoch()")
             .execute(&mut *transaction).await?;
+        let pending_modmail = sqlx::query("DELETE FROM modmail_pending_messages WHERE created_at < ?")
+            .bind(started_at / 1_000 - DAY_SECONDS).execute(&mut *transaction).await?;
         transaction.commit().await?;
-        Ok::<u64, sqlx::Error>(metrics.rows_affected() + suggestions.rows_affected() + pages.rows_affected() + members.rows_affected() + logs.rows_affected() + reviews.rows_affected() + documentation.rows_affected() + honeypot.rows_affected() + sensitive_detections.rows_affected() + sensitive_ignores.rows_affected() + contributor_verifications.rows_affected() + autoresponse_activity.rows_affected() + moderation_activity.rows_affected() + autoresponse_cooldowns.rows_affected() + oauth_states.rows_affected() + dashboard_sessions.rows_affected())
+        Ok::<u64, sqlx::Error>(metrics.rows_affected() + suggestions.rows_affected() + pages.rows_affected() + members.rows_affected() + logs.rows_affected() + reviews.rows_affected() + documentation.rows_affected() + honeypot.rows_affected() + sensitive_detections.rows_affected() + sensitive_ignores.rows_affected() + contributor_verifications.rows_affected() + autoresponse_activity.rows_affected() + moderation_activity.rows_affected() + autoresponse_cooldowns.rows_affected() + oauth_states.rows_affected() + dashboard_sessions.rows_affected() + pending_modmail.rows_affected())
     }.await;
     match cleanup {
         Ok(rows_removed) => {
@@ -193,6 +196,12 @@ pub async fn status(database: &SqlitePool) -> Result<CleanupStatus> {
     .bind(unix_millis() / 1_000 - REVIEW_RETENTION_SECONDS)
     .fetch_one(database)
     .await?;
+    let pending_modmail_eligible = sqlx::query_scalar::<_, i64>(
+        "SELECT COUNT(*) FROM modmail_pending_messages WHERE created_at < ?",
+    )
+    .bind(unix_millis() / 1_000 - DAY_SECONDS)
+    .fetch_one(database)
+    .await?;
 
     let (task_status, last_started_at, last_completed_at, next_run_at, rows_removed, task_error) =
         if let Some(row) = row {
@@ -216,6 +225,14 @@ pub async fn status(database: &SqlitePool) -> Result<CleanupStatus> {
         rows_removed,
         error: task_error,
         policies: vec![
+            CleanupPolicy {
+                dataset: "modmail_pending_messages",
+                purpose: "Unconfirmed Modmail messages",
+                retention: "24 hours",
+                eligible_rows: pending_modmail_eligible,
+                last_cleanup_at: last_completed_at,
+                state: "Enabled",
+            },
             CleanupPolicy {
                 dataset: "metric_samples",
                 purpose: "Expired dashboard metric buckets",

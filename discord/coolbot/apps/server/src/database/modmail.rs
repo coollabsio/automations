@@ -114,16 +114,15 @@ pub async fn create_ticket(
         .await?)
 }
 
-pub async fn record_message(
+pub async fn record_message_metadata(
     pool: &SqlitePool,
     ticket_id: i64,
     direction: &str,
     author_id: u64,
-    content: &str,
     attachment_count: usize,
 ) -> Result<()> {
-    sqlx::query("INSERT INTO modmail_messages (ticket_id, direction, author_id, content, attachment_count) VALUES (?, ?, ?, ?, ?)")
-        .bind(ticket_id).bind(direction).bind(author_id as i64).bind(content).bind(attachment_count as i64).execute(pool).await?;
+    sqlx::query("INSERT INTO modmail_messages (ticket_id, direction, author_id, attachment_count) VALUES (?, ?, ?, ?)")
+        .bind(ticket_id).bind(direction).bind(author_id as i64).bind(attachment_count as i64).execute(pool).await?;
     Ok(())
 }
 

@@ -124,12 +124,11 @@ pub(super) async fn modal(ctx: &Context, modal: &ModalInteraction, state: &State
             .direct_message(&ctx.http, presentation::moderator_reply(text))
             .await
             .context("failed to deliver moderator reply")?;
-        modmail::record_message(
+        modmail::record_message_metadata(
             &state.database,
             ticket.id,
             "outbound",
             modal.user.id.get(),
-            text,
             0,
         )
         .await?;
@@ -284,12 +283,11 @@ async fn attachment_command(
         )
         .await
         .context("failed to deliver moderator attachment")?;
-    modmail::record_message(
+    modmail::record_message_metadata(
         &state.database,
         ticket.id,
         "outbound",
         command.user.id.get(),
-        message,
         1,
     )
     .await?;
