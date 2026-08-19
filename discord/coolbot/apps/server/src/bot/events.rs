@@ -131,6 +131,9 @@ impl EventHandler for Handler {
         paging::start(ctx.clone(), Arc::clone(&self.state));
         contributor_role::start(Arc::clone(&self.state));
         support_post::validate_webhooks(&ctx, &self.state).await;
+        if let Err(error) = support_index::backfill_recent(&ctx, &self.state).await {
+            error!(%error, "Recent support post backfill failed");
+        }
 
         if self.state.config.commands.sync {
             match commands::sync(&ctx.http, self.state.guild_id).await {

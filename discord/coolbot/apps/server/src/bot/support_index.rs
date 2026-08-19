@@ -1,10 +1,66 @@
-use anyhow::Result;
-use serenity::all::{GuildChannel, Message, User};
+use std::time::{SystemTime, UNIX_EPOCH};
+
+use anyhow::{Context as _, Result};
+use serenity::all::{Context, GuildChannel, Message, MessageId, User};
 
 use crate::{
-    bot::State,
+    bot::{State, post_owner},
     database::{post_owners, support_posts},
 };
+
+const BACKFILL_SECONDS: i64 = 24 * 60 * 60;
+
+pub async fn backfill_recent(ctx: &Context, state: &State) -> Result<()> {
+    let cutoff = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .context("system clock is before the Unix epoch")?
+        .as_secs() as i64
+        - BACKFILL_SECONDS;
+    let active = state.guild_id.get_active_threads(&ctx.http).await?;
+    let bot_id = state
+        .user_id
+        .get()
+        .copied()
+        .context("bot user ID is unavailable")?;
+    let mut indexed = 0;
+    for thread in active.threads {
+        if !is_recent(&thread, cutoff) {
+            continue;
+        }
+        let Some(parent_id) = thread.parent_id else {
+            continue;
+        };
+        let Some((_, _, forum)) = state.config.forum_identity(parent_id) else {
+            continue;
+        };
+        if forum.ignores_post(thread.id) {
+            continue;
+        }
+        if let Err(error) = post_owner::resolve(ctx, &state.database, &thread, bot_id).await {
+            tracing::warn!(thread_id = %thread.id, %error, "Could not remember recent support post owner");
+        }
+        if index_thread(state, &thread, None).await? {
+            indexed += 1;
+        }
+    }
+    if indexed > 0 {
+        state.notify_post_update();
+    }
+    tracing::info!(
+        indexed,
+        "Backfilled support posts active in the last 24 hours"
+    );
+    Ok(())
+}
+
+pub(crate) fn is_recent(thread: &GuildChannel, cutoff: i64) -> bool {
+    thread
+        .last_message_id
+        .unwrap_or_else(|| MessageId::new(thread.id.get()))
+        .created_at()
+        .unix_timestamp()
+        >= cutoff
+}
 
 pub async fn thread_changed(state: &State, thread: &GuildChannel) -> Result<()> {
     if index_thread(state, thread, None).await? {
