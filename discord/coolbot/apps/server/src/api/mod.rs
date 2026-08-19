@@ -14,6 +14,7 @@ mod modmail;
 mod overview;
 mod paging;
 mod posts;
+mod proxy;
 mod realtime;
 mod self_roles;
 mod sensitive_scanner;
@@ -35,6 +36,7 @@ use tracing::info;
 use crate::bot::State;
 
 pub async fn serve(state: Arc<State>) -> Result<()> {
+    let trusted_proxy_hops = state.trusted_proxy_hops;
     let protected = Router::new()
         .route("/api/access", get(access::snapshot))
         .route(
@@ -119,12 +121,22 @@ pub async fn serve(state: Arc<State>) -> Result<()> {
         .merge(protected)
         .nest_service("/dashboard", dashboard)
         .fallback_service(website)
+        .layer(middleware::from_fn_with_state(
+            Arc::clone(&state),
+            proxy::resolve_client_ip,
+        ))
         .with_state(state);
     let listener = tokio::net::TcpListener::bind("0.0.0.0:3000")
         .await
         .context("failed to bind Coolbot HTTP server to 0.0.0.0:3000")?;
-    info!(address = "0.0.0.0:3000", "Coolbot HTTP server listening");
-    axum::serve(listener, app)
-        .await
-        .context("dashboard API server failed")
+    info!(
+        address = "0.0.0.0:3000",
+        trusted_proxy_hops, "Coolbot HTTP server listening"
+    );
+    axum::serve(
+        listener,
+        app.into_make_service_with_connect_info::<std::net::SocketAddr>(),
+    )
+    .await
+    .context("dashboard API server failed")
 }

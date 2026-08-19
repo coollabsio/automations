@@ -13,6 +13,7 @@ pub use model::{
 
 pub struct Settings {
     pub environment: Environment,
+    pub trusted_proxy_hops: usize,
     pub coolbot_token: String,
     pub modmail_token: String,
     pub config: Config,
@@ -41,6 +42,13 @@ impl Settings {
         let environment = env::var("APP_ENV")
             .context("APP_ENV is required")?
             .parse::<Environment>()?;
+        let trusted_proxy_hops = env::var("TRUST_PROXY_HOPS")
+            .unwrap_or_else(|_| "0".to_owned())
+            .parse::<usize>()
+            .context("TRUST_PROXY_HOPS must be a non-negative integer")?;
+        if trusted_proxy_hops > 8 {
+            anyhow::bail!("TRUST_PROXY_HOPS cannot be greater than 8");
+        }
         let coolbot_token = env::var("COOLBOT_DISCORD_TOKEN")
             .context("COOLBOT_DISCORD_TOKEN is required")?
             .trim()
@@ -87,6 +95,7 @@ impl Settings {
 
         Ok(Self {
             environment,
+            trusted_proxy_hops,
             coolbot_token,
             modmail_token,
             config,
