@@ -1,0 +1,13 @@
+---
+title: Automated moderation
+description: Configured message rules and moderation actions.
+icon: Gavel
+---
+
+# Automated moderation
+
+Coolbot can apply persistent regular-expression rules to messages from non-authorized members. A rule can identify unwanted content, take its configured action, and record the result for the moderation dashboard.
+
+Rules are managed from the private dashboard. Changes are stored in SQLite and become active without rebuilding the bot.
+
+Authorized team members are excluded from these automated message and moderation rules, while sensitive-information scanning still applies to everyone.

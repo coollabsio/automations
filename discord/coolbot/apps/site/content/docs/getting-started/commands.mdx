@@ -1,0 +1,13 @@
+---
+title: Commands
+description: How Coolbot commands are exposed and kept current.
+icon: Slash
+---
+
+# Commands
+
+Coolbot uses Discord application commands. Prefix commands are not supported.
+
+Commands are registered for the configured coolLabs server and are synchronized only when the desired command definition changes. This avoids unnecessary Discord API calls every time the bot starts.
+
+Some commands are available only to authorized moderators. Coolbot checks authorization when an action runs and responds clearly when a member cannot use it.

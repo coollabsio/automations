@@ -1,0 +1,15 @@
+---
+title: Sensitive information
+description: How Coolbot warns members about information that should not be public.
+icon: ShieldAlert
+---
+
+# Sensitive information
+
+Coolbot scans messages and supported attachments in configured channel categories for information that may be unsafe to post publicly. This includes enabled categories such as public IP addresses, email addresses, credentials, private keys, API tokens, and assigned secrets.
+
+When a possible exposure is found, Coolbot replies in the channel to alert the author and sends the detected details privately by direct message. The warning identifies whether the information came from message text or an attachment.
+
+The sensitive value is not stored in the detection history. Operational records contain detection metadata needed to understand that an alert happened without retaining the exposed secret itself.
+
+Authorized moderators can temporarily or indefinitely ignore a thread or member when a legitimate conversation would otherwise create repeated false alerts.

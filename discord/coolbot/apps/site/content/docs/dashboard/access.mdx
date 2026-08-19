@@ -1,0 +1,13 @@
+---
+title: Dashboard access
+description: Discord OAuth, approved users, and session management.
+icon: LockKeyhole
+---
+
+# Dashboard access
+
+Dashboard authentication uses Discord OAuth with the `identify` scope. Access is granted only when the authenticated Discord user ID appears in the committed production allowlist.
+
+Sessions use secure, HTTP-only cookies in production. Team members can view active dashboard sessions, see when they were last used, and revoke an individual session or every session belonging to an approved user.
+
+The dashboard never receives or stores a Discord account password.

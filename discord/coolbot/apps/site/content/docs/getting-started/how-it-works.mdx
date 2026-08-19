@@ -1,0 +1,21 @@
+---
+title: How Coolbot works
+description: The role Coolbot plays in the official coolLabs Discord server.
+icon: Bot
+---
+
+# How Coolbot works
+
+Coolbot listens for Discord events in the official coolLabs server and applies workflows configured by the coolLabs team. Each feature is limited to the channels, forums, categories, roles, or users configured for it.
+
+## Discord-first workflows
+
+Most Coolbot features happen directly in Discord. The bot responds to slash commands, message context commands, buttons, select menus, modals, messages, and forum activity. Persistent workflow state is stored in SQLite so restarts and gateway reconnects do not lose important work.
+
+## The dashboard
+
+The dashboard provides a private operational view for approved team accounts. It receives realtime updates over WebSocket and falls back to polling if a connection cannot be maintained.
+
+## Product-aware support
+
+Coolbot understands that the community includes multiple products. Forum channels, documentation sources, developer review options, and self-role groups are configured per product instead of assuming every post is about Coolify.
