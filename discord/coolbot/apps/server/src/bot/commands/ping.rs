@@ -6,16 +6,12 @@ use std::{
 use anyhow::{Context, Result};
 use serenity::{
     all::{CommandInteraction, Context as SerenityContext},
-    builder::{
-        CreateActionRow, CreateButton, CreateEmbed, CreateInteractionResponse,
-        CreateInteractionResponseMessage,
-    },
+    builder::{CreateEmbed, CreateInteractionResponse, CreateInteractionResponseMessage},
 };
 
 use crate::bot::State;
 
 const DISCORD_EPOCH_MILLIS: u64 = 1_420_070_400_000;
-const STATUS_PAGE_URL: &str = "https://coolbot.coolify.io/status";
 
 pub async fn run(ctx: &SerenityContext, command: &CommandInteraction, state: &State) -> Result<()> {
     let received_at = unix_millis()?;
@@ -52,15 +48,11 @@ pub async fn run(ctx: &SerenityContext, command: &CommandInteraction, state: &St
             "- Gateway latency: `{gateway_latency}`\n- Discord REST latency: `{rest_latency} ms`\n- Client latency: `{client_latency} ms`\n- Uptime: `{uptime}`\n- Session age: `{session_age}`\n- Gateway reconnects: `{reconnects}`\n- Version: `v{}`\n- Environment: `{environment}`",
             env!("CARGO_PKG_VERSION")
         ));
-    let status_button = CreateButton::new_link(STATUS_PAGE_URL).label("View status page");
-
     command
         .create_response(
             &ctx.http,
             CreateInteractionResponse::Message(
-                CreateInteractionResponseMessage::new()
-                    .embed(embed)
-                    .components(vec![CreateActionRow::Buttons(vec![status_button])]),
+                CreateInteractionResponseMessage::new().embed(embed),
             ),
         )
         .await
