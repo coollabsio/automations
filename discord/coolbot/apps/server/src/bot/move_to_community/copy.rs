@@ -48,7 +48,7 @@ pub async fn owner_messages(
     Ok(messages)
 }
 
-pub async fn prepare(owner: UserId, messages: &[Message]) -> Result<Payload> {
+pub async fn prepare(owner: UserId, messages: &[Message], destination: &str) -> Result<Payload> {
     let content = messages
         .iter()
         .filter_map(|message| {
@@ -58,7 +58,7 @@ pub async fn prepare(owner: UserId, messages: &[Message]) -> Result<Payload> {
         .collect::<Vec<_>>()
         .join("\n\n");
     let prefix =
-        format!("<@{owner}> needs assistance from the Community!\n\n__**Original Message:**__");
+        format!("<@{owner}> needs assistance in {destination}!\n\n__**Original Message:**__");
     let combined = if content.is_empty() {
         prefix
     } else {
