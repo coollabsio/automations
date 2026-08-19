@@ -1,9 +1,10 @@
 import { createFileRoute, Link } from '@tanstack/react-router';
 import { HomeLayout } from 'fumadocs-ui/layouts/home';
-import { ArrowRight, ChartBarTrendUp, ShieldCheck } from 'reicon-react';
+import { ArrowRight, Bolt, ChartBarTrendUp, ShieldCheck } from 'reicon-react';
 import { baseOptions } from '@/lib/layout.shared';
 import { DashboardPreview, FeatureGrid, Particles, Section } from '@/components/landing';
 import { Logo } from '@/components/logo';
+import { DashboardButton } from '@/components/dashboard-button';
 
 export const Route = createFileRoute('/')({ component: Home });
 
@@ -28,9 +29,7 @@ function Home() {
               <Link to="/docs/$" params={{ _splat: '' }} className="hbg">
                 <span className="hbg-inner">Explore the documentation <ArrowRight className="size-4" /></span>
               </Link>
-              <button type="button" onClick={() => window.location.assign('/dashboard/')} className="inline-flex items-center gap-2 rounded-full border border-fd-border bg-fd-background/70 px-5 py-3 text-sm font-semibold transition hover:bg-fd-accent">
-                Team dashboard
-              </button>
+              <DashboardButton />
             </div>
           </div>
           <DashboardPreview />
@@ -51,6 +50,23 @@ function Home() {
           </div>
         </Section>
 
+        <Section className="mt-10 sm:mt-16" eyebrow="From Discord event to completed workflow" icon={Bolt} title="Automation that stays understandable" description="Coolbot handles the repetitive steps, records what happened, and leaves the decisions that matter with the team.">
+          <div className="grid gap-4 lg:grid-cols-3">
+            {[
+              ['01', 'Listen in the right places', 'Events are accepted only from the configured server, products, forums, categories, and feature channels.'],
+              ['02', 'Apply the workflow', 'Coolbot updates Discord, stores durable state, and gives the member or moderator immediate feedback.'],
+              ['03', 'Keep the team informed', 'Realtime dashboard updates and structured operational logs make every important outcome visible.'],
+            ].map(([number, title, description]) => (
+              <article key={number} className="relative overflow-hidden rounded-2xl border border-fd-border bg-fd-background/70 p-6">
+                <span className="font-mono text-xs font-semibold text-fd-primary">{number}</span>
+                <h3 className="mt-5 text-base font-semibold">{title}</h3>
+                <p className="mt-2 text-sm leading-6 text-fd-muted-foreground">{description}</p>
+                <div className="absolute -right-5 -top-8 text-[7rem] font-bold leading-none text-fd-primary/[0.035]">{number}</div>
+              </article>
+            ))}
+          </div>
+        </Section>
+
         <section className="pt-16 sm:pt-24">
           <div className="relative overflow-hidden rounded-3xl border border-fd-border bg-fd-background/70 px-6 py-16 text-center shadow-sm sm:px-10 sm:py-20">
             <div className="pointer-events-none absolute inset-x-0 -top-16 h-[360px]" style={{ background: 'radial-gradient(50% 60% at 50% 0%, rgb(124 58 237 / 0.14), transparent 70%)' }} />
@@ -63,17 +79,32 @@ function Home() {
           </div>
         </section>
 
-        <footer className="mt-10 border-t border-fd-border pt-8 text-sm text-fd-muted-foreground">
-          <div className="flex flex-col gap-8 sm:flex-row sm:items-center sm:justify-between">
-            <span className="inline-flex items-center gap-2 font-medium text-fd-foreground"><Logo className="size-5" /> Coolbot</span>
-            <nav className="flex flex-wrap gap-x-5 gap-y-2" aria-label="Footer">
-              <Link to="/docs/$" params={{ _splat: '' }} className={footerLink}>Documentation</Link>
-              <button type="button" onClick={() => window.location.assign('/dashboard/')} className={footerLink}>Dashboard</button>
-              <Link to="/terms" className={footerLink}>Terms</Link>
-              <Link to="/privacy" className={footerLink}>Privacy</Link>
-            </nav>
+        <footer className="coolbot-footer mt-10 overflow-hidden rounded-2xl border border-fd-border text-sm text-fd-muted-foreground">
+          <div className="grid gap-10 border-b border-fd-border px-6 py-10 sm:px-8 lg:grid-cols-[1.4fr_2fr] lg:px-10">
+            <div className="max-w-sm">
+              <span className="inline-flex items-center gap-2.5 text-base font-semibold text-fd-foreground"><Logo className="size-7" /> Coolbot</span>
+              <p className="mt-4 text-sm leading-6">Support, moderation, member safety, and community operations for the official coolLabs Discord server.</p>
+              <div className="mt-5"><DashboardButton compact /></div>
+            </div>
+            <div className="grid grid-cols-2 gap-8 sm:grid-cols-3">
+              <div>
+                <h3 className="text-xs font-semibold uppercase tracking-wide text-fd-foreground">Product</h3>
+                <ul className="mt-4 flex flex-col gap-2.5"><li><Link to="/docs/$" params={{ _splat: '' }} className={footerLink}>Documentation</Link></li><li><a href="https://coollabs.io/discord" target="_blank" rel="noreferrer" className={footerLink}>Discord community</a></li></ul>
+              </div>
+              <div>
+                <h3 className="text-xs font-semibold uppercase tracking-wide text-fd-foreground">coolLabs</h3>
+                <ul className="mt-4 flex flex-col gap-2.5"><li><a href="https://coollabs.io" target="_blank" rel="noreferrer" className={footerLink}>Website</a></li><li><a href="https://github.com/coollabsio" target="_blank" rel="noreferrer" className={footerLink}>GitHub</a></li><li><a href="https://coolify.io" target="_blank" rel="noreferrer" className={footerLink}>Coolify</a></li></ul>
+              </div>
+              <div>
+                <h3 className="text-xs font-semibold uppercase tracking-wide text-fd-foreground">Legal</h3>
+                <ul className="mt-4 flex flex-col gap-2.5"><li><Link to="/terms" className={footerLink}>Terms of Service</Link></li><li><Link to="/privacy" className={footerLink}>Privacy Policy</Link></li></ul>
+              </div>
+            </div>
           </div>
-          <div className="mt-8 border-t border-fd-border pt-6 text-xs">Built by coolLabs for the coolLabs community.</div>
+          <div className="flex flex-col gap-2 px-6 py-5 text-xs sm:flex-row sm:items-center sm:justify-between sm:px-8 lg:px-10">
+            <span>Built by coolLabs for the coolLabs community.</span>
+            <span>Coolbot v5</span>
+          </div>
         </footer>
       </main>
     </HomeLayout>

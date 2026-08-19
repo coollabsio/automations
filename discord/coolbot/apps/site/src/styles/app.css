@@ -437,3 +437,53 @@ html:not(.dark) :where([data-cool-docs]) .section-header { background: rgb(0 0 0
     radial-gradient(60% 60% at 50% 0%, color-mix(in oklab, var(--color-fd-primary) 10%, transparent), transparent 70%),
     repeating-linear-gradient(135deg, var(--color-fd-muted) 0 16px, color-mix(in oklab, var(--color-fd-muted) 55%, transparent) 16px 32px);
 }
+
+/* Coolbot dashboard links deliberately use buttons so the static site crawler
+   does not try to prerender the separately mounted dashboard application. */
+.dashboard-nav-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  height: 2.25rem;
+  border: 1px solid color-mix(in oklab, var(--color-fd-primary) 38%, var(--color-fd-border));
+  border-radius: 0.625rem;
+  padding: 0 0.75rem;
+  color: var(--color-fd-primary);
+  background: color-mix(in oklab, var(--color-fd-primary) 8%, var(--color-fd-background));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.08);
+  font-size: 0.8125rem;
+  font-weight: 650;
+  transition: transform 0.16s, border-color 0.16s, background 0.16s, box-shadow 0.16s;
+}
+.dashboard-nav-button:hover {
+  transform: translateY(-1px);
+  border-color: color-mix(in oklab, var(--color-fd-primary) 70%, transparent);
+  background: color-mix(in oklab, var(--color-fd-primary) 14%, var(--color-fd-background));
+  box-shadow: 0 6px 16px rgb(94 62 216 / 0.16);
+}
+.dashboard-hero-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  border: 1px solid var(--color-fd-border);
+  border-radius: 9999px;
+  padding: 0.625rem 1.25rem;
+  color: var(--color-fd-foreground);
+  background: color-mix(in oklab, var(--color-fd-background) 82%, transparent);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.08), 0 5px 14px rgb(0 0 0 / 0.08);
+  font-size: 0.875rem;
+  font-weight: 600;
+  transition: transform 0.2s, border-color 0.2s, background 0.2s, box-shadow 0.2s;
+}
+.dashboard-hero-button:hover {
+  transform: translateY(-1px);
+  border-color: color-mix(in oklab, var(--color-fd-primary) 48%, var(--color-fd-border));
+  background: color-mix(in oklab, var(--color-fd-primary) 8%, var(--color-fd-background));
+  box-shadow: 0 8px 24px -10px rgb(94 62 216 / 0.35);
+}
+.coolbot-footer {
+  background:
+    radial-gradient(70% 100% at 0% 0%, color-mix(in oklab, var(--color-fd-primary) 9%, transparent), transparent 70%),
+    color-mix(in oklab, var(--color-fd-card) 65%, transparent);
+}

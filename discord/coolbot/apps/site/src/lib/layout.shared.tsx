@@ -2,6 +2,7 @@ import type { BaseLayoutProps } from 'fumadocs-ui/layouts/shared';
 import { appName } from './shared';
 import { Logo } from '@/components/logo';
 import { ThemeToggle } from '@/components/theme-toggle';
+import { DashboardButton } from '@/components/dashboard-button';
 
 export function baseOptions(): BaseLayoutProps {
   return {
@@ -18,7 +19,7 @@ export function baseOptions(): BaseLayoutProps {
       {
         type: 'custom',
         secondary: true,
-        children: <button type="button" onClick={() => window.location.assign('/dashboard/')}>Dashboard</button>,
+        children: <DashboardButton compact />,
       },
       { type: 'custom', secondary: true, children: <ThemeToggle /> },
     ],
