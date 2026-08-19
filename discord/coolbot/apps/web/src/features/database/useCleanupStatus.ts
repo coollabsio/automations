@@ -11,6 +11,7 @@ export type CleanupPolicy = {
 
 export type CleanupStatus = {
   status: 'scheduled' | 'running' | 'completed' | 'failed'
+  intervalHours: number
   lastStartedAt: number | null
   lastCompletedAt: number | null
   nextRunAt: number

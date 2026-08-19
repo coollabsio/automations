@@ -27,6 +27,7 @@ pub struct CleanupPolicy {
 #[serde(rename_all = "camelCase")]
 pub struct CleanupStatus {
     status: String,
+    interval_hours: i64,
     last_started_at: Option<i64>,
     last_completed_at: Option<i64>,
     next_run_at: i64,
@@ -208,6 +209,7 @@ pub async fn status(database: &SqlitePool) -> Result<CleanupStatus> {
         };
     Ok(CleanupStatus {
         status: task_status,
+        interval_hours: CLEANUP_INTERVAL_MILLIS / (60 * 60 * 1_000),
         last_started_at,
         last_completed_at,
         next_run_at,
