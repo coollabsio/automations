@@ -3,8 +3,9 @@ services:
     image: 'ghcr.io/coollabsio/coolbot:latest'
     pull_policy: always
     environment:
+      - SERVICE_URL_COOLBOT_3000
       - APP_ENV=production
-      - PUBLIC_URL=https://coolbot.coollabs.io
+      - PUBLIC_URL=$SERVICE_URL_COOLBOT
       - COOLBOT_DISCORD_TOKEN=${COOLBOT_DISCORD_TOKEN:?}
       - MODMAIL_DISCORD_TOKEN=${MODMAIL_DISCORD_TOKEN}
       - DISCORD_OAUTH_CLIENT_ID=${DISCORD_OAUTH_CLIENT_ID}
@@ -15,5 +16,3 @@ services:
       - RUST_LOG=${RUST_LOG:-error}
     volumes:
       - 'coolbot-data:/data'
-volumes:
-  coolbot-data:
