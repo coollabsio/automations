@@ -1,3 +1,4 @@
+mod access;
 mod auth;
 mod automation;
 mod commands;
@@ -34,6 +35,15 @@ use crate::bot::State;
 
 pub async fn serve(state: Arc<State>) -> Result<()> {
     let protected = Router::new()
+        .route("/api/access", get(access::snapshot))
+        .route(
+            "/api/access/sessions/{id}/revoke",
+            post(access::revoke_session),
+        )
+        .route(
+            "/api/access/users/{id}/revoke-sessions",
+            post(access::revoke_user_sessions),
+        )
         .route("/api/stats", get(stats::snapshot))
         .route("/api/overview", get(overview::snapshot))
         .route("/api/messages", get(automation::messages))

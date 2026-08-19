@@ -44,6 +44,7 @@ async fn run(mut socket: WebSocket, state: Arc<BotState>) {
     let mut sensitive_events = state.sensitive_events();
     let mut self_role_events = state.self_role_events();
     let mut automation_events = state.automation_events();
+    let mut access_events = state.access_events();
     let mut heartbeat = tokio::time::interval(Duration::from_secs(30));
     heartbeat.tick().await;
     let mut stats_subscribed = false;
@@ -61,6 +62,7 @@ async fn run(mut socket: WebSocket, state: Arc<BotState>) {
     let mut self_roles_subscribed = false;
     let mut messages_subscribed = false;
     let mut moderation_subscribed = false;
+    let mut access_subscribed = false;
     loop {
         tokio::select! {
             message = socket.recv() => match message {
@@ -82,6 +84,7 @@ async fn run(mut socket: WebSocket, state: Arc<BotState>) {
                         self_roles_subscribed = subscribing && message.topics.iter().any(|topic| topic == "self-roles");
                         messages_subscribed = subscribing && message.topics.iter().any(|topic| topic == "messages");
                         moderation_subscribed = subscribing && message.topics.iter().any(|topic| topic == "moderation");
+                        access_subscribed = subscribing && message.topics.iter().any(|topic| topic == "access");
                     }
                 }
                 Some(Ok(Message::Close(_))) | None | Some(Err(_)) => break,
@@ -146,6 +149,9 @@ async fn run(mut socket: WebSocket, state: Arc<BotState>) {
                 if event.is_err() { break; }
                 if messages_subscribed && send_update(&mut socket, "messages", "messages.updated").await.is_err() { break; }
                 if moderation_subscribed && send_update(&mut socket, "moderation", "moderation.updated").await.is_err() { break; }
+            },
+            event = access_events.recv(), if access_subscribed => {
+                if event.is_err() || send_update(&mut socket, "access", "access.updated").await.is_err() { break; }
             },
             _ = heartbeat.tick() => {
                 if socket.send(Message::Ping(Vec::new().into())).await.is_err() {

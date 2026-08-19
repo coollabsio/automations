@@ -269,6 +269,7 @@ async fn complete_login(
         unix_seconds() + state.config.dashboard_auth.max_days as i64 * 86_400,
     )
     .await?;
+    state.notify_access_update();
     Ok(session_token)
 }
 
@@ -295,6 +296,7 @@ async fn logout(State(state): State<Arc<BotState>>, headers: HeaderMap) -> Respo
     ) {
         let _ =
             dashboard_auth::delete_session(&state.database, &hash_session(&token, secret)).await;
+        state.notify_access_update();
     }
     let mut response = StatusCode::NO_CONTENT.into_response();
     append_cookie(
@@ -414,6 +416,12 @@ fn hash_session(token: &str, secret: &str) -> String {
     digest.update([0]);
     digest.update(token.as_bytes());
     format!("{:x}", digest.finalize())
+}
+
+pub(super) fn current_session_hash(state: &BotState, headers: &HeaderMap) -> Option<String> {
+    let token = cookie_value(headers, session_cookie_name(state))?;
+    let secret = state.dashboard_auth.session_secret.as_deref()?;
+    Some(hash_session(&token, secret))
 }
 
 fn required_secret<'a>(value: Option<&'a str>, name: &str) -> Result<&'a str> {

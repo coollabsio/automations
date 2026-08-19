@@ -9,6 +9,17 @@ pub struct Session {
     pub auth_checked_at: i64,
 }
 
+#[derive(FromRow)]
+pub struct ManagedSession {
+    pub token_hash: String,
+    pub user_id: String,
+    pub display_name: String,
+    pub avatar_url: Option<String>,
+    pub created_at: i64,
+    pub last_seen_at: i64,
+    pub expires_at: i64,
+}
+
 pub async fn save_oauth_state(
     database: &SqlitePool,
     state_hash: &str,
@@ -100,4 +111,20 @@ pub async fn delete_session(database: &SqlitePool, token_hash: &str) -> Result<(
         .execute(database)
         .await?;
     Ok(())
+}
+
+pub async fn active_sessions(database: &SqlitePool) -> Result<Vec<ManagedSession>> {
+    Ok(sqlx::query_as::<_, ManagedSession>("SELECT token_hash, user_id, display_name, avatar_url, created_at, last_seen_at, expires_at FROM dashboard_sessions WHERE expires_at > unixepoch() ORDER BY last_seen_at DESC")
+        .fetch_all(database)
+        .await?)
+}
+
+pub async fn delete_user_sessions(database: &SqlitePool, user_id: &str) -> Result<u64> {
+    Ok(
+        sqlx::query("DELETE FROM dashboard_sessions WHERE user_id = ?")
+            .bind(user_id)
+            .execute(database)
+            .await?
+            .rows_affected(),
+    )
 }

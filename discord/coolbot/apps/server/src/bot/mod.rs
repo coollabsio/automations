@@ -72,6 +72,7 @@ pub struct State {
     self_role_updates: broadcast::Sender<()>,
     verification_updates: broadcast::Sender<()>,
     automation_updates: broadcast::Sender<()>,
+    access_updates: broadcast::Sender<()>,
     current_members: AtomicU64,
     registered_commands: RwLock<HashSet<String>>,
     initialized: AtomicBool,
@@ -117,6 +118,7 @@ pub async fn run(settings: Settings, database: SqlitePool) -> Result<()> {
     let (self_role_updates, _) = broadcast::channel(32);
     let (verification_updates, _) = broadcast::channel(32);
     let (automation_updates, _) = broadcast::channel(32);
+    let (access_updates, _) = broadcast::channel(32);
     let state = Arc::new(State {
         database: database.clone(),
         dashboard_auth: settings.dashboard_auth,
@@ -138,6 +140,7 @@ pub async fn run(settings: Settings, database: SqlitePool) -> Result<()> {
         self_role_updates,
         verification_updates,
         automation_updates,
+        access_updates,
         current_members: AtomicU64::new(0),
         registered_commands: RwLock::new(HashSet::new()),
         config: settings.config,
@@ -199,6 +202,14 @@ pub async fn run(settings: Settings, database: SqlitePool) -> Result<()> {
 }
 
 impl State {
+    pub(crate) fn access_events(&self) -> broadcast::Receiver<()> {
+        self.access_updates.subscribe()
+    }
+
+    pub(crate) fn notify_access_update(&self) {
+        let _ = self.access_updates.send(());
+    }
+
     pub(crate) fn self_role_events(&self) -> broadcast::Receiver<()> {
         self.self_role_updates.subscribe()
     }
