@@ -21,9 +21,11 @@ import { PostsPage } from './features/posts/PostsPage'
 import { PostDetailsPage } from './features/posts/PostDetailsPage'
 import { WorkflowsPage } from './features/workflows/WorkflowsPage'
 import { VerificationPage } from './features/verification/VerificationPage'
+import { AuthScreen, type AuthSession } from './features/auth/AuthScreen'
 import './App.css'
 
 function App() {
+  const [auth, setAuth] = useState<AuthSession | null>(null)
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [path, setPath] = useState(window.location.pathname)
 
@@ -32,6 +34,25 @@ function App() {
     window.addEventListener('popstate', updatePath)
     return () => window.removeEventListener('popstate', updatePath)
   }, [])
+
+  useEffect(() => {
+    let active = true
+    void fetch('/api/auth/session')
+      .then((response) => response.ok ? response.json() : Promise.reject())
+      .then((session: AuthSession) => { if (active) setAuth(session) })
+      .catch(() => { if (active) setAuth({ enabled: true, authenticated: false, user: null }) })
+    return () => { active = false }
+  }, [])
+
+  if (auth === null) return <main className="auth-page"><div className="auth-loading">Loading Coolbot…</div></main>
+  if (auth.enabled && !auth.authenticated) {
+    return <AuthScreen error={new URLSearchParams(window.location.search).get('auth_error')} />
+  }
+
+  async function logout() {
+    await fetch('/api/auth/logout', { method: 'POST' })
+    window.location.assign('/')
+  }
 
   function navigate(nextPath: string) {
     window.history.pushState({}, '', nextPath)
@@ -62,7 +83,7 @@ function App() {
   const activePage = isDeveloperReviews ? 'Developer reviews' : isWorkflows ? 'Workflows' : isKnowledgeBase ? 'Knowledge base' : isPaging ? 'Paging' : isLogs ? 'Logs' : isMessages ? 'Messages' : isModeration ? 'Moderation' : isSensitiveScanner ? 'Sensitive scanner' : isModmail ? 'Modmail' : isHoneypot ? 'Honeypot' : isVerification ? 'Verification' : isSelfRoles ? 'Self roles' : isSettings ? 'Configuration' : isStats ? 'Stats' : isCommands ? 'Commands' : isDatabase ? 'Database' : isMembers ? 'Members' : isContributors ? 'Contributors' : isPosts ? 'Posts' : 'Overview'
 
   return (
-    <AppShell path={path} activePage={activePage} sidebarOpen={sidebarOpen} onSidebarOpenChange={setSidebarOpen} onNavigate={navigate}>
+    <AppShell path={path} activePage={activePage} sidebarOpen={sidebarOpen} onSidebarOpenChange={setSidebarOpen} onNavigate={navigate} user={auth.user} onLogout={logout}>
       {isDeveloperReviews ? <DeveloperReviewsPage path={path} onNavigate={navigate} /> : isWorkflows ? <WorkflowsPage path={path} onNavigate={navigate} /> : isKnowledgeBase ? <KnowledgeBasePage path={path} onNavigate={navigate} /> : isPaging ? <PagingPage path={path} onNavigate={navigate} /> : isLogs ? <LogsPage path={path} onNavigate={navigate} /> : isMessages ? <MessagesPage path={path} onNavigate={navigate} /> : isModeration ? <ModerationPage path={path} onNavigate={navigate} /> : isSensitiveScanner ? <SensitiveScannerPage path={path} onNavigate={navigate} /> : isModmail ? <ModmailPage path={path} onNavigate={navigate} /> : isHoneypot ? <HoneypotPage path={path} onNavigate={navigate} /> : isVerification ? <VerificationPage path={path} onNavigate={navigate} /> : isSelfRoles ? <SelfRolesPage path={path} onNavigate={navigate} /> : isSettings ? <SettingsPage path={path} onNavigate={navigate} /> : isStats ? <StatsPage /> : isCommands ? <CommandsPage /> : isDatabase ? <DatabasePage path={path} onNavigate={navigate} /> : isMembers ? <MembersPage /> : isContributors ? <ContributorsPage path={path} onNavigate={navigate} /> : postId ? <PostDetailsPage postId={postId} onNavigate={navigate} /> : isPosts ? <PostsPage onNavigate={navigate} /> : <OverviewPage onNavigate={navigate} />}
     </AppShell>
   )

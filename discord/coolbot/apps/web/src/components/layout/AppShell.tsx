@@ -1,6 +1,7 @@
 import { useRef, useState, type ReactNode } from 'react'
 import { useCloseDropdowns } from '../tables/useCloseDropdowns'
 import { Activity, Alarm, Bolt, BookOpen, Bug, ChevronDown, CodeSquare, Database, EnvelopeRight, FileText, Home, Menu, MessageText, Search, Send, Settings, Shield, ShieldCheck, SidebarLeft, SlashSquare, GemSparkle, UserTag, Users } from 'reicon-react'
+import type { AuthUser } from '../../features/auth/AuthScreen'
 
 const pageDestinations = [
   { label: 'Overview', path: '/' },
@@ -32,9 +33,11 @@ type AppShellProps = {
   sidebarOpen: boolean
   onSidebarOpenChange: (open: boolean) => void
   onNavigate: (path: string) => void
+  user: AuthUser | null
+  onLogout: () => void
 }
 
-export function AppShell({ children, path, activePage, sidebarOpen, onSidebarOpenChange, onNavigate }: AppShellProps) {
+export function AppShell({ children, path, activePage, sidebarOpen, onSidebarOpenChange, onNavigate, user, onLogout }: AppShellProps) {
   const [collapsed, setCollapsed] = useState(false)
   const breadcrumbMenu = useRef<HTMLDetailsElement>(null)
   useCloseDropdowns(breadcrumbMenu)
@@ -148,11 +151,17 @@ export function AppShell({ children, path, activePage, sidebarOpen, onSidebarOpe
         </nav>
 
         <div className="sidebar-footer">
-          <button className="account-switcher" type="button" title="ShadowArcanist">
-            <img loading="lazy" className="account-avatar" src="https://avatars.githubusercontent.com/u/162910371?v=4" alt="" />
-            <span className="account-name sidebar-label">ShadowArcanist</span>
-            <ChevronDown className="sidebar-label account-chevron" size={14} />
-          </button>
+          <details className="account-menu">
+            <summary className="account-switcher" title={user?.displayName ?? 'Development'}>
+              {user?.avatarUrl ? <img loading="lazy" className="account-avatar" src={user.avatarUrl} alt="" /> : <span className="account-avatar account-avatar-fallback">C</span>}
+              <span className="account-name sidebar-label">{user?.displayName ?? 'Development'}</span>
+              <ChevronDown className="sidebar-label account-chevron" size={14} />
+            </summary>
+            <div className="account-panel">
+              <span>{user?.displayName ?? 'Authentication disabled'}</span>
+              {user ? <button type="button" onClick={onLogout}>Sign out</button> : null}
+            </div>
+          </details>
           <button className="collapse-button" type="button" title="Toggle sidebar" aria-label="Toggle sidebar" onClick={() => setCollapsed((value) => !value)}>
             <SidebarLeft size={18} />
           </button>
