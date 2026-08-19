@@ -13,13 +13,14 @@ export default defineConfig({
     fumadocsMdx(),
     tailwindcss(),
     tanstackStart({
+      prerender: {
+        concurrency: 1,
+      },
       spa: {
         enabled: true,
         prerender: {
           enabled: true,
           crawlLinks: true,
-          retryCount: 5,
-          retryDelay: 1000,
         },
       },
 
@@ -37,10 +38,10 @@ export default defineConfig({
           path: '/api/search',
         },
         {
-          path: 'llms-full.txt',
+          path: '/llms-full.txt',
         },
         {
-          path: 'llms.txt',
+          path: '/llms.txt',
         },
       ],
     }),
