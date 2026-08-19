@@ -2,7 +2,6 @@
   "discord": {
     "guild_id": "459365938081431553"
   },
-  "emojis": {},
   "presence": {
     "status": "online",
     "activity": {
@@ -11,111 +10,9 @@
     },
     "reconcile_minutes": 15
   },
-  "logging": {
-    "startup_thread_id": "1342841518238732309",
-    "post_create_thread_id": "1376115984192241776",
-    "info_thread_id": "1536763652714274951",
-    "error_thread_id": "1536724106467090514"
-  },
+  "emojis": {},
   "commands": {
     "sync": true
-  },
-  "database": {
-    "path": "data/coolbot.db"
-  },
-  "authorization": {
-    "authorized_role_id": "1334113037933613118"
-  },
-  "dashboard_auth": {
-    "enabled": false,
-    "redirect_uri": null,
-    "allowed_user_ids": ["589480400850780170"],
-    "idle_hours": 720,
-    "max_days": 90
-  },
-  "private_details": {
-    "channel_id": "1451459250936086578"
-  },
-  "paging": {
-    "enabled": true,
-    "base_url": "https://ntfy.sh",
-    "duplicate_cooldown_minutes": 15,
-    "response_timeout_hours": 12
-  },
-  "honeypot": {
-    "enabled": true,
-    "channel_id": "1538227839873187910",
-    "action": "kick",
-    "dm_enabled": true
-  },
-  "modmail": {
-    "enabled": true,
-    "presence": {
-      "status": "online",
-      "activity": {
-        "type": "listening",
-        "text": "your messages"
-      },
-      "reconcile_minutes": 15
-    },
-    "forum_channel_id": "1538539606000017428",
-    "authorized_role_id": "1538540167567122432",
-    "unanswered_tag_id": "1538580739329884190",
-    "waiting_for_reply_tag_id": "1538580816458809404",
-    "solved_tag_id": "1538580904459501569",
-    "needs_attention_tag_id": "1538580974118641876"
-  },
-  "sensitive_scanner": {
-    "enabled": true,
-    "detections": {
-      "email_addresses": true,
-      "public_ip_addresses": true,
-      "credential_urls": true,
-      "private_keys": true,
-      "api_tokens": true,
-      "assigned_secrets": true
-    },
-    "category_ids": ["1334110227162992701"],
-    "ocr_workers": 2,
-    "queue_capacity": 64,
-    "max_attachments_per_message": 4,
-    "max_image_bytes": 8388608,
-    "max_text_file_bytes": 1048576,
-    "max_image_pixels": 25000000
-  },
-  "automated_messages": {
-    "enabled": true
-  },
-  "moderation": {
-    "enabled": true,
-    "timeout_hours": 12,
-    "cleanup_minutes": 5,
-    "report_channel_id": null,
-    "report_role_id": null
-  },
-  "contributors": {
-    "enabled": true,
-    "role_id": "1451524815709274122",
-    "repositories": [
-      "coollabsio/coolify",
-      "coollabsio/coolify-docs",
-      "coollabsio/coolify-cli",
-      "coollabsio/coolify-examples",
-      "coollabsio/coolify.io"
-    ],
-    "sync_hours": 12,
-    "verification_expiry_minutes": 5
-  },
-  "verification": {
-    "enabled": false,
-    "channel_id": null,
-    "onboarding_channel_id": null,
-    "role_id": "1334112970468491326"
-  },
-  "self_roles": {
-    "enabled": false,
-    "channel_id": null,
-    "groups": {}
   },
   "products": {
     "coolify": {
@@ -172,5 +69,108 @@
         "sync_minutes": 60
       }
     }
+  },
+  "authorization": {
+    "authorized_role_id": "1334113037933613118"
+  },
+  "private_details": {
+    "channel_id": "1451459250936086578"
+  },
+  "paging": {
+    "enabled": true,
+    "base_url": "https://ntfy.sh",
+    "duplicate_cooldown_minutes": 15,
+    "response_timeout_hours": 12
+  },
+  "verification": {
+    "enabled": false,
+    "channel_id": null,
+    "onboarding_channel_id": null,
+    "role_id": "1334112970468491326"
+  },
+  "self_roles": {
+    "enabled": false,
+    "channel_id": null,
+    "groups": {}
+  },
+  "contributors": {
+    "enabled": true,
+    "role_id": "1451524815709274122",
+    "repositories": [
+      "coollabsio/coolify",
+      "coollabsio/coolify-docs",
+      "coollabsio/coolify-cli",
+      "coollabsio/coolify-examples",
+      "coollabsio/coolify.io"
+    ],
+    "sync_hours": 12,
+    "verification_expiry_minutes": 5
+  },
+  "automated_messages": {
+    "enabled": true
+  },
+  "moderation": {
+    "enabled": true,
+    "timeout_hours": 12,
+    "cleanup_minutes": 5,
+    "report_channel_id": null,
+    "report_role_id": null
+  },
+  "sensitive_scanner": {
+    "enabled": true,
+    "detections": {
+      "email_addresses": true,
+      "public_ip_addresses": true,
+      "credential_urls": true,
+      "private_keys": true,
+      "api_tokens": true,
+      "assigned_secrets": true
+    },
+    "category_ids": ["1334110227162992701"],
+    "ocr_workers": 2,
+    "queue_capacity": 64,
+    "max_attachments_per_message": 4,
+    "max_image_bytes": 8388608,
+    "max_text_file_bytes": 1048576,
+    "max_image_pixels": 25000000
+  },
+  "honeypot": {
+    "enabled": true,
+    "channel_id": "1538227839873187910",
+    "action": "kick",
+    "dm_enabled": true
+  },
+  "modmail": {
+    "enabled": true,
+    "presence": {
+      "status": "online",
+      "activity": {
+        "type": "listening",
+        "text": "your messages"
+      },
+      "reconcile_minutes": 15
+    },
+    "forum_channel_id": "1538539606000017428",
+    "authorized_role_id": "1538540167567122432",
+    "unanswered_tag_id": "1538580739329884190",
+    "waiting_for_reply_tag_id": "1538580816458809404",
+    "solved_tag_id": "1538580904459501569",
+    "needs_attention_tag_id": "1538580974118641876"
+  },
+  "logging": {
+    "startup_thread_id": "1342841518238732309",
+    "post_create_thread_id": "1376115984192241776",
+    "info_thread_id": "1536763652714274951",
+    "error_thread_id": "1536724106467090514"
+  },
+  "database": {
+    "path": "data/coolbot.db"
+  },
+  "dashboard_auth": {
+    "enabled": false,
+    "redirect_uri": null,
+    "allowed_user_ids": ["589480400850780170"],
+    "idle_hours": 720,
+    "max_days": 90
   }
 }
