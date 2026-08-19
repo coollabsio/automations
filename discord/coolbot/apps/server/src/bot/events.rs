@@ -327,17 +327,6 @@ impl EventHandler for Handler {
                     )
                     .await;
                 }
-                if let Err(error) =
-                    crate::bot::move_to_community::component(&ctx, &component, &self.state).await
-                {
-                    error!(%error, "Move-to-community interaction failed");
-                    support_post::report_error(
-                        &ctx,
-                        &self.state,
-                        format!("Move-to-community interaction failed: {error:#}"),
-                    )
-                    .await;
-                }
                 self.state.notify_post_update();
             }
             Interaction::Modal(modal) => {

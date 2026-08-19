@@ -1,12 +1,10 @@
 mod copy;
 mod presentation;
 
-use anyhow::{Context as _, Result, bail};
+use anyhow::{Context as _, Result};
 use serenity::all::{
-    ButtonStyle, Channel, ChannelId, ChannelType, CommandInteraction, ComponentInteraction,
-    Context, CreateActionRow, CreateButton, CreateEmbed, CreateForumPost,
-    CreateInteractionResponse, CreateInteractionResponseMessage, EditInteractionResponse,
-    EditThread, GuildChannel, Member, ResolvedTarget, UserId,
+    Channel, ChannelId, ChannelType, CommandInteraction, Context, CreateEmbed, CreateForumPost,
+    EditInteractionResponse, EditThread, GuildChannel,
 };
 
 use crate::{
@@ -14,9 +12,6 @@ use crate::{
     config::ForumConfig,
     database::{closures, incomplete_posts, post_owners, recovery, suggestions},
 };
-
-const CONFIRM_PREFIX: &str = "move-community:confirm:";
-const CANCEL_PREFIX: &str = "move-community:cancel:";
 
 pub async fn command(ctx: &Context, command: &CommandInteraction, state: &State) -> Result<()> {
     command.defer_ephemeral(&ctx.http).await?;
@@ -30,163 +25,43 @@ pub async fn command(ctx: &Context, command: &CommandInteraction, state: &State)
             ),
         )
         .await?;
-    let thread =
-        match validate_request(ctx, command.channel_id, command.member.as_deref(), state).await {
-            Ok(thread) => thread,
-            Err(error) => {
-                command
-                    .edit_response(&ctx.http, error_response(&error.to_string()))
-                    .await?;
-                return Ok(());
-            }
-        };
-    match move_post(ctx, thread, state).await {
-        Ok(destination_url) => {
-            command
-                .edit_response(&ctx.http, success_response(&destination_url))
-                .await?;
-            Ok(())
-        }
-        Err(error) => {
-            let _ = command.edit_response(&ctx.http, failure_response()).await;
-            Err(error)
-        }
-    }
-}
-
-pub async fn context_command(
-    ctx: &Context,
-    command: &CommandInteraction,
-    state: &State,
-) -> Result<()> {
-    let channel_id = match command.data.target() {
-        Some(ResolvedTarget::Message(message)) => message.channel_id,
-        _ => {
-            return context_error(ctx, command, "Select a message inside the post to move.").await;
-        }
-    };
-    let result = validate_request(ctx, channel_id, command.member.as_deref(), state).await;
-    let thread = match result {
-        Ok(thread) => thread,
-        Err(error) => return context_error(ctx, command, &error.to_string()).await,
-    };
-    let actor = command.user.id;
-    command
-        .create_response(
-            &ctx.http,
-            CreateInteractionResponse::Message(
-                CreateInteractionResponseMessage::new()
-                    .embed(
-                        CreateEmbed::new()
-                            .title("Move post to Community Support?")
-                            .description(format!(
-                                "**{}** will be copied to Community Support. The original post will then be marked as solved, locked, and closed.",
-                                thread.name
-                            ))
-                            .color(0x58_65F2),
-                    )
-                    .components(vec![CreateActionRow::Buttons(vec![
-                        CreateButton::new(format!("{CONFIRM_PREFIX}{channel_id}:{actor}"))
-                            .label("Move post")
-                            .style(ButtonStyle::Primary),
-                        CreateButton::new(format!("{CANCEL_PREFIX}{channel_id}:{actor}"))
-                            .label("Cancel")
-                            .style(ButtonStyle::Secondary),
-                    ])])
-                    .ephemeral(true),
-            ),
-        )
-        .await?;
-    Ok(())
-}
-
-pub async fn component(
-    ctx: &Context,
-    component: &ComponentInteraction,
-    state: &State,
-) -> Result<()> {
-    let custom_id = &component.data.custom_id;
-    let (action, payload) = if let Some(payload) = custom_id.strip_prefix(CONFIRM_PREFIX) {
-        ("confirm", payload)
-    } else if let Some(payload) = custom_id.strip_prefix(CANCEL_PREFIX) {
-        ("cancel", payload)
-    } else {
-        return Ok(());
-    };
-    let (channel, actor) = payload
-        .split_once(':')
-        .context("move-to-community confirmation is malformed")?;
-    let channel_id = ChannelId::new(channel.parse()?);
-    let actor = UserId::new(actor.parse()?);
-    if component.user.id != actor {
-        component
-            .create_response(
+    let result = command_inner(ctx, command, state).await;
+    if result.is_err() {
+        let _ = command
+            .edit_response(
                 &ctx.http,
-                CreateInteractionResponse::Message(
-                    CreateInteractionResponseMessage::new()
-                        .content("Only the moderator who opened this confirmation can use it.")
-                        .ephemeral(true),
-                ),
-            )
-            .await?;
-        return Ok(());
-    }
-    if action == "cancel" {
-        component
-            .create_response(
-                &ctx.http,
-                CreateInteractionResponse::UpdateMessage(
-                    CreateInteractionResponseMessage::new()
-                        .embed(
-                            CreateEmbed::new()
-                                .description("The post was not moved.")
-                                .color(0x58_65F2),
+                EditInteractionResponse::new().embed(
+                    CreateEmbed::new()
+                        .description(
+                            "The post could not be moved. The original post was left open.",
                         )
-                        .components(Vec::new()),
+                        .color(0xED_4245),
                 ),
             )
-            .await?;
-        return Ok(());
+            .await;
     }
-    component
-        .create_response(
-            &ctx.http,
-            CreateInteractionResponse::UpdateMessage(
-                CreateInteractionResponseMessage::new()
-                    .embed(
-                        CreateEmbed::new()
-                            .description("Collecting the post owner’s messages…")
-                            .color(0x58_65F2),
-                    )
-                    .components(Vec::new()),
-            ),
-        )
-        .await?;
-    let thread = match validate_request(ctx, channel_id, component.member.as_ref(), state).await {
-        Ok(thread) => thread,
-        Err(error) => {
-            component
-                .edit_response(&ctx.http, error_response(&error.to_string()))
-                .await?;
-            return Ok(());
-        }
-    };
-    match move_post(ctx, thread, state).await {
-        Ok(destination_url) => {
-            component
-                .edit_response(&ctx.http, success_response(&destination_url))
-                .await?;
-            Ok(())
-        }
-        Err(error) => {
-            let _ = component.edit_response(&ctx.http, failure_response()).await;
-            Err(error)
-        }
-    }
+    result
 }
 
-async fn move_post(ctx: &Context, thread: GuildChannel, state: &State) -> Result<String> {
+async fn command_inner(ctx: &Context, command: &CommandInteraction, state: &State) -> Result<()> {
     let (source_config, destination_config) = coolify_forums(state)?;
+    let Some(thread) = source_thread(ctx, command.channel_id, source_config).await? else {
+        return command_error(
+            ctx,
+            command,
+            "This command can only be used inside a Coolify Support post.",
+        )
+        .await;
+    };
+    if source_config.ignores_post(thread.id) {
+        return command_error(ctx, command, "This pinned conversation cannot be moved.").await;
+    }
+    if inactive(&thread) {
+        return command_error(ctx, command, "This post is already closed or locked.").await;
+    }
+    if !has_authorized_role(command, state)? {
+        return command_error(ctx, command, "You are not authorized to move this post.").await;
+    }
 
     let bot_id = state
         .user_id
@@ -269,29 +144,20 @@ async fn move_post(ctx: &Context, thread: GuildChannel, state: &State) -> Result
     }
 
     cancel_tasks(state, thread.id).await;
-    Ok(destination_url)
-}
-
-async fn validate_request(
-    ctx: &Context,
-    channel_id: ChannelId,
-    member: Option<&Member>,
-    state: &State,
-) -> Result<GuildChannel> {
-    if !has_authorized_role(member, state)? {
-        bail!("You are not authorized to move this post.");
-    }
-    let (source_config, _) = coolify_forums(state)?;
-    let Some(thread) = source_thread(ctx, channel_id, source_config).await? else {
-        bail!("This command can only be used inside a Coolify Support post.");
-    };
-    if source_config.ignores_post(thread.id) {
-        bail!("This pinned conversation cannot be moved.");
-    }
-    if inactive(&thread) {
-        bail!("This post is already closed or locked.");
-    }
-    Ok(thread)
+    command
+        .edit_response(
+            &ctx.http,
+            EditInteractionResponse::new().embed(
+                CreateEmbed::new()
+                    .title("Post Moved")
+                    .description(format!(
+                        "The post was moved to [Community Support]({destination_url})."
+                    ))
+                    .color(0x57_F287),
+            ),
+        )
+        .await?;
+    Ok(())
 }
 
 fn coolify_forums(state: &State) -> Result<(&ForumConfig, &ForumConfig)> {
@@ -337,9 +203,12 @@ fn inactive(thread: &GuildChannel) -> bool {
         .is_some_and(|metadata| metadata.archived || metadata.locked)
 }
 
-fn has_authorized_role(member: Option<&Member>, state: &State) -> Result<bool> {
+fn has_authorized_role(command: &CommandInteraction, state: &State) -> Result<bool> {
     let role = state.config.authorization.authorized_role_id()?;
-    Ok(member.is_some_and(|member| member.roles.contains(&role)))
+    Ok(command
+        .member
+        .as_ref()
+        .is_some_and(|member| member.roles.contains(&role)))
 }
 
 fn moved_name(original: &str) -> String {
@@ -358,44 +227,17 @@ async fn cancel_tasks(state: &State, thread_id: ChannelId) {
     let _ = suggestions::release(&state.database, thread_id).await;
 }
 
-async fn context_error(
+async fn command_error(
     ctx: &Context,
     command: &CommandInteraction,
     description: &str,
 ) -> Result<()> {
     command
-        .create_response(
+        .edit_response(
             &ctx.http,
-            CreateInteractionResponse::Message(
-                CreateInteractionResponseMessage::new()
-                    .embed(CreateEmbed::new().description(description).color(0xED_4245))
-                    .ephemeral(true),
-            ),
+            EditInteractionResponse::new()
+                .embed(CreateEmbed::new().description(description).color(0xED_4245)),
         )
         .await?;
     Ok(())
-}
-
-fn success_response(destination_url: &str) -> EditInteractionResponse {
-    EditInteractionResponse::new().embed(
-        CreateEmbed::new()
-            .title("Post Moved")
-            .description(format!(
-                "The post was moved to [Community Support]({destination_url})."
-            ))
-            .color(0x57_F287),
-    )
-}
-
-fn failure_response() -> EditInteractionResponse {
-    EditInteractionResponse::new().embed(
-        CreateEmbed::new()
-            .description("The post could not be moved. The original post was left open.")
-            .color(0xED_4245),
-    )
-}
-
-fn error_response(description: &str) -> EditInteractionResponse {
-    EditInteractionResponse::new()
-        .embed(CreateEmbed::new().description(description).color(0xED_4245))
 }
