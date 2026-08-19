@@ -1,9 +1,6 @@
-import { createFileRoute } from '@tanstack/react-router';
 import { LegalPage } from '@/components/legal-page';
 
-export const Route = createFileRoute('/privacy')({ component: Privacy });
-
-function Privacy() {
+export function Privacy() {
   return (
     <LegalPage
       title="Privacy Policy"

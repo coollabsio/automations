@@ -4,6 +4,11 @@ node_modules
 .cache
 .vercel
 .output
+dist
+public/api
+public/docs
+public/llms.txt
+public/llms-full.txt
 .nitro
 /build/
 /api/

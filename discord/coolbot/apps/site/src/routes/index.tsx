@@ -1,4 +1,4 @@
-import { createFileRoute, Link } from '@tanstack/react-router';
+import { Link } from '@tanstack/react-router';
 import { HomeLayout } from 'fumadocs-ui/layouts/home';
 import { ArrowRight, Bolt, ChartBarTrendUp, ShieldCheck } from 'reicon-react';
 import { baseOptions } from '@/lib/layout.shared';
@@ -6,11 +6,9 @@ import { DashboardPreview, FeatureGrid, Particles, Section } from '@/components/
 import { Logo } from '@/components/logo';
 import { DashboardButton } from '@/components/dashboard-button';
 
-export const Route = createFileRoute('/')({ component: Home });
-
 const footerLink = 'text-fd-muted-foreground transition hover:text-fd-primary';
 
-function Home() {
+export function Home() {
   return (
     <HomeLayout {...baseOptions()} searchToggle={{ enabled: false }}>
       <main data-cool-docs className="mx-auto w-full max-w-6xl px-5 pb-10">

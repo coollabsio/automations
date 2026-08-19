@@ -4,7 +4,7 @@ WORKDIR /build/site
 COPY apps/site/package.json apps/site/bun.lock ./
 RUN bun install --frozen-lockfile
 COPY apps/site ./
-RUN bun run build && cp .output/public/_shell.html .output/public/index.html
+RUN bun run build
 
 WORKDIR /build/dashboard
 COPY apps/web/package.json apps/web/bun.lock ./
@@ -35,7 +35,7 @@ WORKDIR /app
 ENV APP_ENV=production
 
 COPY --from=server-builder /build/server/target/release/server /usr/local/bin/server
-COPY --from=frontend-builder /build/site/.output/public ./public/site
+COPY --from=frontend-builder /build/site/dist ./public/site
 COPY --from=frontend-builder /build/dashboard/dist ./public/dashboard
 COPY --chown=coolbot:coolbot apps/server/config ./config
 
