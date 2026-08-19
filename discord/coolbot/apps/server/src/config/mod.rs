@@ -7,14 +7,14 @@ use anyhow::{Context, Result};
 
 pub use environment::Environment;
 pub use model::{
-    ActivityType, Config, DeveloperReviewUserType, ForumConfig, PresenceStatus, ProductConfig,
-    SelfRoleAccessSummaryType, SelfRoleConfig, SensitiveDetectionConfig,
+    ActivityType, Config, DeveloperReviewUserType, ForumConfig, PresenceConfig, PresenceStatus,
+    ProductConfig, SelfRoleAccessSummaryType, SelfRoleConfig, SensitiveDetectionConfig,
 };
 
 pub struct Settings {
     pub environment: Environment,
     pub coolbot_token: String,
-    pub coolmod_token: String,
+    pub modmail_token: String,
     pub config: Config,
     pub paging: PagingSecrets,
     pub dashboard_auth: DashboardAuthSecrets,
@@ -45,11 +45,11 @@ impl Settings {
             .context("COOLBOT_DISCORD_TOKEN is required")?
             .trim()
             .to_owned();
-        let coolmod_token = env::var("COOLMOD_DISCORD_TOKEN")
-            .context("COOLMOD_DISCORD_TOKEN is required")?
+        let modmail_token = env::var("MODMAIL_DISCORD_TOKEN")
+            .context("MODMAIL_DISCORD_TOKEN is required")?
             .trim()
             .to_owned();
-        if coolbot_token.is_empty() || coolmod_token.is_empty() {
+        if coolbot_token.is_empty() || modmail_token.is_empty() {
             anyhow::bail!("Discord bot tokens cannot be empty");
         }
 
@@ -86,7 +86,7 @@ impl Settings {
         Ok(Self {
             environment,
             coolbot_token,
-            coolmod_token,
+            modmail_token,
             config,
             dashboard_auth,
             paging: PagingSecrets {

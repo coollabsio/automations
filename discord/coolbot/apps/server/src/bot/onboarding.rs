@@ -145,9 +145,9 @@ fn support_embed() -> CreateEmbed {
 }
 
 fn moderation_embed(state: &State) -> Result<CreateEmbed> {
-    let coolmod_id = state.coolmod_user_id()?;
+    let modmail_id = state.modmail_user_id()?;
     Ok(CreateEmbed::new()
-        .description(format!("## Contacting the moderation team\n\nFor harassment, scams, community-rule violations, or another private community concern, send a direct message to <@{coolmod_id}> and use the official modmail system.\n\n### Incidents in direct messages\nModerators cannot verify the contents of Discord direct messages and generally cannot take action on conduct that happens only in DMs. Block the account and report the messages directly to Discord instead.\n\nDo not use modmail for product support, bug reports, deployment assistance, or feature requests.")).color(BRAND_COLOR))
+        .description(format!("## Contacting the moderation team\n\nFor harassment, scams, community-rule violations, or another private community concern, send a direct message to <@{modmail_id}> and use the official modmail system.\n\n### Incidents in direct messages\nModerators cannot verify the contents of Discord direct messages and generally cannot take action on conduct that happens only in DMs. Block the account and report the messages directly to Discord instead.\n\nDo not use modmail for product support, bug reports, deployment assistance, or feature requests.")).color(BRAND_COLOR))
 }
 
 fn community_roles_embed() -> CreateEmbed {
@@ -184,7 +184,7 @@ fn completion_page(
     state: &State,
     user_id: serenity::all::UserId,
 ) -> Result<CreateInteractionResponseMessage> {
-    let coolmod_id = state.coolmod_user_id()?;
+    let modmail_id = state.modmail_user_id()?;
     let mut components = Vec::new();
     if state.config.self_roles.enabled {
         if let Some(channel_id) = state.config.self_roles.channel_id()? {
@@ -199,7 +199,7 @@ fn completion_page(
     }
     Ok(page(
         CreateEmbed::new()
-            .description(format!("## You're ready, <@{user_id}>!\n\nYou have finished the community guide.\n\nRemember:\n- Use the appropriate forum for product support.\n- Contact <@{coolmod_id}> for private moderation concerns.\n- The coolLabs team will not contact you through unsolicited direct messages.\n- Never share credentials, tokens, or private keys.\n- You can update your product access from the roles channel at any time."))
+            .description(format!("## You're ready, <@{user_id}>!\n\nYou have finished the community guide.\n\nRemember:\n- Use the appropriate forum for product support.\n- Contact <@{modmail_id}> for private moderation concerns.\n- The coolLabs team will not contact you through unsolicited direct messages.\n- Never share credentials, tokens, or private keys.\n- You can update your product access from the roles channel at any time."))
             .color(BRAND_COLOR),
         components,
     ))

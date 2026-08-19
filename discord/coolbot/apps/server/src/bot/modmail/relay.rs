@@ -27,7 +27,7 @@ pub(super) async fn create_ticket(
     let webhook = forum_id
         .create_webhook(
             &ctx.http,
-            CreateWebhook::new(format!("coolMod ticket {user_id}"))
+            CreateWebhook::new(format!("Modmail ticket {user_id}"))
                 .audit_log_reason("Modmail ticket relay"),
         )
         .await
@@ -226,11 +226,11 @@ pub(super) async fn close_ticket(
 }
 
 pub(crate) async fn close_from_dashboard(state: &State, ticket_id: i64) -> Result<()> {
-    close_ticket(state.coolmod_context()?, state, ticket_id, 0, true).await
+    close_ticket(state.modmail_context()?, state, ticket_id, 0, true).await
 }
 
 pub(crate) async fn close_blacklisted_from_dashboard(state: &State, ticket_id: i64) -> Result<()> {
-    close_ticket(state.coolmod_context()?, state, ticket_id, 0, false).await
+    close_ticket(state.modmail_context()?, state, ticket_id, 0, false).await
 }
 
 fn ticket_title(name: &str, user_id: UserId) -> String {

@@ -50,6 +50,14 @@
   },
   "modmail": {
     "enabled": true,
+    "presence": {
+      "status": "online",
+      "activity": {
+        "type": "listening",
+        "text": "your messages"
+      },
+      "reconcile_minutes": 15
+    },
     "forum_channel_id": "1538539606000017428",
     "authorized_role_id": "1538540167567122432",
     "unanswered_tag_id": "1538580739329884190",

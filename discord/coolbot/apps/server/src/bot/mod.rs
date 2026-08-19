@@ -57,8 +57,8 @@ pub struct State {
     pub(crate) guild_id: GuildId,
     guild_name: RwLock<Option<String>>,
     dashboard_context: OnceLock<serenity::all::Context>,
-    coolmod_context: OnceLock<serenity::all::Context>,
-    coolmod_user_id: OnceLock<UserId>,
+    modmail_context: OnceLock<serenity::all::Context>,
+    modmail_user_id: OnceLock<UserId>,
     command_updates: broadcast::Sender<()>,
     contributor_updates: broadcast::Sender<()>,
     documentation_updates: broadcast::Sender<()>,
@@ -81,6 +81,7 @@ pub struct State {
     metrics: metrics::Metrics,
     metrics_worker_started: AtomicBool,
     pub(crate) modmail_lock: tokio::sync::Mutex<()>,
+    pub(crate) modmail_presence_reconciler_started: AtomicBool,
     closure_worker_started: AtomicBool,
     documentation_worker_started: AtomicBool,
     document_selections: Mutex<HashMap<u64, crate::database::documentation::Entry>>,
@@ -125,8 +126,8 @@ pub async fn run(settings: Settings, database: SqlitePool) -> Result<()> {
         guild_id: settings.config.discord.guild_id()?,
         guild_name: RwLock::new(None),
         dashboard_context: OnceLock::new(),
-        coolmod_context: OnceLock::new(),
-        coolmod_user_id: OnceLock::new(),
+        modmail_context: OnceLock::new(),
+        modmail_user_id: OnceLock::new(),
         command_updates,
         contributor_updates,
         documentation_updates,
@@ -151,6 +152,7 @@ pub async fn run(settings: Settings, database: SqlitePool) -> Result<()> {
         metrics: metrics::Metrics::new(database.clone()),
         metrics_worker_started: AtomicBool::new(false),
         modmail_lock: tokio::sync::Mutex::new(()),
+        modmail_presence_reconciler_started: AtomicBool::new(false),
         closure_worker_started: AtomicBool::new(false),
         documentation_worker_started: AtomicBool::new(false),
         document_selections: Mutex::new(HashMap::new()),
@@ -181,13 +183,13 @@ pub async fn run(settings: Settings, database: SqlitePool) -> Result<()> {
         .event_handler(handler)
         .await
         .context("failed to create Discord client")?;
-    let mut coolmod = Client::builder(
-        &settings.coolmod_token,
+    let mut modmail = Client::builder(
+        &settings.modmail_token,
         GatewayIntents::GUILDS | GatewayIntents::DIRECT_MESSAGES,
     )
     .event_handler(modmail::Handler::new(Arc::clone(&state)))
     .await
-    .context("failed to create coolMod Discord client")?;
+    .context("failed to create Modmail Discord client")?;
     state
         .shard_manager
         .set(Arc::clone(&client.shard_manager))
@@ -197,7 +199,7 @@ pub async fn run(settings: Settings, database: SqlitePool) -> Result<()> {
     tokio::select! {
         result = crate::api::serve(Arc::clone(&state)) => result.context("dashboard API stopped unexpectedly"),
         result = client.start() => result.context("Discord gateway client stopped unexpectedly"),
-        result = coolmod.start() => result.context("coolMod gateway client stopped unexpectedly"),
+        result = modmail.start() => result.context("Modmail gateway client stopped unexpectedly"),
     }
 }
 
@@ -239,25 +241,25 @@ impl State {
             .unwrap_or_else(|| "the Discord server".to_owned())
     }
 
-    pub(crate) fn coolmod_context(&self) -> anyhow::Result<&serenity::all::Context> {
-        self.coolmod_context
+    pub(crate) fn modmail_context(&self) -> anyhow::Result<&serenity::all::Context> {
+        self.modmail_context
             .get()
-            .context("coolMod gateway context is unavailable")
+            .context("Modmail gateway context is unavailable")
     }
 
-    pub(crate) fn set_coolmod_context(&self, context: serenity::all::Context) {
-        let _ = self.coolmod_context.set(context);
+    pub(crate) fn set_modmail_context(&self, context: serenity::all::Context) {
+        let _ = self.modmail_context.set(context);
     }
 
-    pub(crate) fn set_coolmod_user_id(&self, user_id: UserId) {
-        let _ = self.coolmod_user_id.set(user_id);
+    pub(crate) fn set_modmail_user_id(&self, user_id: UserId) {
+        let _ = self.modmail_user_id.set(user_id);
     }
 
-    pub(crate) fn coolmod_user_id(&self) -> anyhow::Result<UserId> {
-        self.coolmod_user_id
+    pub(crate) fn modmail_user_id(&self) -> anyhow::Result<UserId> {
+        self.modmail_user_id
             .get()
             .copied()
-            .context("coolMod user is unavailable")
+            .context("Modmail user is unavailable")
     }
 
     pub(crate) fn modmail_events(&self) -> broadcast::Receiver<()> {

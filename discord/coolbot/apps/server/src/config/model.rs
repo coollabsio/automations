@@ -198,6 +198,7 @@ impl SensitiveScannerConfig {
 #[derive(Clone, Debug, Deserialize)]
 pub struct ModmailConfig {
     pub enabled: bool,
+    pub presence: PresenceConfig,
     forum_channel_id: String,
     authorized_role_id: String,
     unanswered_tag_id: String,
@@ -587,6 +588,7 @@ impl Config {
         self.modmail.waiting_for_reply_tag_id()?;
         self.modmail.solved_tag_id()?;
         self.modmail.needs_attention_tag_id()?;
+        validate_presence(&self.modmail.presence, "modmail.presence")?;
         self.sensitive_scanner.category_ids()?;
         if self.sensitive_scanner.enabled
             && (self.sensitive_scanner.category_ids.is_empty()
@@ -673,12 +675,7 @@ impl Config {
             bail!("paging.response_timeout_hours must be 12 to match ntfy.sh retention");
         }
 
-        if self.presence.activity.text.trim().is_empty() {
-            bail!("presence.activity.text cannot be empty");
-        }
-        if self.presence.reconcile_minutes == 0 {
-            bail!("presence.reconcile_minutes must be greater than zero");
-        }
+        validate_presence(&self.presence, "presence")?;
         if self.products.is_empty() {
             bail!("products must contain at least one product");
         }
@@ -796,6 +793,16 @@ impl Config {
             })
         })
     }
+}
+
+fn validate_presence(presence: &PresenceConfig, path: &str) -> Result<()> {
+    if presence.activity.text.trim().is_empty() {
+        bail!("{path}.activity.text cannot be empty");
+    }
+    if presence.reconcile_minutes == 0 {
+        bail!("{path}.reconcile_minutes must be greater than zero");
+    }
+    Ok(())
 }
 
 fn display_name(value: &str) -> String {

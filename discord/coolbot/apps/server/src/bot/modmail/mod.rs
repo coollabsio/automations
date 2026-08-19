@@ -8,7 +8,7 @@ use anyhow::Result;
 use serenity::{
     all::{
         CommandOptionType, Context, CreateCommand, CreateCommandOption, EventHandler, GuildId,
-        Interaction, Message, ReactionType, Ready,
+        Interaction, Message, ReactionType, Ready, ResumedEvent,
     },
     async_trait,
 };
@@ -40,12 +40,18 @@ impl Handler {
 #[async_trait]
 impl EventHandler for Handler {
     async fn ready(&self, ctx: Context, ready: Ready) {
-        self.state.set_coolmod_context(ctx.clone());
-        self.state.set_coolmod_user_id(ready.user.id);
-        info!(user = %ready.user.name, "coolMod is ready");
+        self.state.set_modmail_context(ctx.clone());
+        self.state.set_modmail_user_id(ready.user.id);
+        super::presence::apply_modmail(&ctx, &self.state);
+        super::presence::start_modmail_reconciler(ctx.clone(), Arc::clone(&self.state));
+        info!(user = %ready.user.name, "Modmail is ready");
         if let Err(error) = sync_commands(&ctx, self.state.guild_id).await {
-            error!(%error, "coolMod command synchronization failed");
+            error!(%error, "Modmail command synchronization failed");
         }
+    }
+
+    async fn resume(&self, ctx: Context, _: ResumedEvent) {
+        super::presence::apply_modmail(&ctx, &self.state);
     }
 
     async fn message(&self, ctx: Context, message: Message) {

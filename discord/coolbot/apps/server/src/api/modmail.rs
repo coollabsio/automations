@@ -9,7 +9,11 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 use serenity::all::UserId;
 
-use crate::{bot::State as BotState, database::modmail};
+use crate::{
+    bot::State as BotState,
+    config::{ActivityType, PresenceStatus},
+    database::modmail,
+};
 
 pub async fn snapshot(State(state): State<Arc<BotState>>) -> Result<Json<Value>, ApiError> {
     let tickets = modmail::tickets(&state.database).await?;
@@ -26,8 +30,26 @@ pub async fn snapshot(State(state): State<Arc<BotState>>) -> Result<Json<Value>,
         "summary": { "enabled": state.config.modmail.enabled, "open": open, "closed": closed, "blacklisted": blacklist.len(), "latestAt": tickets.first().map(|ticket| ticket.opened_at) },
         "tickets": tickets.into_iter().map(ticket_json).collect::<Vec<_>>(),
         "blacklist": blacklist.into_iter().map(|entry| json!({ "userId": entry.user_id.to_string(), "user": entry.user_name, "reason": entry.reason, "createdBy": entry.created_by.to_string(), "createdAt": entry.created_at })).collect::<Vec<_>>(),
-        "configuration": { "enabled": state.config.modmail.enabled, "guildId": state.guild_id.to_string(), "forumChannelId": state.config.modmail.forum_channel_id()?.to_string(), "authorizedRoleId": state.config.modmail.authorized_role_id()?.to_string(), "unansweredTagId": state.config.modmail.unanswered_tag_id()?.to_string(), "waitingForReplyTagId": state.config.modmail.waiting_for_reply_tag_id()?.to_string(), "solvedTagId": state.config.modmail.solved_tag_id()?.to_string(), "needsAttentionTagId": state.config.modmail.needs_attention_tag_id()?.to_string() }
+        "configuration": { "enabled": state.config.modmail.enabled, "guildId": state.guild_id.to_string(), "presenceStatus": presence_name(state.config.modmail.presence.status), "activity": format!("{} {}", activity_name(state.config.modmail.presence.activity.kind), state.config.modmail.presence.activity.text), "presenceReconcileMinutes": state.config.modmail.presence.reconcile_minutes, "forumChannelId": state.config.modmail.forum_channel_id()?.to_string(), "authorizedRoleId": state.config.modmail.authorized_role_id()?.to_string(), "unansweredTagId": state.config.modmail.unanswered_tag_id()?.to_string(), "waitingForReplyTagId": state.config.modmail.waiting_for_reply_tag_id()?.to_string(), "solvedTagId": state.config.modmail.solved_tag_id()?.to_string(), "needsAttentionTagId": state.config.modmail.needs_attention_tag_id()?.to_string() }
     })))
+}
+
+fn presence_name(status: PresenceStatus) -> &'static str {
+    match status {
+        PresenceStatus::Online => "Online",
+        PresenceStatus::Idle => "Idle",
+        PresenceStatus::DoNotDisturb => "Do not disturb",
+        PresenceStatus::Invisible => "Invisible",
+    }
+}
+
+fn activity_name(activity: ActivityType) -> &'static str {
+    match activity {
+        ActivityType::Playing => "Playing",
+        ActivityType::Watching => "Watching",
+        ActivityType::Listening => "Listening to",
+        ActivityType::Competing => "Competing in",
+    }
 }
 
 pub async fn close(
@@ -59,7 +81,7 @@ pub async fn blacklist(
 ) -> Result<Json<Value>, ApiError> {
     let user_id = request.user_id.parse::<u64>()?;
     let user = state
-        .coolmod_context()?
+        .modmail_context()?
         .http
         .get_user(UserId::new(user_id))
         .await?;

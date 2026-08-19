@@ -6,7 +6,7 @@ export type ModmailSnapshot = {
   summary: { enabled: boolean; open: number; closed: number; blacklisted: number; latestAt: number | null }
   tickets: ModmailTicket[]
   blacklist: ModmailBlacklistEntry[]
-  configuration: { enabled: boolean; guildId: string; forumChannelId: string; authorizedRoleId: string; unansweredTagId: string; waitingForReplyTagId: string; solvedTagId: string; needsAttentionTagId: string }
+  configuration: { enabled: boolean; guildId: string; presenceStatus: string; activity: string; presenceReconcileMinutes: number; forumChannelId: string; authorizedRoleId: string; unansweredTagId: string; waitingForReplyTagId: string; solvedTagId: string; needsAttentionTagId: string }
 }
 
 export function useModmail() {

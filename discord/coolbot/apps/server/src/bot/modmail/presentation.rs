@@ -8,7 +8,7 @@ use crate::database::modmail::Ticket;
 const BRAND: u32 = 0x91_5EF9;
 
 pub fn consent() -> CreateMessage {
-    CreateMessage::new().embed(CreateEmbed::new().title("Contact the moderation team?").description("You sent a message to coolMod, but it has not been shared with the moderation team yet. Please confirm that you intended to contact the moderators.\n\n**Before continuing:**\n- Do not use modmail for product support or bug reports related to coolLabs products.\n- Use the appropriate support channels in the coolLabs community for those requests.\n\nYour message will only be forwarded after you confirm below.").color(BRAND)).button(CreateButton::new(super::CONFIRM).label("Contact moderators").style(ButtonStyle::Success))
+    CreateMessage::new().embed(CreateEmbed::new().title("Contact the moderation team?").description("You sent a message to Modmail, but it has not been shared with the moderation team yet. Please confirm that you intended to contact the moderators.\n\n**Before continuing:**\n- Do not use modmail for product support or bug reports related to coolLabs products.\n- Use the appropriate support channels in the coolLabs community for those requests.\n\nYour message will only be forwarded after you confirm below.").color(BRAND)).button(CreateButton::new(super::CONFIRM).label("Contact moderators").style(ButtonStyle::Success))
 }
 
 pub fn contacting() -> CreateInteractionResponseMessage {
