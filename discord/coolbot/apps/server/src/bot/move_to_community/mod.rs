@@ -18,57 +18,6 @@ use crate::{
 const CONFIRM_PREFIX: &str = "move-community:confirm:";
 const CANCEL_PREFIX: &str = "move-community:cancel:";
 
-#[derive(Clone, Copy)]
-pub enum Destination {
-    CommunitySupport,
-    Support,
-}
-
-impl Destination {
-    fn key(self) -> &'static str {
-        match self {
-            Self::CommunitySupport => "community_support",
-            Self::Support => "support",
-        }
-    }
-
-    fn source_key(self) -> &'static str {
-        match self {
-            Self::CommunitySupport => "support",
-            Self::Support => "community_support",
-        }
-    }
-
-    fn label(self) -> &'static str {
-        match self {
-            Self::CommunitySupport => "Community Support",
-            Self::Support => "Support",
-        }
-    }
-
-    fn audit_reason(self) -> &'static str {
-        match self {
-            Self::CommunitySupport => "Moved Coolify post to Community Support",
-            Self::Support => "Moved Coolify post to Support",
-        }
-    }
-
-    fn starter_destination(self) -> &'static str {
-        match self {
-            Self::CommunitySupport => "the Community Support forum",
-            Self::Support => "the Support forum",
-        }
-    }
-
-    fn parse(value: &str) -> Result<Self> {
-        match value {
-            "community_support" => Ok(Self::CommunitySupport),
-            "support" => Ok(Self::Support),
-            _ => bail!("unknown move destination"),
-        }
-    }
-}
-
 pub async fn command(ctx: &Context, command: &CommandInteraction, state: &State) -> Result<()> {
     command.defer_ephemeral(&ctx.http).await?;
     command
@@ -81,30 +30,20 @@ pub async fn command(ctx: &Context, command: &CommandInteraction, state: &State)
             ),
         )
         .await?;
-    let thread = match validate_request(
-        ctx,
-        command.channel_id,
-        command.member.as_deref(),
-        state,
-        Destination::CommunitySupport,
-    )
-    .await
-    {
-        Ok(thread) => thread,
-        Err(error) => {
-            command
-                .edit_response(&ctx.http, error_response(&error.to_string()))
-                .await?;
-            return Ok(());
-        }
-    };
-    match move_post(ctx, thread, state, Destination::CommunitySupport).await {
+    let thread =
+        match validate_request(ctx, command.channel_id, command.member.as_deref(), state).await {
+            Ok(thread) => thread,
+            Err(error) => {
+                command
+                    .edit_response(&ctx.http, error_response(&error.to_string()))
+                    .await?;
+                return Ok(());
+            }
+        };
+    match move_post(ctx, thread, state).await {
         Ok(destination_url) => {
             command
-                .edit_response(
-                    &ctx.http,
-                    success_response(Destination::CommunitySupport.label(), &destination_url),
-                )
+                .edit_response(&ctx.http, success_response(&destination_url))
                 .await?;
             Ok(())
         }
@@ -119,7 +58,6 @@ pub async fn context_command(
     ctx: &Context,
     command: &CommandInteraction,
     state: &State,
-    destination: Destination,
 ) -> Result<()> {
     let channel_id = match command.data.target() {
         Some(ResolvedTarget::Message(message)) => message.channel_id,
@@ -127,14 +65,7 @@ pub async fn context_command(
             return context_error(ctx, command, "Select a message inside the post to move.").await;
         }
     };
-    let result = validate_request(
-        ctx,
-        channel_id,
-        command.member.as_deref(),
-        state,
-        destination,
-    )
-    .await;
+    let result = validate_request(ctx, channel_id, command.member.as_deref(), state).await;
     let thread = match result {
         Ok(thread) => thread,
         Err(error) => return context_error(ctx, command, &error.to_string()).await,
@@ -147,25 +78,18 @@ pub async fn context_command(
                 CreateInteractionResponseMessage::new()
                     .embed(
                         CreateEmbed::new()
-                            .title(format!("Move post to {}?", destination.label()))
+                            .title("Move post to Community Support?")
                             .description(format!(
-                                "**{}** will be copied to {}. The original post will then be marked as solved, locked, and closed.",
-                                thread.name,
-                                destination.label()
+                                "**{}** will be copied to Community Support. The original post will then be marked as solved, locked, and closed.",
+                                thread.name
                             ))
                             .color(0x58_65F2),
                     )
                     .components(vec![CreateActionRow::Buttons(vec![
-                        CreateButton::new(format!(
-                            "{CONFIRM_PREFIX}{}:{channel_id}:{actor}",
-                            destination.key()
-                        ))
+                        CreateButton::new(format!("{CONFIRM_PREFIX}{channel_id}:{actor}"))
                             .label("Move post")
                             .style(ButtonStyle::Primary),
-                        CreateButton::new(format!(
-                            "{CANCEL_PREFIX}{}:{channel_id}:{actor}",
-                            destination.key()
-                        ))
+                        CreateButton::new(format!("{CANCEL_PREFIX}{channel_id}:{actor}"))
                             .label("Cancel")
                             .style(ButtonStyle::Secondary),
                     ])])
@@ -189,10 +113,6 @@ pub async fn component(
     } else {
         return Ok(());
     };
-    let (destination, payload) = payload
-        .split_once(':')
-        .context("move-to-community destination is malformed")?;
-    let destination = Destination::parse(destination)?;
     let (channel, actor) = payload
         .split_once(':')
         .context("move-to-community confirmation is malformed")?;
@@ -242,15 +162,7 @@ pub async fn component(
             ),
         )
         .await?;
-    let thread = match validate_request(
-        ctx,
-        channel_id,
-        component.member.as_ref(),
-        state,
-        destination,
-    )
-    .await
-    {
+    let thread = match validate_request(ctx, channel_id, component.member.as_ref(), state).await {
         Ok(thread) => thread,
         Err(error) => {
             component
@@ -259,13 +171,10 @@ pub async fn component(
             return Ok(());
         }
     };
-    match move_post(ctx, thread, state, destination).await {
+    match move_post(ctx, thread, state).await {
         Ok(destination_url) => {
             component
-                .edit_response(
-                    &ctx.http,
-                    success_response(destination.label(), &destination_url),
-                )
+                .edit_response(&ctx.http, success_response(&destination_url))
                 .await?;
             Ok(())
         }
@@ -276,13 +185,8 @@ pub async fn component(
     }
 }
 
-async fn move_post(
-    ctx: &Context,
-    thread: GuildChannel,
-    state: &State,
-    destination_kind: Destination,
-) -> Result<String> {
-    let (source_config, destination_config) = coolify_forums(state, destination_kind)?;
+async fn move_post(ctx: &Context, thread: GuildChannel, state: &State) -> Result<String> {
+    let (source_config, destination_config) = coolify_forums(state)?;
 
     let bot_id = state
         .user_id
@@ -294,8 +198,7 @@ async fn move_post(
     if messages.is_empty() {
         anyhow::bail!("support post has no messages from its owner");
     }
-    let mut payload =
-        copy::prepare(owner, &messages, destination_kind.starter_destination()).await?;
+    let mut payload = copy::prepare(owner, &messages).await?;
     let extra_attachments = payload
         .attachments
         .split_off(payload.attachments.len().min(10));
@@ -310,16 +213,14 @@ async fn move_post(
             ),
         )
         .await
-        .with_context(|| format!("failed to create {} post", destination_kind.label()))?;
+        .context("failed to create Community Support post")?;
     let destination = created.id;
     let copied = async {
         copy::send_remainder(ctx, destination, payload.remaining, &extra_attachments).await?;
-        if matches!(destination_kind, Destination::CommunitySupport) {
-            destination
-                .send_message(&ctx.http, presentation::guidance())
-                .await
-                .context("failed to send Community Support guidance")?;
-        }
+        destination
+            .send_message(&ctx.http, presentation::guidance())
+            .await
+            .context("failed to send Community Support guidance")?;
         post_owners::remember(&state.database, destination, owner).await?;
         Result::<()>::Ok(())
     }
@@ -337,7 +238,7 @@ async fn move_post(
         .id
         .send_message(
             &ctx.http,
-            presentation::source_notice(owner, destination_kind.label(), &destination_url),
+            presentation::source_notice(owner, &destination_url),
         )
         .await
     {
@@ -354,11 +255,11 @@ async fn move_post(
         .edit_thread(
             &ctx.http,
             EditThread::new()
-                .name(moved_name(&thread.name, destination_kind.label()))
+                .name(moved_name(&thread.name))
                 .applied_tags(tags)
                 .locked(true)
                 .archived(true)
-                .audit_log_reason(destination_kind.audit_reason()),
+                .audit_log_reason("Moved Coolify post to Community Support"),
         )
         .await
     {
@@ -376,21 +277,13 @@ async fn validate_request(
     channel_id: ChannelId,
     member: Option<&Member>,
     state: &State,
-    destination: Destination,
 ) -> Result<GuildChannel> {
     if !has_authorized_role(member, state)? {
         bail!("You are not authorized to move this post.");
     }
-    let (source_config, _) = coolify_forums(state, destination)?;
+    let (source_config, _) = coolify_forums(state)?;
     let Some(thread) = source_thread(ctx, channel_id, source_config).await? else {
-        bail!(
-            "This command can only be used inside a Coolify {} post.",
-            if matches!(destination, Destination::CommunitySupport) {
-                "Support"
-            } else {
-                "Community Support"
-            }
-        );
+        bail!("This command can only be used inside a Coolify Support post.");
     };
     if source_config.ignores_post(thread.id) {
         bail!("This pinned conversation cannot be moved.");
@@ -401,7 +294,7 @@ async fn validate_request(
     Ok(thread)
 }
 
-fn coolify_forums(state: &State, destination: Destination) -> Result<(&ForumConfig, &ForumConfig)> {
+fn coolify_forums(state: &State) -> Result<(&ForumConfig, &ForumConfig)> {
     let coolify = state
         .config
         .products
@@ -409,19 +302,12 @@ fn coolify_forums(state: &State, destination: Destination) -> Result<(&ForumConf
         .context("products.coolify is not configured")?;
     let source = coolify
         .forums
-        .get(destination.source_key())
-        .with_context(|| {
-            format!(
-                "products.coolify.forums.{} is not configured",
-                destination.source_key()
-            )
-        })?;
-    let destination = coolify.forums.get(destination.key()).with_context(|| {
-        format!(
-            "products.coolify.forums.{} is not configured",
-            destination.key()
-        )
-    })?;
+        .get("support")
+        .context("products.coolify.forums.support is not configured")?;
+    let destination = coolify
+        .forums
+        .get("community_support")
+        .context("products.coolify.forums.community_support is not configured")?;
     Ok((source, destination))
 }
 
@@ -456,11 +342,11 @@ fn has_authorized_role(member: Option<&Member>, state: &State) -> Result<bool> {
     Ok(member.is_some_and(|member| member.roles.contains(&role)))
 }
 
-fn moved_name(original: &str, destination: &str) -> String {
-    let prefix = format!("[Moved to {destination}] ");
-    let remaining = 100usize.saturating_sub(prefix.chars().count());
+fn moved_name(original: &str) -> String {
+    const PREFIX: &str = "[Moved to Community] ";
+    let remaining = 100usize.saturating_sub(PREFIX.chars().count());
     format!(
-        "{prefix}{}",
+        "{PREFIX}{}",
         original.chars().take(remaining).collect::<String>()
     )
 }
@@ -490,12 +376,12 @@ async fn context_error(
     Ok(())
 }
 
-fn success_response(destination: &str, destination_url: &str) -> EditInteractionResponse {
+fn success_response(destination_url: &str) -> EditInteractionResponse {
     EditInteractionResponse::new().embed(
         CreateEmbed::new()
             .title("Post Moved")
             .description(format!(
-                "The post was moved to [{destination}]({destination_url})."
+                "The post was moved to [Community Support]({destination_url})."
             ))
             .color(0x57_F287),
     )

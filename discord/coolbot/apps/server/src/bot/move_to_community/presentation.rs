@@ -22,15 +22,15 @@ pub fn guidance() -> CreateMessage {
     )
 }
 
-pub fn source_notice(owner: UserId, destination: &str, destination_url: &str) -> CreateMessage {
+pub fn source_notice(owner: UserId, destination_url: &str) -> CreateMessage {
     CreateMessage::new()
         .content(format!("Hey <@{owner}>!"))
         .allowed_mentions(CreateAllowedMentions::new().users([owner]))
         .embed(
             CreateEmbed::new()
-                .title(format!("Moved to {destination}"))
+                .title("Moved to Community Support")
                 .description(format!(
-                    "This post was moved to {destination}. Please continue the conversation [in the new post]({destination_url})."
+                    "This post was moved to Community Support. Please continue the conversation [in the new post]({destination_url})."
                 ))
                 .color(0x57_F287),
         )
