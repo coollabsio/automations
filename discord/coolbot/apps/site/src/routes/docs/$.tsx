@@ -10,7 +10,7 @@ import { staticFunctionMiddleware } from '@tanstack/start-static-server-function
 import { useFumadocsLoader } from 'fumadocs-core/source/client';
 import { Suspense, use } from 'react';
 import { useMDXComponents } from '@/components/mdx';
-import { ThemeToggle } from '@/components/theme-toggle';
+import { DocsSidebarTools } from '@/components/docs-sidebar-tools';
 
 export const Route = createFileRoute('/docs/$')({
   component: Page,
@@ -57,7 +57,7 @@ function Page() {
   const { pageTree, path, markdownUrl } = useFumadocsLoader(Route.useLoaderData());
   const options = baseOptions();
   return (
-    <DocsLayout {...options} nav={{ ...options.nav, mode: 'top' }} sidebar={{ banner: <ThemeToggle /> }} links={[]} tree={pageTree}>
+    <DocsLayout {...options} nav={{ ...options.nav, mode: 'top' }} searchToggle={{ enabled: false }} sidebar={{ banner: <DocsSidebarTools /> }} links={[]} tree={pageTree}>
       <Link to={markdownUrl} hidden />
       <Suspense><Content path={path} markdownUrl={markdownUrl} /></Suspense>
     </DocsLayout>
