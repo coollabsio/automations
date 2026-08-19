@@ -28,10 +28,10 @@ import './App.css'
 function App() {
   const [auth, setAuth] = useState<AuthSession | null>(null)
   const [sidebarOpen, setSidebarOpen] = useState(false)
-  const [path, setPath] = useState(window.location.pathname)
+  const [path, setPath] = useState(dashboardPath())
 
   useEffect(() => {
-    const updatePath = () => setPath(window.location.pathname)
+    const updatePath = () => setPath(dashboardPath())
     window.addEventListener('popstate', updatePath)
     return () => window.removeEventListener('popstate', updatePath)
   }, [])
@@ -52,11 +52,11 @@ function App() {
 
   async function logout() {
     await fetch('/api/auth/logout', { method: 'POST' })
-    window.location.assign('/')
+    window.location.assign('/dashboard/')
   }
 
   function navigate(nextPath: string) {
-    window.history.pushState({}, '', nextPath)
+    window.history.pushState({}, '', `/dashboard${nextPath === '/' ? '/' : nextPath}`)
     setPath(nextPath)
     setSidebarOpen(false)
   }
@@ -89,6 +89,12 @@ function App() {
       {isAccess ? <AccessPage path={path} onNavigate={navigate} /> : isDeveloperReviews ? <DeveloperReviewsPage path={path} onNavigate={navigate} /> : isWorkflows ? <WorkflowsPage path={path} onNavigate={navigate} /> : isKnowledgeBase ? <KnowledgeBasePage path={path} onNavigate={navigate} /> : isPaging ? <PagingPage path={path} onNavigate={navigate} /> : isLogs ? <LogsPage path={path} onNavigate={navigate} /> : isMessages ? <MessagesPage path={path} onNavigate={navigate} /> : isModeration ? <ModerationPage path={path} onNavigate={navigate} /> : isSensitiveScanner ? <SensitiveScannerPage path={path} onNavigate={navigate} /> : isModmail ? <ModmailPage path={path} onNavigate={navigate} /> : isHoneypot ? <HoneypotPage path={path} onNavigate={navigate} /> : isVerification ? <VerificationPage path={path} onNavigate={navigate} /> : isSelfRoles ? <SelfRolesPage path={path} onNavigate={navigate} /> : isSettings ? <SettingsPage path={path} onNavigate={navigate} /> : isStats ? <StatsPage /> : isCommands ? <CommandsPage /> : isDatabase ? <DatabasePage path={path} onNavigate={navigate} /> : isMembers ? <MembersPage /> : isContributors ? <ContributorsPage path={path} onNavigate={navigate} /> : postId ? <PostDetailsPage postId={postId} onNavigate={navigate} /> : isPosts ? <PostsPage onNavigate={navigate} /> : <OverviewPage userName={auth.user?.displayName} onNavigate={navigate} />}
     </AppShell>
   )
+}
+
+function dashboardPath() {
+  const path = window.location.pathname
+  if (path === '/dashboard' || path === '/dashboard/') return '/'
+  return path.startsWith('/dashboard/') ? path.slice('/dashboard'.length) : path
 }
 
 export default App

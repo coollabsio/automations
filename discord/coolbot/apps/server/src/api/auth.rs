@@ -107,7 +107,7 @@ async fn login(State(state): State<Arc<BotState>>) -> Response {
         }
         Err(error) => {
             tracing::error!(%error, "Discord OAuth login could not start");
-            Redirect::temporary("/?auth_error=configuration").into_response()
+            Redirect::temporary("/dashboard/?auth_error=configuration").into_response()
         }
     }
 }
@@ -160,7 +160,7 @@ async fn callback(
     let result = complete_login(&state, &headers, query).await;
     let mut response = match result {
         Ok(token) => {
-            let mut response = Redirect::to("/").into_response();
+            let mut response = Redirect::to("/dashboard/").into_response();
             append_cookie(
                 &mut response,
                 &cookie(
@@ -174,7 +174,7 @@ async fn callback(
         }
         Err(error) => {
             tracing::warn!(%error, "Discord dashboard login rejected");
-            Redirect::to("/?auth_error=denied").into_response()
+            Redirect::to("/dashboard/?auth_error=denied").into_response()
         }
     };
     append_cookie(&mut response, &clear_cookie(OAUTH_STATE_COOKIE, &state));
