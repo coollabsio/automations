@@ -347,6 +347,14 @@ async fn authenticate(state: &BotState, headers: &HeaderMap) -> Result<Option<Se
 }
 
 async fn ensure_authorized(state: &BotState, user_id: UserId) -> Result<()> {
+    if !state
+        .config
+        .dashboard_auth
+        .allowed_user_ids()?
+        .contains(&user_id)
+    {
+        bail!("Discord user is not allowed to access the dashboard");
+    }
     let member = state
         .guild_id
         .member(&state.dashboard_context()?.http, user_id)
