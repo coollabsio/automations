@@ -117,6 +117,10 @@ pub async fn serve(state: Arc<State>) -> Result<()> {
         ServeDir::new("public/dashboard").fallback(ServeFile::new("public/dashboard/index.html"));
     let website = ServeDir::new("public/site").fallback(ServeFile::new("public/site/_shell.html"));
     let app = Router::new()
+        .route(
+            "/health",
+            get(|| async { axum::http::StatusCode::NO_CONTENT }),
+        )
         .merge(auth::routes())
         .merge(protected)
         .nest_service("/dashboard", dashboard)
