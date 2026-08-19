@@ -170,22 +170,15 @@ export function FeatureGrid() {
 export function DashboardPreview() {
   return (
     <Spotlight className="relative z-10 mx-auto mt-10 max-w-4xl sm:mt-14">
-      <div className="glow-card glow-card--subtle relative overflow-hidden rounded-2xl bg-fd-card" style={{ border: '6px solid color-mix(in oklab, var(--color-fd-border) 60%, transparent)', boxShadow: '0 12px 30px -14px rgb(0 0 0 / 0.3)' }}>
-        <div className="grid aspect-[16/9] grid-cols-[26%_1fr] bg-[#090909] text-left">
-          <aside className="border-r border-white/8 bg-[#111] p-4">
-            <div className="flex items-center gap-2 text-xs font-semibold text-white"><span className="size-5 rounded-md lp-grad-bg" /> Coolbot</div>
-            <div className="mt-8 space-y-2">{['Overview', 'Support posts', 'Workflows', 'Members', 'Bot stats'].map((item, index) => <div key={item} className={`rounded-md px-3 py-2 text-[10px] ${index === 0 ? 'bg-white/8 text-white' : 'text-white/45'}`}>{item}</div>)}</div>
-          </aside>
-          <div className="p-5 sm:p-7">
-            <div className="text-sm font-semibold text-white">Community overview</div>
-            <div className="mt-1 text-[9px] text-white/35">Live operations across the coolLabs community</div>
-            <div className="mt-6 grid grid-cols-3 gap-3">{['Active posts', 'Members', 'Events today'].map((item, index) => <div key={item} className="rounded-lg border border-white/8 bg-white/[0.025] p-3"><div className="text-[8px] text-white/35">{item}</div><div className="mt-2 text-lg font-medium text-white">{[24, '129K', '8.4K'][index]}</div></div>)}</div>
-            <div className="mt-3 rounded-lg border border-white/8 bg-white/[0.025] p-4">
-              <div className="text-[9px] font-medium text-white/80">Support posts</div>
-              <div className="mt-5 flex h-24 items-end gap-2">{[30, 48, 38, 70, 58, 84, 62, 92, 72, 88, 65, 78].map((height, index) => <span key={index} className="flex-1 rounded-t-sm bg-gradient-to-t from-violet-700/25 to-violet-400/80" style={{ height: `${height}%` }} />)}</div>
-            </div>
-          </div>
-        </div>
+      <div className="glow-card glow-card--subtle relative overflow-hidden rounded-2xl bg-fd-card" style={{ boxShadow: '0 12px 30px -14px rgb(0 0 0 / 0.3)' }}>
+        <img
+          src="/images/coolbot-dashboard.jpg"
+          alt="Coolbot dashboard showing member verification attempts"
+          width="1568"
+          height="882"
+          className="block aspect-[16/9] w-full object-cover"
+          decoding="async"
+        />
       </div>
     </Spotlight>
   );
