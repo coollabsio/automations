@@ -27,7 +27,7 @@
     "authorized_role_id": "1334113037933613118"
   },
   "dashboard_auth": {
-    "enabled": false,
+    "enabled": true,
     "redirect_uri": "http://localhost:5173/api/auth/callback",
     "allowed_user_ids": ["589480400850780170"],
     "idle_hours": 720,
