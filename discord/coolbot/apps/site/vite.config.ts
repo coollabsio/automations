@@ -7,7 +7,7 @@ import { nitro } from 'nitro/vite';
 
 export default defineConfig({
   server: {
-    port: 3000,
+    port: 5174,
   },
   plugins: [
     fumadocsMdx(),
@@ -24,6 +24,12 @@ export default defineConfig({
       pages: [
         {
           path: '/docs',
+        },
+        {
+          path: '/terms',
+        },
+        {
+          path: '/privacy',
         },
         {
           path: '/api/search',
