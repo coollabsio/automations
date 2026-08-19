@@ -86,18 +86,14 @@ function Home() {
               <p className="mt-4 text-sm leading-6">Support, moderation, member safety, and community operations for the official coolLabs Discord server.</p>
               <div className="mt-5"><DashboardButton compact /></div>
             </div>
-            <div className="grid grid-cols-2 gap-8 sm:grid-cols-3">
+            <div className="grid grid-cols-2 gap-8">
               <div>
                 <h3 className="text-xs font-semibold uppercase tracking-wide text-fd-foreground">Product</h3>
-                <ul className="mt-4 flex flex-col gap-2.5"><li><Link to="/docs/$" params={{ _splat: '' }} className={footerLink}>Documentation</Link></li><li><a href="https://coollabs.io/discord" target="_blank" rel="noreferrer" className={footerLink}>Discord community</a></li></ul>
+                <ul className="mt-4 flex flex-col gap-2.5"><li><Link to="/docs/$" params={{ _splat: '' }} className={footerLink}>Documentation</Link></li><li><a href="https://coollabs.io/discord" target="_blank" rel="noreferrer" className={footerLink}>Discord community</a></li><li><Link to="/terms" className={footerLink}>Terms of Service</Link></li><li><Link to="/privacy" className={footerLink}>Privacy Policy</Link></li></ul>
               </div>
               <div>
                 <h3 className="text-xs font-semibold uppercase tracking-wide text-fd-foreground">coolLabs</h3>
                 <ul className="mt-4 flex flex-col gap-2.5"><li><a href="https://coollabs.io" target="_blank" rel="noreferrer" className={footerLink}>Website</a></li><li><a href="https://github.com/coollabsio" target="_blank" rel="noreferrer" className={footerLink}>GitHub</a></li><li><a href="https://coolify.io" target="_blank" rel="noreferrer" className={footerLink}>Coolify</a></li></ul>
-              </div>
-              <div>
-                <h3 className="text-xs font-semibold uppercase tracking-wide text-fd-foreground">Legal</h3>
-                <ul className="mt-4 flex flex-col gap-2.5"><li><Link to="/terms" className={footerLink}>Terms of Service</Link></li><li><Link to="/privacy" className={footerLink}>Privacy Policy</Link></li></ul>
               </div>
             </div>
           </div>
