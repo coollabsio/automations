@@ -38,7 +38,6 @@ pub struct DashboardAuthConfig {
     pub enabled: bool,
     pub redirect_uri: Option<String>,
     allowed_user_ids: Vec<String>,
-    allowed_role_ids: Vec<String>,
     pub idle_hours: u64,
     pub max_days: u64,
 }
@@ -49,9 +48,8 @@ impl Default for DashboardAuthConfig {
             enabled: false,
             redirect_uri: None,
             allowed_user_ids: Vec::new(),
-            allowed_role_ids: Vec::new(),
-            idle_hours: 12,
-            max_days: 7,
+            idle_hours: 720,
+            max_days: 90,
         }
     }
 }
@@ -61,13 +59,6 @@ impl DashboardAuthConfig {
         self.allowed_user_ids
             .iter()
             .map(|id| parse_id(id, "dashboard_auth.allowed_user_ids").map(UserId::new))
-            .collect()
-    }
-
-    pub fn allowed_role_ids(&self) -> Result<Vec<RoleId>> {
-        self.allowed_role_ids
-            .iter()
-            .map(|id| parse_id(id, "dashboard_auth.allowed_role_ids").map(RoleId::new))
             .collect()
     }
 }
@@ -575,15 +566,12 @@ impl Config {
         self.logging.error_thread_id()?;
         self.authorization.authorized_role_id()?;
         if self.dashboard_auth.enabled {
-            if self.dashboard_auth.allowed_user_ids.is_empty()
-                || self.dashboard_auth.allowed_role_ids.is_empty()
-            {
+            if self.dashboard_auth.allowed_user_ids.is_empty() {
                 bail!(
-                    "dashboard_auth.allowed_user_ids and allowed_role_ids cannot be empty when authentication is enabled"
+                    "dashboard_auth.allowed_user_ids cannot be empty when authentication is enabled"
                 );
             }
             self.dashboard_auth.allowed_user_ids()?;
-            self.dashboard_auth.allowed_role_ids()?;
             let redirect_uri = self.dashboard_auth.redirect_uri.as_deref().context(
                 "dashboard_auth.redirect_uri is required when authentication is enabled",
             )?;

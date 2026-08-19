@@ -30,9 +30,8 @@
     "enabled": false,
     "redirect_uri": null,
     "allowed_user_ids": ["589480400850780170"],
-    "allowed_role_ids": ["1334113037933613118"],
-    "idle_hours": 12,
-    "max_days": 7
+    "idle_hours": 720,
+    "max_days": 90
   },
   "private_details": {
     "channel_id": "1451459250936086578"

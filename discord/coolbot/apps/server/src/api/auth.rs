@@ -363,10 +363,6 @@ async fn ensure_authorized(state: &BotState, user_id: UserId) -> Result<()> {
     if member.user.bot {
         bail!("Discord bot accounts cannot use the dashboard");
     }
-    let roles = state.config.dashboard_auth.allowed_role_ids()?;
-    if !member.roles.iter().any(|role| roles.contains(role)) {
-        bail!("Discord member does not have a dashboard access role");
-    }
     Ok(())
 }
 
