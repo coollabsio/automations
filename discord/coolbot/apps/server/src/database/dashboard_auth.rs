@@ -119,12 +119,18 @@ pub async fn active_sessions(database: &SqlitePool) -> Result<Vec<ManagedSession
         .await?)
 }
 
-pub async fn delete_user_sessions(database: &SqlitePool, user_id: &str) -> Result<u64> {
-    Ok(
-        sqlx::query("DELETE FROM dashboard_sessions WHERE user_id = ?")
-            .bind(user_id)
-            .execute(database)
-            .await?
-            .rows_affected(),
+pub async fn delete_user_sessions(
+    database: &SqlitePool,
+    user_id: &str,
+    except_token_hash: Option<&str>,
+) -> Result<u64> {
+    Ok(sqlx::query(
+        "DELETE FROM dashboard_sessions WHERE user_id = ? AND (? IS NULL OR token_hash != ?)",
     )
+    .bind(user_id)
+    .bind(except_token_hash)
+    .bind(except_token_hash)
+    .execute(database)
+    .await?
+    .rows_affected())
 }

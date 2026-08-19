@@ -121,23 +121,9 @@ pub async fn revoke_user_sessions(
     Path(user_id): Path<String>,
 ) -> Response {
     let current_user = super::auth::current_session_hash(&state, &headers);
-    let sessions = match dashboard_auth::active_sessions(&state.database).await {
-        Ok(sessions) => sessions,
-        Err(error) => {
-            tracing::error!(%error, "Dashboard sessions could not be loaded for revocation");
-            return StatusCode::INTERNAL_SERVER_ERROR.into_response();
-        }
-    };
-    if sessions.iter().any(|session| {
-        session.user_id == user_id && current_user.as_deref() == Some(&session.token_hash)
-    }) {
-        return (
-            StatusCode::CONFLICT,
-            "Use sign out to end your current session",
-        )
-            .into_response();
-    }
-    match dashboard_auth::delete_user_sessions(&state.database, &user_id).await {
+    match dashboard_auth::delete_user_sessions(&state.database, &user_id, current_user.as_deref())
+        .await
+    {
         Ok(_) => {
             state.notify_access_update();
             StatusCode::NO_CONTENT.into_response()
