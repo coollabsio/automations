@@ -1,76 +1,81 @@
 ---
 title: Commands
-description: Application commands, context commands, authorization, and synchronization.
+description: Every Coolbot and Modmail application command, its access level, and where it can be used.
 icon: Slash
 ---
 
 # Commands
 
-Coolbot uses Discord application commands. Legacy prefix commands are intentionally unsupported, so ordinary messages cannot accidentally invoke administrative behavior.
+Coolbot uses Discord application commands. Prefix commands are intentionally unsupported, so ordinary messages cannot accidentally invoke bot actions.
 
-## Command types
+## Coolbot commands
 
-Coolbot exposes two kinds of commands:
+Type `/` in Discord to find slash commands. Commands that modify posts, contact developers, move content, or change moderation state require the configured authorized role.
 
-- **Slash commands** appear when you type `/` in Discord. They are used when the moderator needs options, structured input, or a modal.
-- **Message context commands** appear under **Apps** when a moderator right-clicks a message. They are used when the selected message is the natural input to a workflow.
+| Command | Access | Where | What it does |
+| --- | --- | --- | --- |
+| `/ping` | Everyone | Server | Shows gateway, Discord REST, and event-processing latency with uptime, session age, reconnects, environment, and version. |
+| `/lock-post` | Moderators | Product forum posts | Locks the current post without archiving it. |
+| `/close-post` | Moderators | Product forum posts | Closes and archives the current post without locking it. |
+| `/lock-close` | Moderators | Product forum posts | Locks and closes the current post in one action. |
+| `/solved` | Moderators | Product forum posts | Marks the current post as solved and applies the configured solved-tag workflow. |
+| `/suggest-to-solve-the-post` | Moderators | Product forum posts | Asks the post owner to mark the post as solved. Automatic suggestions use a separate cooldown. |
+| `/set-post-owner owner` | Moderators | Product forum posts | Assigns the selected Discord member as the support-post owner when Coolbot cannot determine one automatically. |
+| `/incomplete-post` | Moderators | Product forum posts | Requests the missing information required to continue helping the post owner. |
+| `/move-to-community-support` | Moderators | Coolify support posts | Recreates the post owner's messages in the Coolify community-support forum and closes the original post. |
+| `/needs-dev-review` | Moderators | Supported product forum posts | Collects the required details and escalates the post to the configured developer-review destination. |
+| `/request-private-details` | Moderators | Product forum posts | Privately asks a selected participant for sensitive details and forwards the submission to the private team channel. |
+| `/doc-search query` | Moderators | Product forum posts | Searches the configured product documentation and lets the moderator select a guide to send. |
+| `/docs-db-sync` | Moderators | Server | Immediately synchronizes all enabled product documentation indexes. |
+| `/page title description priority` | Moderators | Any server channel | Sends a priority page through ntfy and posts its acknowledgement in the source channel. |
+| `/sensitive-ignore scope duration [user]` | Moderators | Scanned channels | Excludes the current channel, post, or selected user from sensitive-information scanning for one hour, one day, seven days, or indefinitely. |
+| `/contributors-db-sync` | Moderators | Server | Immediately synchronizes contributors from every enabled GitHub repository. |
 
-For example, **Move to support** creates a product support post from an existing conversation, while `/move-to-community-support` moves an existing Coolify support post into the community-support forum.
+Square brackets indicate an optional argument. Discord presents the accepted values for `priority`, `scope`, and `duration`, so they do not need to be typed manually.
 
-## Authorization
+## Message context command
 
-Commands that change support posts, contact developers, request private details, move content, or perform moderation work require the configured authorized role. Some workflows may apply a more specific role defined by that feature.
+Right-click a Discord message, open **Apps**, and select the command.
 
-Authorization is checked when the interaction runs. Showing a command in Discord does not by itself grant permission to use it.
+| Command | Access | Where | What it does |
+| --- | --- | --- | --- |
+| **Move to support** | Moderators | Configured source channels | Collects the selected user's messages from the conversation and creates a support post in the product forum selected by the moderator. |
 
-An unauthorized attempt receives a clear response. It is treated as expected user behavior rather than an operational bot error.
+**Move to support** creates a new support post from a conversation. It is different from `/move-to-community-support`, which moves an existing Coolify support post to the community-support forum.
 
-## Interaction acknowledgements
+## Modmail commands
 
-Discord requires interactions to be acknowledged quickly. Work that may require message collection, forum creation, webhook setup, uploads, or network requests first updates the interaction with a progress state.
+Modmail is a separate Discord application in the same Coolbot process. Its commands are available only when Modmail is enabled.
 
-Examples include:
+| Command | Access | Where | What it does |
+| --- | --- | --- | --- |
+| `/modmail-attachment file [message]` | Modmail moderators | Open Modmail tickets | Sends an attachment, with an optional message, to the member without revealing the responding moderator. |
+| `/modmail-unblacklist user` | Modmail moderators | Server | Removes the selected member from the Modmail blacklist. |
 
-- Collecting a post owner's messages before moving a post.
-- Creating a support post from a conversation.
-- Sending a page through ntfy.
-- Loading eligible thread members for a developer-information request.
+Text-only replies, ticket closure, and blacklisting are handled through the controls attached to the latest inbound Modmail message rather than separate slash commands.
 
-The final interaction is edited with the result, and dashboard actions also provide a toast or confirmation state.
+## Authorization behavior
 
-## Modals and selections
+Authorization is checked when an interaction runs. Seeing a command in Discord does not grant permission to use it.
 
-Commands use Discord modals when free-form details are required and select menus when the available choices come from configuration. Selection steps are kept stateless where Discord custom IDs contain enough information to continue after a restart.
-
-Private-detail and Modmail submissions acknowledge the interaction before forwarding content so a successful Discord action does not later appear as an **Unknown interaction** failure.
+An unauthorized attempt receives a clear response and is treated as expected user behavior, not as an operational bot error. Modmail uses its own configured moderator role; Coolbot commands use the main authorized role unless a workflow requires a more specific configured role.
 
 ## Command synchronization
 
-Coolbot does not overwrite the guild command list on every startup. It builds the desired definitions, compares them with the registered guild commands, and only sends an update when the definitions differ.
+Coolbot does not overwrite guild commands on every startup. It compares the desired definitions with the commands already registered in Discord and updates them only when they differ.
 
-This avoids unnecessary Discord REST calls and reduces the chance of command-registration rate limits during development restarts.
-
-Set `commands.sync` in the active JSON configuration to control synchronization. Production can reuse the existing commands until a real definition change needs to be published.
-
-## Context-command behavior
-
-A context command always receives the selected Discord message. Coolbot then validates the message location and workflow requirements before doing any work.
-
-**Move to support** is intentionally different from **Move to community support**:
-
-- **Move to support** collects a user's conversation and creates a new support post.
-- **Move to community support** remains a slash command for moving an existing forum post.
+Set `commands.sync` in the active JSON configuration to control synchronization. When synchronization is disabled, Discord continues using the definitions that are already registered.
 
 ## Troubleshooting
 
 ### A new command is missing
 
-Confirm command synchronization is enabled, restart once, and check the command synchronization log. Discord clients may briefly cache the old command list.
+Confirm `commands.sync` is enabled, restart Coolbot once, and check the command synchronization log. Discord clients may briefly cache the previous command list.
 
 ### Discord says the application did not respond
 
-Check the error-log thread and server logs. This normally means the interaction could not be acknowledged before Discord's deadline or Discord rejected the response body.
+Check the error-log thread and server logs. This usually means the interaction could not be acknowledged before Discord's deadline or Discord rejected the response.
 
 ### A moderator is denied
 
-Confirm they currently hold the configured authorization role in the configured guild. Cached Discord client UI does not override the server-side role check.
+Confirm the moderator currently has the authorized role for that application. Coolbot and Modmail use separate configured role IDs.

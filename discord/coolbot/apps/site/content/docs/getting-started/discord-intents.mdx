@@ -1,0 +1,73 @@
+---
+title: Discord gateway intents
+description: The gateway intents Coolbot requires, which ones are privileged, and how to enable them.
+icon: Discord
+---
+
+# Discord gateway intents
+
+Discord gateway intents control which events an application receives. Coolbot requests four intents. Two are privileged and must be enabled for the Coolbot application in the Discord developer portal.
+
+## Required Coolbot intents
+
+| Intent | Privileged | Why Coolbot needs it |
+| --- | --- | --- |
+| **Guilds** | No | Receives server, channel, thread, and role events used throughout Coolbot. |
+| **Guild Members** | Yes | Receives member lifecycle events, tracks joins and departures, and supports workflows that depend on server membership. |
+| **Guild Messages** | No | Receives messages, deletions, and forum-post activity in server channels. |
+| **Message Content** | Yes | Reads message text for support automation, bot mentions, solved suggestions, moderation rules, and sensitive-information scanning. |
+
+Coolbot does not request **Guild Presences**. Online status and activity updates are not required by its workflows.
+
+## Enable the privileged intents
+
+Enable privileged intents on the **Coolbot** Discord application, not the Modmail application:
+
+1. Open the [Discord developer portal](https://discord.com/developers/applications).
+2. Select the Coolbot application used by the active environment.
+3. Open **Bot** in the application sidebar.
+4. Find **Privileged Gateway Intents**.
+5. Enable **Server Members Intent**.
+6. Enable **Message Content Intent**.
+7. Save the changes, then restart Coolbot.
+
+Both switches are required. If either intent is unavailable, Discord may reject the gateway connection or Coolbot may not receive the events required by member and message workflows.
+
+## Modmail intents
+
+Modmail uses a separate Discord application and requests only:
+
+| Intent | Privileged | Why Modmail needs it |
+| --- | --- | --- |
+| **Guilds** | No | Registers and handles Modmail commands in the configured server. |
+| **Direct Messages** | No | Receives direct messages used to create and continue Modmail tickets. |
+
+Modmail does not require privileged gateway intents. Discord delivers direct-message content through the direct-message event without enabling **Message Content Intent** for the Modmail application.
+
+## Check intent access
+
+Open **Dashboard → Bot → Configuration** and find **Discord gateway intents**. The dashboard lists each required Coolbot intent with its privileged and required status.
+
+An **Available** status means the running Coolbot connection successfully reached the ready state with the requested intents. **Unverified** means intent access has not yet been confirmed by the current process.
+
+The dashboard reports the intents requested by the running application. The Discord developer portal remains the source of truth for whether each privileged toggle is enabled.
+
+## When Discord approval is required
+
+Discord allows unverified applications to enable privileged intents directly in the developer portal until they reach Discord's verification threshold. Verified applications may need to apply for privileged-intent access before Discord allows those intents in production.
+
+Coolbot is private to the official coolLabs server, but the same Discord application limits still apply. If Discord prevents a required toggle from being enabled, request access through the application's **Bot** page before deploying that application.
+
+## Troubleshooting
+
+### Coolbot exits during gateway startup
+
+Confirm the Coolbot application has **Server Members Intent** and **Message Content Intent** enabled. Also confirm the token belongs to the same application you changed in the developer portal.
+
+### Member or message workflows do not run
+
+Check **Dashboard → Bot → Configuration**, then confirm all four required intents show **Available**. Restart Coolbot after changing a privileged-intent toggle so it creates a new gateway session.
+
+### Modmail works while Coolbot does not
+
+This can be expected when Coolbot is missing a privileged intent. Modmail uses a separate token and does not request privileged gateway intents, so its gateway connection can remain healthy independently.
