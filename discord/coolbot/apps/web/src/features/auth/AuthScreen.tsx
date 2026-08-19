@@ -20,7 +20,7 @@ export function AuthScreen({ error }: { error: string | null }) {
           <h1>Sign in to Coolbot</h1>
           <p>Use your Discord account to access the coolLabs team dashboard.</p>
         </div>
-        {error ? <div className="auth-error">Your Discord account could not be authorized. Make sure you are using an approved coolLabs team account.</div> : null}
+        {error ? <div className="auth-error">Discord login could not be completed. Check that the account is approved and the OAuth application is configured correctly.</div> : null}
         <a className="auth-discord-button" href="/api/auth/login"><DiscordIcon size={18} />Continue with Discord</a>
       </section>
     </main>
