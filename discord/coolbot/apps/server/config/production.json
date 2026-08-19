@@ -1,6 +1,6 @@
 {
   "discord": {
-    "guild_id": "459365938081431553"
+    "guild_id": "1316051128026267730"
   },
   "coolbot": {
     "presence": {
@@ -102,18 +102,188 @@
     "response_timeout_hours": 12
   },
   "verification": {
-    "enabled": false,
-    "channel_id": null,
-    "onboarding_channel_id": null,
+    "enabled": true,
+    "channel_id": "1538266233777168454",
+    "onboarding_channel_id": "1538520794525864007",
     "role_id": "1334112970468491326"
   },
   "self_roles": {
-    "enabled": false,
-    "channel_id": null,
-    "groups": {}
+    "enabled": true,
+    "channel_id": "1539147851844816948",
+    "groups": {
+      "community": {
+        "label": "Community",
+        "roles": {
+          "polls_and_surveys": {
+            "label": "Polls and Surveys",
+            "description": "Notifications for community polls and surveys.",
+            "access_summary": {
+              "type": "notifications",
+              "value": "community polls and surveys"
+            },
+            "role_id": "1273944236567433247"
+          },
+          "updates": {
+            "label": "Community Updates",
+            "description": "Notifications for important coolLabs community updates.",
+            "access_summary": {
+              "type": "notifications",
+              "value": "coolLabs community updates"
+            },
+            "role_id": "1273943874699788421"
+          },
+          "youtube": {
+            "label": "YouTube Notifications",
+            "description": "Notifications when coolLabs founder Andras uploads on YouTube.",
+            "access_summary": {
+              "type": "notifications",
+              "value": "new YouTube uploads from Andras"
+            },
+            "role_id": "1273944389776838696"
+          },
+          "stream": {
+            "label": "Stream Notifications",
+            "description": "Notifications when coolLabs founder Andras streams on Twitch.",
+            "access_summary": {
+              "type": "notifications",
+              "value": "Twitch streams from Andras"
+            },
+            "role_id": "1266305089585283133"
+          }
+        }
+      },
+      "coolify": {
+        "label": "Coolify",
+        "roles": {
+          "self_hosted_user": {
+            "label": "Coolify Self-Hosted User",
+            "description": "Access to channels and resources for self-hosted Coolify users.",
+            "access_summary": {
+              "type": "channel_access",
+              "value": "self-hosted"
+            },
+            "role_id": "1539147892478967838"
+          },
+          "cloud_user": {
+            "label": "Coolify Cloud User",
+            "description": "Access to channels and resources for Coolify Cloud users.",
+            "access_summary": {
+              "type": "channel_access",
+              "value": "Coolify Cloud"
+            },
+            "role_id": "1539148133517365248"
+          },
+          "stable_releases": {
+            "label": "Stable Release Notifications",
+            "description": "Notifications for stable Coolify releases.",
+            "access_summary": {
+              "type": "notifications",
+              "value": "new stable releases"
+            },
+            "role_id": "1539148016416723034"
+          },
+          "development_releases": {
+            "label": "Development Release Notifications",
+            "description": "Notifications for development Coolify releases.",
+            "access_summary": {
+              "type": "notifications",
+              "value": "new development releases"
+            },
+            "role_id": "1539148066815344690"
+          },
+          "socials": {
+            "label": "Coolify Social Notifications",
+            "description": "Notifications for Coolify social updates.",
+            "access_summary": {
+              "type": "notifications",
+              "value": "Coolify social updates"
+            },
+            "role_id": "1535184826179780649"
+          },
+          "cloud_status": {
+            "label": "Cloud Status Notifications",
+            "description": "Notifications for Coolify Cloud status updates.",
+            "access_summary": {
+              "type": "notifications",
+              "value": "Coolify Cloud status updates"
+            },
+            "role_id": "1539148094258679818"
+          }
+        }
+      },
+      "jean": {
+        "label": "Jean",
+        "roles": {
+          "users": {
+            "label": "Jean Users",
+            "description": "Access to channels and resources for Jean users.",
+            "access_summary": {
+              "type": "channel_access",
+              "value": "Jean community"
+            },
+            "role_id": "1539148739304751145"
+          },
+          "releases": {
+            "label": "Jean Release Notifications",
+            "description": "Notifications for new Jean releases.",
+            "access_summary": {
+              "type": "notifications",
+              "value": "new Jean releases"
+            },
+            "role_id": "1539148798327136406"
+          }
+        }
+      },
+      "maxio": {
+        "label": "Maxio",
+        "roles": {
+          "users": {
+            "label": "Maxio Users",
+            "description": "Access to channels and resources for Maxio users.",
+            "access_summary": {
+              "type": "channel_access",
+              "value": "Maxio community"
+            },
+            "role_id": "1481527369888960604"
+          },
+          "stable_releases": {
+            "label": "Maxio Stable Release Notifications",
+            "description": "Notifications for stable Maxio releases.",
+            "access_summary": {
+              "type": "notifications",
+              "value": "new stable Maxio releases"
+            },
+            "role_id": "1539580768899170344"
+          }
+        }
+      },
+      "shoutrrr": {
+        "label": "Shoutrrr",
+        "roles": {
+          "users": {
+            "label": "Shoutrrr Users",
+            "description": "Access to channels and resources for Shoutrrr users.",
+            "access_summary": {
+              "type": "channel_access",
+              "value": "Shoutrrr community"
+            },
+            "role_id": "1539148858624446564"
+          },
+          "releases": {
+            "label": "Shoutrrr Release Notifications",
+            "description": "Notifications for new Shoutrrr releases.",
+            "access_summary": {
+              "type": "notifications",
+              "value": "new Shoutrrr releases"
+            },
+            "role_id": "1539148905873145938"
+          }
+        }
+      }
+    }
   },
   "contributors": {
-    "enabled": true,
+    "enabled": false,
     "role_id": "1451524815709274122",
     "repositories": [
       "coollabsio/coolify",
@@ -169,7 +339,7 @@
     "path": "data/coolbot.db"
   },
   "dashboard_auth": {
-    "enabled": false,
+    "enabled": true,
     "allowed_user_ids": ["589480400850780170"],
     "idle_hours": 720,
     "max_days": 90
