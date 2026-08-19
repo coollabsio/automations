@@ -28,13 +28,13 @@ tasks:
     internal: true
     dir: apps/web
     cmds:
-      - aubr dev
+      - bun run dev
 
   dev:site:
     internal: true
     dir: apps/site
     cmds:
-      - aubr dev
+      - bun run dev
 
   deploy: # (ShadowArcanist stuff)
     desc: Deploy this project using the global CI/CD pipeline

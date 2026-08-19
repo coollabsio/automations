@@ -29,6 +29,7 @@ use axum::{
     Router, middleware,
     routing::{get, post},
 };
+use tower_http::services::{ServeDir, ServeFile};
 use tracing::info;
 
 use crate::bot::State;
@@ -110,14 +111,19 @@ pub async fn serve(state: Arc<State>) -> Result<()> {
             Arc::clone(&state),
             auth::require_auth,
         ));
+    let dashboard =
+        ServeDir::new("public/dashboard").fallback(ServeFile::new("public/dashboard/index.html"));
+    let website = ServeDir::new("public/site").fallback(ServeFile::new("public/site/_shell.html"));
     let app = Router::new()
         .merge(auth::routes())
         .merge(protected)
+        .nest_service("/dashboard", dashboard)
+        .fallback_service(website)
         .with_state(state);
-    let listener = tokio::net::TcpListener::bind("127.0.0.1:3000")
+    let listener = tokio::net::TcpListener::bind("0.0.0.0:3000")
         .await
-        .context("failed to bind dashboard API to 127.0.0.1:3000")?;
-    info!(address = "127.0.0.1:3000", "Dashboard API listening");
+        .context("failed to bind Coolbot HTTP server to 0.0.0.0:3000")?;
+    info!(address = "0.0.0.0:3000", "Coolbot HTTP server listening");
     axum::serve(listener, app)
         .await
         .context("dashboard API server failed")
