@@ -99,8 +99,12 @@ pub async fn run(database: &SqlitePool) -> Result<CleanupStatus> {
             .bind(started_at / 1_000 - REVIEW_RETENTION_SECONDS).execute(&mut *transaction).await?;
         let autoresponse_cooldowns = sqlx::query("DELETE FROM autoresponse_cooldowns WHERE triggered_at < ?")
             .bind(started_at / 1_000 - THIRTY_DAYS_SECONDS).execute(&mut *transaction).await?;
+        let oauth_states = sqlx::query("DELETE FROM dashboard_oauth_states WHERE expires_at <= unixepoch()")
+            .execute(&mut *transaction).await?;
+        let dashboard_sessions = sqlx::query("DELETE FROM dashboard_sessions WHERE expires_at <= unixepoch()")
+            .execute(&mut *transaction).await?;
         transaction.commit().await?;
-        Ok::<u64, sqlx::Error>(metrics.rows_affected() + suggestions.rows_affected() + pages.rows_affected() + members.rows_affected() + logs.rows_affected() + reviews.rows_affected() + documentation.rows_affected() + honeypot.rows_affected() + sensitive_detections.rows_affected() + sensitive_ignores.rows_affected() + contributor_verifications.rows_affected() + autoresponse_activity.rows_affected() + moderation_activity.rows_affected() + autoresponse_cooldowns.rows_affected())
+        Ok::<u64, sqlx::Error>(metrics.rows_affected() + suggestions.rows_affected() + pages.rows_affected() + members.rows_affected() + logs.rows_affected() + reviews.rows_affected() + documentation.rows_affected() + honeypot.rows_affected() + sensitive_detections.rows_affected() + sensitive_ignores.rows_affected() + contributor_verifications.rows_affected() + autoresponse_activity.rows_affected() + moderation_activity.rows_affected() + autoresponse_cooldowns.rows_affected() + oauth_states.rows_affected() + dashboard_sessions.rows_affected())
     }.await;
     match cleanup {
         Ok(rows_removed) => {

@@ -1,3 +1,4 @@
+mod auth;
 mod automation;
 mod commands;
 mod contributors;
@@ -24,7 +25,7 @@ use std::sync::Arc;
 
 use anyhow::{Context, Result};
 use axum::{
-    Router,
+    Router, middleware,
     routing::{get, post},
 };
 use tracing::info;
@@ -32,7 +33,7 @@ use tracing::info;
 use crate::bot::State;
 
 pub async fn serve(state: Arc<State>) -> Result<()> {
-    let app = Router::new()
+    let protected = Router::new()
         .route("/api/stats", get(stats::snapshot))
         .route("/api/overview", get(overview::snapshot))
         .route("/api/messages", get(automation::messages))
@@ -95,6 +96,13 @@ pub async fn serve(state: Arc<State>) -> Result<()> {
             get(database::cleanup_status).post(database::run_cleanup),
         )
         .route("/api/realtime", get(realtime::upgrade))
+        .route_layer(middleware::from_fn_with_state(
+            Arc::clone(&state),
+            auth::require_auth,
+        ));
+    let app = Router::new()
+        .merge(auth::routes())
+        .merge(protected)
         .with_state(state);
     let listener = tokio::net::TcpListener::bind("127.0.0.1:3000")
         .await

@@ -14,6 +14,8 @@ pub struct Config {
     pub commands: CommandConfig,
     pub database: DatabaseConfig,
     pub authorization: AuthorizationConfig,
+    #[serde(default)]
+    pub dashboard_auth: DashboardAuthConfig,
     pub private_details: PrivateDetailsConfig,
     pub paging: PagingConfig,
     pub honeypot: HoneypotConfig,
@@ -28,6 +30,37 @@ pub struct Config {
     #[serde(default)]
     pub self_roles: SelfRolesConfig,
     pub products: BTreeMap<String, ProductConfig>,
+}
+
+#[derive(Clone, Debug, Deserialize)]
+#[serde(default)]
+pub struct DashboardAuthConfig {
+    pub enabled: bool,
+    pub redirect_uri: Option<String>,
+    allowed_role_ids: Vec<String>,
+    pub idle_hours: u64,
+    pub max_days: u64,
+}
+
+impl Default for DashboardAuthConfig {
+    fn default() -> Self {
+        Self {
+            enabled: false,
+            redirect_uri: None,
+            allowed_role_ids: Vec::new(),
+            idle_hours: 12,
+            max_days: 7,
+        }
+    }
+}
+
+impl DashboardAuthConfig {
+    pub fn allowed_role_ids(&self) -> Result<Vec<RoleId>> {
+        self.allowed_role_ids
+            .iter()
+            .map(|id| parse_id(id, "dashboard_auth.allowed_role_ids").map(RoleId::new))
+            .collect()
+    }
 }
 
 #[derive(Clone, Debug, Default, Deserialize)]
@@ -532,6 +565,21 @@ impl Config {
         self.logging.info_thread_id()?;
         self.logging.error_thread_id()?;
         self.authorization.authorized_role_id()?;
+        if self.dashboard_auth.enabled {
+            if self.dashboard_auth.allowed_role_ids.is_empty() {
+                bail!(
+                    "dashboard_auth.allowed_role_ids cannot be empty when authentication is enabled"
+                );
+            }
+            self.dashboard_auth.allowed_role_ids()?;
+            let redirect_uri = self.dashboard_auth.redirect_uri.as_deref().context(
+                "dashboard_auth.redirect_uri is required when authentication is enabled",
+            )?;
+            validate_http_url(redirect_uri, "dashboard_auth.redirect_uri")?;
+            if self.dashboard_auth.idle_hours == 0 || self.dashboard_auth.max_days == 0 {
+                bail!("dashboard authentication session lifetimes must be greater than zero");
+            }
+        }
         self.private_details.channel_id()?;
         self.modmail.forum_channel_id()?;
         self.modmail.authorized_role_id()?;

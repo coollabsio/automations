@@ -45,13 +45,14 @@ use sqlx::SqlitePool;
 use tokio::sync::broadcast;
 use tracing::info;
 
-use crate::config::{Config, Environment, Settings};
+use crate::config::{Config, DashboardAuthSecrets, Environment, Settings};
 
 pub use metrics::StatsSnapshot;
 
 pub struct State {
     pub(crate) config: Config,
     pub(crate) database: SqlitePool,
+    pub(crate) dashboard_auth: DashboardAuthSecrets,
     pub(crate) environment: Environment,
     pub(crate) guild_id: GuildId,
     guild_name: RwLock<Option<String>>,
@@ -118,6 +119,7 @@ pub async fn run(settings: Settings, database: SqlitePool) -> Result<()> {
     let (automation_updates, _) = broadcast::channel(32);
     let state = Arc::new(State {
         database: database.clone(),
+        dashboard_auth: settings.dashboard_auth,
         guild_id: settings.config.discord.guild_id()?,
         guild_name: RwLock::new(None),
         dashboard_context: OnceLock::new(),

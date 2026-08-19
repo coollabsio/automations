@@ -1967,6 +1967,7 @@ version = "5.0.0"
 dependencies = [
  "anyhow",
  "axum",
+ "base64",
  "dotenvy",
  "image",
  "ocrs",
@@ -1976,6 +1977,7 @@ dependencies = [
  "serde",
  "serde_json",
  "serenity",
+ "sha2",
  "sqlx",
  "tokio",
  "tracing",

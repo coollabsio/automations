@@ -4,6 +4,7 @@ pub mod cleanup;
 pub mod closures;
 pub mod command_statistics;
 pub mod contributors;
+pub mod dashboard_auth;
 pub mod developer_reviews;
 pub mod documentation;
 pub mod honeypot;

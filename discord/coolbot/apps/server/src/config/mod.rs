@@ -17,6 +17,7 @@ pub struct Settings {
     pub coolmod_token: String,
     pub config: Config,
     pub paging: PagingSecrets,
+    pub dashboard_auth: DashboardAuthSecrets,
 }
 
 #[derive(Clone)]
@@ -24,6 +25,13 @@ pub struct PagingSecrets {
     pub topic: Option<String>,
     pub response_topic: Option<String>,
     pub access_token: Option<String>,
+}
+
+#[derive(Clone, Default)]
+pub struct DashboardAuthSecrets {
+    pub client_id: Option<String>,
+    pub client_secret: Option<String>,
+    pub session_secret: Option<String>,
 }
 
 impl Settings {
@@ -52,11 +60,35 @@ impl Settings {
             .with_context(|| format!("failed to parse configuration from {path}"))?;
         config.validate()?;
 
+        let dashboard_auth = DashboardAuthSecrets {
+            client_id: optional_env("DISCORD_OAUTH_CLIENT_ID"),
+            client_secret: optional_env("DISCORD_OAUTH_CLIENT_SECRET"),
+            session_secret: optional_env("DASHBOARD_SESSION_SECRET"),
+        };
+        if config.dashboard_auth.enabled
+            && (dashboard_auth.client_id.is_none()
+                || dashboard_auth.client_secret.is_none()
+                || dashboard_auth.session_secret.is_none())
+        {
+            anyhow::bail!(
+                "DISCORD_OAUTH_CLIENT_ID, DISCORD_OAUTH_CLIENT_SECRET, and DASHBOARD_SESSION_SECRET are required when dashboard authentication is enabled"
+            );
+        }
+        if config.dashboard_auth.enabled
+            && dashboard_auth
+                .session_secret
+                .as_deref()
+                .is_some_and(|secret| secret.len() < 32)
+        {
+            anyhow::bail!("DASHBOARD_SESSION_SECRET must contain at least 32 characters");
+        }
+
         Ok(Self {
             environment,
             coolbot_token,
             coolmod_token,
             config,
+            dashboard_auth,
             paging: PagingSecrets {
                 topic: optional_env("NTFY_TOPIC"),
                 response_topic: optional_env("NTFY_RESPONSE_TOPIC"),
