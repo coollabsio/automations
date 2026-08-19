@@ -1,6 +1,6 @@
 import { useRef, useState, type ReactNode } from 'react'
 import { useCloseDropdowns } from '../tables/useCloseDropdowns'
-import { Activity, Alarm, Bolt, BookOpen, Bug, ChevronDown, CodeSquare, Database, EnvelopeRight, FileText, Home, Menu, MessageText, Search, Send, Settings, Shield, ShieldCheck, SidebarLeft, SlashSquare, GemSparkle, UserTag, Users } from 'reicon-react'
+import { Activity, Alarm, Bolt, BookOpen, Bug, ChevronDown, CodeSquare, Database, EnvelopeRight, FileText, Home, Logout, Menu, MessageText, Search, Send, Settings, Shield, ShieldCheck, SidebarLeft, SlashSquare, GemSparkle, UserTag, Users } from 'reicon-react'
 import type { AuthUser } from '../../features/auth/AuthScreen'
 
 const pageDestinations = [
@@ -24,12 +24,13 @@ const pageDestinations = [
   { label: 'Commands', path: '/commands' },
   { label: 'Logs', path: '/logs' },
   { label: 'Database', path: '/database' },
+  { label: 'Access', path: '/access' },
 ] as const
 
 type AppShellProps = {
   children: ReactNode
   path: string
-  activePage: 'Overview' | 'Posts' | 'Developer reviews' | 'Workflows' | 'Knowledge base' | 'Paging' | 'Logs' | 'Messages' | 'Moderation' | 'Sensitive scanner' | 'Modmail' | 'Honeypot' | 'Verification' | 'Self roles' | 'Members' | 'Contributors' | 'Configuration' | 'Stats' | 'Commands' | 'Database'
+  activePage: 'Overview' | 'Posts' | 'Developer reviews' | 'Workflows' | 'Knowledge base' | 'Paging' | 'Logs' | 'Messages' | 'Moderation' | 'Sensitive scanner' | 'Modmail' | 'Honeypot' | 'Verification' | 'Self roles' | 'Members' | 'Contributors' | 'Configuration' | 'Stats' | 'Commands' | 'Database' | 'Access'
   sidebarOpen: boolean
   onSidebarOpenChange: (open: boolean) => void
   onNavigate: (path: string) => void
@@ -40,7 +41,8 @@ type AppShellProps = {
 export function AppShell({ children, path, activePage, sidebarOpen, onSidebarOpenChange, onNavigate, user, onLogout }: AppShellProps) {
   const [collapsed, setCollapsed] = useState(false)
   const breadcrumbMenu = useRef<HTMLDetailsElement>(null)
-  useCloseDropdowns(breadcrumbMenu)
+  const accountMenu = useRef<HTMLDetailsElement>(null)
+  useCloseDropdowns(breadcrumbMenu, accountMenu)
   const secondaryPage = secondaryBreadcrumb(path)
 
   return (
@@ -127,6 +129,10 @@ export function AppShell({ children, path, activePage, sidebarOpen, onSidebarOpe
             <span className="sidebar-label">Paging</span>
           </a>
           <div className="nav-section">Bot</div>
+          <a className={`nav-item${activePage === 'Access' ? ' active' : ''}`} href="/access" aria-current={activePage === 'Access' ? 'page' : undefined} title="Access" onClick={(event) => { event.preventDefault(); onNavigate('/access') }}>
+            <Users size={18} />
+            <span className="sidebar-label">Access</span>
+          </a>
           <a className={`nav-item${activePage === 'Configuration' ? ' active' : ''}`} href="/settings" aria-current={activePage === 'Configuration' ? 'page' : undefined} title="Configuration" onClick={(event) => { event.preventDefault(); onNavigate('/settings') }}>
             <Settings size={18} />
             <span className="sidebar-label">Configuration</span>
@@ -151,15 +157,15 @@ export function AppShell({ children, path, activePage, sidebarOpen, onSidebarOpe
         </nav>
 
         <div className="sidebar-footer">
-          <details className="account-menu">
+          <details className="account-menu" ref={accountMenu}>
             <summary className="account-switcher" title={user?.displayName ?? 'Development'}>
               {user?.avatarUrl ? <img loading="lazy" className="account-avatar" src={user.avatarUrl} alt="" /> : <span className="account-avatar account-avatar-fallback">C</span>}
               <span className="account-name sidebar-label">{user?.displayName ?? 'Development'}</span>
               <ChevronDown className="sidebar-label account-chevron" size={14} />
             </summary>
             <div className="account-panel">
-              <span>{user?.displayName ?? 'Authentication disabled'}</span>
-              {user ? <button type="button" onClick={onLogout}>Sign out</button> : null}
+              <div className="account-panel-name">{user?.displayName ?? 'Authentication disabled'}</div>
+              {user ? <><div className="account-panel-divider" /><button type="button" onClick={onLogout}><Logout size={16} />Log out</button></> : null}
             </div>
           </details>
           <button className="collapse-button" type="button" title="Toggle sidebar" aria-label="Toggle sidebar" onClick={() => setCollapsed((value) => !value)}>
@@ -202,6 +208,7 @@ const secondaryRoots = [
   { path: '/settings', defaultLabel: 'General' },
   { path: '/contributors', defaultLabel: 'Overview' },
   { path: '/database', defaultLabel: 'Overview' },
+  { path: '/access', defaultLabel: 'Users' },
 ] as const
 
 function secondaryBreadcrumb(path: string) {
