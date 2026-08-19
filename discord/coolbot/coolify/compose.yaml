@@ -1,6 +1,6 @@
 services:
   coolbot:
-    image: 'ghcr.io/coollabsio/coolbot:latest'
+    image: 'docker.lab.shadowarcanist.com/coolbot-dev:latest'
     pull_policy: always
     environment:
       - SERVICE_URL_COOLBOT_3000
