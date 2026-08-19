@@ -1,6 +1,6 @@
 ---
 title: Introduction
-description: What Coolbot does for the coolLabs Discord community.
+description: What Coolbot does for the coolLabs Discord community and how the documentation is organized.
 icon: Rocket
 ---
 
@@ -8,26 +8,78 @@ icon: Rocket
 
 Coolbot is the community operations bot for the official **coolLabs Discord server**. It helps the team manage support, moderation, member access, safety, and routine community workflows without replacing human judgment.
 
-Coolbot is built specifically for the coolLabs community. It is not a public multi-server bot, and its configuration follows the products, forums, roles, and operational processes used by the team.
+Coolbot is built specifically for one community. It is not a public multi-server bot, and its configuration follows the actual products, forums, roles, categories, tags, and operational processes used by coolLabs.
+
+## Why Coolbot exists
+
+The coolLabs server supports a large community and several products, including Coolify, Jean, Shoutrrr, and Maxio. Routine work that was manageable for one product becomes inconsistent when it is repeated across multiple forums and thousands of active and historical posts.
+
+Coolbot turns those repeated steps into explicit workflows:
+
+- Posts start with the correct product and status state.
+- Members receive useful feedback when a moderator creates or moves a support post for them.
+- Solved, incomplete, waiting, and recovery workflows survive restarts.
+- Moderators can request information, contact developers, or collect private details without manually rebuilding the same messages.
+- New members receive one guided verification, onboarding, and access-management experience.
+- Operational state appears in one private dashboard instead of being scattered across Discord threads and server logs.
 
 ## What Coolbot handles
 
-- **Support workflows** for Coolify and other coolLabs products.
-- **Solved, incomplete, and recovery automation** for support posts.
-- **Verification, onboarding, and self roles** for new members.
-- **Modmail** for private conversations with the moderation team.
-- **Sensitive information detection** across configured channel categories.
-- **Moderation automation and honeypot protection** for server safety.
-- **Operational visibility** through a private realtime dashboard.
+### Support operations
+
+Coolbot initializes support posts, manages forum tags, remembers post owners, suggests solved states, schedules automatic closure, recovers abandoned workflows, and moves eligible Coolify posts to community support.
+
+Authorized moderators can also turn an existing channel conversation into a structured support post. Long content is split safely, attachments are preserved, and the member receives the destination link privately.
+
+### Community access
+
+Verification introduces the server rules and includes a simple human-verification step without an external website. Onboarding explains the community, direct-message safety, support channels, moderation contact, and important roles.
+
+Self roles let members choose product access and notification roles from focused category screens instead of one oversized Discord menu.
+
+### Moderation and safety
+
+Coolbot provides configurable message responses and moderation rules, a honeypot with softban cleanup, Modmail for private conversations, and sensitive-information detection for message text, text files, images, and screenshots.
+
+These systems apply narrow configured behavior. Context-dependent moderation decisions remain with the team.
+
+### Team operations
+
+Paging connects Discord requests to ntfy and records acknowledgements. Contributor synchronization connects configured GitHub repositories to the Discord contributor role. Documentation indexes make selected guides available from Discord commands.
+
+The dashboard provides live support, member, bot, workflow, database, log, moderation, verification, Modmail, scanner, paging, and contributor information.
+
+## How the system is deployed
+
+One Rust binary runs the main Coolbot Discord client, the Modmail Discord client, background jobs, SQLite access, the JSON API, the realtime WebSocket endpoint, and static delivery for the website, documentation, and dashboard.
+
+In production, Traefik routes the Coolbot domain to that Rust HTTP server and Cloudflare sits in front of Traefik. There is no separate application web server inside the Coolbot container.
 
 ## Who these docs are for
 
-Community members can use these guides to understand verification, roles, support, privacy, and modmail. Team members and moderators can also find details about commands, automated workflows, and the dashboard.
+These guides serve two audiences:
+
+- **Community members** can understand verification, roles, support, sensitive-information warnings, and Modmail.
+- **coolLabs team members and moderators** can understand commands, automated workflows, dashboard behavior, authorization, operational state, and troubleshooting.
+
+Pages explain both what a user sees and what Coolbot does behind that interaction. Internal values such as tokens remain outside the documentation.
+
+## Documentation sections
+
+- **Getting started** explains the architecture, command model, configuration boundaries, persistence, and realtime behavior.
+- **Community** explains member-facing verification, roles, support, Modmail, and sensitive-information protection.
+- **Moderation** explains persistent automation rules and the honeypot workflow.
+- **Dashboard** explains operational pages, realtime updates, Discord OAuth, the user allowlist, and session security.
+
+Dashboard screenshots will be added alongside the relevant guides as the interface stabilizes.
 
 ## Next steps
 
 <Cards>
   <Card title="How Coolbot works" href="/docs/getting-started/how-it-works" />
   <Card title="Getting support" href="/docs/community/support" />
-  <Card title="Privacy and sensitive information" href="/docs/community/sensitive-information" />
+  <Card title="Verification" href="/docs/community/verification" />
+  <Card title="Sensitive information" href="/docs/community/sensitive-information" />
+  <Card title="Dashboard overview" href="/docs/dashboard/overview" />
+  <Card title="Dashboard access" href="/docs/dashboard/access" />
 </Cards>

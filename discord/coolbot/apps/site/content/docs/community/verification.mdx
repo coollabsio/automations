@@ -1,13 +1,74 @@
 ---
 title: Verification
-description: Complete verification to access the coolLabs community.
+description: Complete the rules and human-verification flow to access the community.
 icon: BadgeCheck
 ---
 
 # Verification
 
-New members complete a short verification flow before accessing the rest of the server. The flow asks members to read the server rules and complete a human-verification step inside Discord.
+New members complete a short verification flow before accessing the rest of the coolLabs community. The entire process happens inside Discord and is designed to be understandable without collecting personal information.
 
-Verification does **not** request personal information and does not redirect members to an external verification website.
+## Before you start
 
-After verification, Coolbot grants the configured verified-member role and provides a link to continue to community onboarding.
+The verification channel contains one persistent Coolbot message with two actions:
+
+- **Start verification** begins the private interaction flow.
+- **FAQ** explains why verification exists, what information is used, and what to do when verification does not complete.
+
+Starting verification creates an interaction visible only to you. Other community members cannot see your progress or answers.
+
+## Step 1: understand the server rules
+
+Coolbot presents a concise list of the important server rules. Every rule links to the full Discord rule post, where you can read the complete wording and context.
+
+The summary covers:
+
+1. Keeping community conversations in English.
+2. Keeping content safe for work.
+3. Using the correct support forums for product support.
+4. Avoiding sensitive or divisive topics.
+5. Avoiding advertising and self-promotion.
+6. Avoiding trolling and deliberate drama.
+7. Treating other members with respect.
+8. Following Discord's Terms of Service and guidelines.
+
+The list is not a replacement for common sense. Select **I understand and agree to the rules** only after reading and understanding them.
+
+## Step 2: human verification
+
+Coolbot displays a small image challenge and a select menu. Choose the option that correctly describes the image.
+
+The image is bundled with the bot and served through Discord as part of the interaction. Verification does not send you to an external CAPTCHA provider.
+
+An incorrect answer does not grant the verified role. You can restart the flow and try again.
+
+## Completion
+
+After a correct answer, Coolbot:
+
+1. Grants the configured verified-member role.
+2. Records a successful verification event for operational statistics.
+3. Replaces the verification controls with a completion message.
+4. Provides **Start onboarding**, which opens the configured onboarding channel.
+
+There is no separate onboarding-completed role. Access to self roles and onboarding is available after verification.
+
+## Privacy
+
+Verification uses only the Discord account and interaction already connected to the server. It does not ask for a name, email address, phone number, payment information, or product credentials.
+
+Dashboard verification history stores operational fields such as the Discord member, join time, result, and completion time. It does not store an external identity profile.
+
+## Troubleshooting
+
+### The button does nothing
+
+Wait a moment and try again. If Discord reports that the interaction failed, tell a moderator which step failed so the team can check the error logs.
+
+### The verified channels remain hidden
+
+Confirm the completion message appeared, then reload Discord. If the role is still missing, contact the moderation team through Modmail.
+
+### The image is unclear
+
+Restart the verification interaction rather than guessing repeatedly. The challenge is deliberately simple and does not require identifying personal or sensitive material.

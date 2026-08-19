@@ -1,13 +1,94 @@
 ---
 title: Automated moderation
-description: Configured message rules and moderation actions.
+description: Persistent message rules, actions, exclusions, and operational history.
 icon: Gavel
 ---
 
 # Automated moderation
 
-Coolbot can apply persistent regular-expression rules to messages from non-authorized members. A rule can identify unwanted content, take its configured action, and record the result for the moderation dashboard.
+Coolbot supports configurable message and moderation rules for repetitive patterns that do not require open-ended human judgment. Rules live in SQLite and can be managed from the private dashboard without rebuilding or restarting the bot.
 
-Rules are managed from the private dashboard. Changes are stored in SQLite and become active without rebuilding the bot.
+## Message automation and moderation
 
-Authorized team members are excluded from these automated message and moderation rules, while sensitive-information scanning still applies to everyone.
+The dashboard separates two related systems:
+
+- **Messages** contains regex-triggered automated replies and persistent per-member channel cooldowns.
+- **Moderation** contains regex rules that enforce a moderation action against matching messages.
+
+Keeping the systems separate makes it clear whether a match only answered a member or changed their message or account state.
+
+## Rule fields
+
+A rule includes:
+
+- A stable database ID.
+- A human-readable name.
+- A regular expression.
+- An enabled or paused state.
+- The response or moderation action.
+- Cooldown or timeout behavior required by that rule type.
+- Creation and update timestamps.
+
+The dashboard validates a regular expression before saving it. Invalid expressions do not become active rules.
+
+## Who is processed
+
+Automated message and moderation rules ignore:
+
+- Messages created by bots.
+- Members holding the configured authorized role.
+
+Other Coolbot features have their own boundaries. In particular, sensitive-information scanning still applies to authorized members because exposing a secret is a safety issue rather than a moderation violation.
+
+## Message rules
+
+When a message matches an enabled autoresponse rule, Coolbot checks the persistent cooldown for that member and channel. If the cooldown has expired, it sends the configured response and records the activity.
+
+Cooldown state is stored in SQLite rather than only in memory, so restarting Coolbot does not cause the same autoresponse to fire repeatedly.
+
+## Moderation rules
+
+A moderation match applies the configured enforcement and records whether the Discord operation succeeded. The dashboard activity view distinguishes successful and failed actions.
+
+Timeout duration is configured through the moderation system rather than hardcoded in the interface. Cleanup work removes expired moderation state on the configured schedule.
+
+## Managing rules
+
+From the dashboard you can:
+
+1. Search and filter active or paused rules.
+2. Create a rule through the Coolify-styled modal.
+3. Edit the expression, response, action, or state.
+4. Pause a rule without deleting its history.
+5. Delete a rule after an explicit confirmation.
+
+The dashboard updates the active rule list after a change and gives visible success or failure feedback.
+
+## Activity history
+
+Activity views record the member, channel context, matched rule, result, and timestamp. Routine successful slash-command execution is not stored as an informational log because that would create large volumes of low-value data.
+
+Operational failures and meaningful workflow events remain available in the logs and feature-specific histories.
+
+## Designing safe rules
+
+- Anchor expressions when the entire message must match.
+- Avoid patterns with excessive backtracking.
+- Test representative legitimate messages before enabling enforcement.
+- Prefer a narrow rule over one broad expression that mixes unrelated behavior.
+- Pause a noisy rule while reviewing false positives.
+- Do not use automated rules for decisions that need context or human judgment.
+
+## Troubleshooting
+
+### A rule does not match
+
+Confirm it is enabled, the author is not an authorized member or bot, and the expression matches the exact Discord message content.
+
+### A rule matches too often
+
+Pause it immediately, inspect activity examples, and make the expression more specific before re-enabling it.
+
+### The rule matched but the action failed
+
+Check the moderation activity result and error logs. Discord permissions, role hierarchy, deleted messages, or stale channel state may prevent the action.

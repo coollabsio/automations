@@ -1,13 +1,97 @@
 ---
 title: Dashboard overview
-description: Realtime operational visibility for the coolLabs team.
+description: Pages, realtime updates, filters, tables, graphs, and operational actions.
 icon: LayoutDashboard
 ---
 
 # Dashboard overview
 
-The dashboard combines live and persistent operational data for support, workflows, members, bot health, commands, logs, moderation, Modmail, verification, contributors, the database, and other Coolbot systems.
+The Coolbot dashboard is the private operational interface for approved coolLabs team accounts. It combines live Discord state with persistent SQLite history and follows the same visual language as the Coolify dashboard.
 
-Realtime pages subscribe to the Rust server over WebSocket. If the connection is interrupted, the interface uses polling until the realtime connection recovers.
+The dashboard is mounted at `/dashboard`. The landing page, documentation, API, WebSocket, and dashboard are all served by the same Rust HTTP process in production.
 
-The dashboard is available at `/dashboard` and requires an approved Discord account in production.
+## Realtime data
+
+Pages that need live information subscribe to `/api/realtime` over WebSocket. The client subscribes only to the topics relevant to the current feature.
+
+When the server publishes a topic notification, the page fetches a new snapshot from its JSON endpoint. This keeps the WebSocket messages small and makes the HTTP API the authoritative source.
+
+If the WebSocket closes, the page begins polling and periodically reconnects. Once realtime connectivity returns, polling stops.
+
+## Overview
+
+The support-focused overview includes:
+
+- Active support posts.
+- Member joins and leaves.
+- Support-post trends.
+- Recent activity with the actual workflow state and event description.
+
+Items that need review explain why they need attention instead of showing an unexplained count.
+
+## Support and workflows
+
+The support area includes posts, post details, developer reviews, and persistent workflow queues.
+
+Post details show:
+
+- Current status and owner.
+- Forum, product, message count, and Discord state.
+- Scheduled closure, incomplete-post, recovery, developer review, private details, and solved-suggestion state.
+- A paginated workflow timeline.
+- Moderator actions with confirmation, input collection, and toast feedback.
+
+Workflow pages cover scheduled closures, recovery, incomplete posts, and solved suggestions. Cooldown availability is calculated from live database state.
+
+## Bot operations
+
+Operational pages include:
+
+- **Stats** for gateway, REST, event, processing, error, rate-limit, and member metrics.
+- **Commands** for live registered command definitions and usage statistics.
+- **Members** for totals, joins, leaves, and net growth.
+- **Logs** for meaningful warnings and errors.
+- **Configuration** for accurate read-only bot, Discord, intent, and environment information.
+
+Graphs share common time ranges and formatting. Empty intervals are represented as zero without making a healthy bot appear offline before the next sample arrives.
+
+## Community features
+
+Feature pages provide live state and history for:
+
+- Verification.
+- Self roles.
+- Contributors.
+- Honeypot.
+- Modmail and its blacklist.
+- Paging and acknowledgements.
+- Sensitive-information scanning.
+- Automated messages and moderation.
+- Documentation knowledge-base synchronization.
+
+## Database
+
+Database pages expose real SQLite information, connection configuration, migration state, size, integrity, and cleanup history.
+
+The integrity action runs from the page header and reports the result. Cleanup status shows the last run, next scheduled run, retention configuration, deleted rows, and current execution state.
+
+## Tables
+
+Dashboard tables use shared behavior:
+
+- Ten rows by default.
+- Search, filter, and sorting controls where useful.
+- Coolify-style dropdowns that close when another dropdown opens or the user clicks away.
+- Pagination in the footer.
+- Horizontal scrolling for columns that cannot fit safely.
+- Consistent status dots, owner chips, product labels, and action icons.
+
+## Actions and feedback
+
+A state-changing dashboard action does not run silently. Depending on the action, the interface asks for confirmation, collects required details, shows progress, and displays a success or failure toast.
+
+The API repeats authorization and validation on the server. Hiding a button in the interface is not treated as a security boundary.
+
+## Time formatting
+
+Recent timestamps use readable date and time formatting with AM/PM. Tables that may contain older records include the year so historical data is not ambiguous.

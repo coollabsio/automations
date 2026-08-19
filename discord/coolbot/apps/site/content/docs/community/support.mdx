@@ -1,17 +1,97 @@
 ---
 title: Getting support
-description: Use the correct product forum and keep support conversations organized.
+description: Create useful product support posts and understand the automated lifecycle.
 icon: LifeBuoy
 ---
 
 # Getting support
 
-Use the appropriate support forum for the product you need help with. Support channels in the coolLabs community are forum channels with support-related names.
+Use the appropriate product support forum whenever you need help with a coolLabs product. Keeping support in forums makes the issue searchable, gives helpers the required context, and lets Coolbot manage the post lifecycle consistently.
 
-Create one post per issue, include the relevant context, and reply when someone asks for more information. Coolbot manages forum tags and may remind you when required information or a response is missing.
+## Choose the correct forum
 
-When the issue is resolved, mark the post as solved. Solved posts receive the configured solved tag and are closed and locked by the workflow.
+Each configured product has one or more support forums:
 
-<Callout type="warning">
-Do not use modmail to request product support or report product bugs. Moderators will direct those requests back to the appropriate support forum.
-</Callout>
+- Coolify separates official support and community support.
+- Other products may use a single support forum.
+- A product forum may include a pinned general-conversation post that Coolbot intentionally ignores.
+
+Support forums are Discord forum channels with support-related names. Do not use Modmail for product support or bug reports.
+
+## Write a useful first message
+
+Include enough information for another person to understand the problem without guessing:
+
+- What you expected to happen.
+- What actually happened.
+- Relevant product and version information.
+- The steps that reproduce the issue.
+- Sanitized logs or screenshots when they are useful.
+- What you already tried.
+
+Never post passwords, private keys, access tokens, private URLs containing credentials, or other secrets. Coolbot's sensitive-information scanner is a safety net, not a reason to publish credentials.
+
+## Post initialization
+
+When a new post appears in any configured product forum, Coolbot initializes its workflow state and applies the configured starting tags. The exact tag IDs differ by forum, but the concepts include:
+
+- **Unanswered** when no helper has responded.
+- **Not solved** while the issue remains open.
+- **Waiting for reply** when a helper is waiting for the post owner.
+
+Coolbot also remembers the post owner. Posts created through Coolbot carry explicit owner information; manually created posts use the Discord thread owner when available.
+
+## Creating a post from another conversation
+
+An authorized moderator can right-click the final message in a conversation and choose **Apps → Move to support**.
+
+Coolbot collects messages from the same user between the replied-to source message and the trigger. Bot messages are ignored. The moderator then chooses a configured product destination.
+
+While the post is being created, the interaction explains that Coolbot is collecting the post owner's messages. Long content is split safely instead of failing Discord's message-length limit, and attachments are carried into the new post.
+
+The new post uses a reusable webhook so the collected member messages display with the member's name and avatar. The webhook is reused safely rather than recreated for every member.
+
+After creation:
+
+- The source channel receives the new post link.
+- The member receives a direct message explaining where the post came from and why it was created.
+- A failed direct message does not undo the successful post creation; it is recorded as informational operational output.
+
+## Waiting for reply
+
+The waiting-for-reply tag means that someone helping in the post is waiting for the post owner to answer. It does not mean the member is waiting for a moderator.
+
+Reply when the tag is applied so the workflow can continue. Coolbot updates tags as the conversation changes.
+
+## Solved workflow
+
+When the issue is resolved, use the solved control or let an authorized moderator mark it solved. Coolbot:
+
+1. Applies the forum's solved tag.
+2. Removes unanswered, not-solved, waiting-for-reply, and developer-review tags configured for removal.
+3. Sends the solved confirmation.
+4. Schedules the post to close and lock after one hour.
+
+The automatic close applies to every configured product forum. At the deadline, Coolbot sends the closing message, updates tags, locks the thread, and archives it.
+
+## Solved suggestions
+
+Coolbot can suggest that a post be marked solved when the conversation appears resolved. Suggestions use a short cooldown instead of being limited to once forever, because a post may remain open after an early suggestion and become solved later.
+
+The current cooldown is two minutes. Suggestions do not mark the post solved by themselves; the post owner or moderator still decides.
+
+## Incomplete posts
+
+If the first post does not contain enough useful information, Coolbot can ask the owner to complete it. The message explains what is missing and gives the member time to update the post.
+
+The workflow does not add a pinned guide automatically. If the post remains incomplete until the deadline, Coolbot closes it according to the configured workflow.
+
+## Recovery after restarts
+
+Scheduled work is persisted. When Coolbot starts, it indexes existing active posts carefully and restores only relevant workflow state instead of attempting to process the server's entire historical archive of thousands of posts.
+
+## Moving a Coolify post to community support
+
+Authorized moderators can use `/move-to-community-support` inside a Coolify support post. Coolbot collects only messages written by the post owner, ignores its own messages, creates the destination post, and closes the source according to the migration workflow.
+
+This command is Coolify-specific because Coolify is the configured product with separate support and community-support forums.

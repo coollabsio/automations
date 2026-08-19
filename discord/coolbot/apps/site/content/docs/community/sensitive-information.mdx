@@ -1,15 +1,101 @@
 ---
 title: Sensitive information
-description: How Coolbot warns members about information that should not be public.
+description: Detection, warning, privacy, attachment scanning, and temporary ignores.
 icon: ShieldAlert
 ---
 
 # Sensitive information
 
-Coolbot scans messages and supported attachments in configured channel categories for information that may be unsafe to post publicly. This includes enabled categories such as public IP addresses, email addresses, credentials, private keys, API tokens, and assigned secrets.
+Coolbot scans messages in configured Discord categories for information that may be unsafe to publish. The scanner is designed to warn the author quickly, explain what was found privately, and avoid retaining the sensitive value.
 
-When a possible exposure is found, Coolbot replies in the channel to alert the author and sends the detected details privately by direct message. The warning identifies whether the information came from message text or an attachment.
+The scanner applies to everyone in the configured categories, including moderators and members with the authorized role. Sensitive information is still sensitive when a staff member posts it.
 
-The sensitive value is not stored in the detection history. Operational records contain detection metadata needed to understand that an alert happened without retaining the exposed secret itself.
+## What can be detected
 
-Authorized moderators can temporarily or indefinitely ignore a thread or member when a legitimate conversation would otherwise create repeated false alerts.
+Each detection family can be enabled or disabled independently in JSON configuration:
+
+- Email addresses.
+- Valid public IP addresses.
+- URLs containing credentials.
+- Private key material, including SSH private keys.
+- Known API-token formats, including GitHub tokens.
+- Values that look like assigned secrets or credentials.
+
+Detection combines format-specific checks with validation intended to reduce obvious false positives. A match is still a warning, not a claim that the credential is active.
+
+## Sources that are scanned
+
+Coolbot can inspect:
+
+- Discord message text.
+- Edited message text.
+- Supported text-file attachments within the configured size limit.
+- Images and screenshots within the configured byte and pixel limits.
+
+A message edit is scanned again because sensitive information may be added after the original message was first checked.
+
+## Image processing
+
+Image attachments are decoded and passed through the bundled OCR models. The OCR pipeline uses a bounded worker pool so CPU-heavy recognition does not block Discord event handling or create unbounded memory growth.
+
+Configuration controls:
+
+- The number of OCR workers.
+- Queue capacity.
+- Maximum attachments per message.
+- Maximum image bytes.
+- Maximum decoded pixels.
+- Maximum text-file bytes.
+
+Preprocessing and OCR are optimized for screenshots while retaining enough detail to recognize structured credentials and private-key headers.
+
+## What happens after a detection
+
+Coolbot replies publicly to the original message and explicitly mentions the author so Discord generates a notification. If the message contains only an image or file, the warning describes the source as an attachment or screenshot instead of referring to missing message text.
+
+The public warning does not repeat the detected value. It tells the author to remove or rotate the information as appropriate.
+
+Coolbot also sends a direct message with structured details:
+
+- The source, such as **text message** or **attachment**.
+- Each finding category.
+- The detected value in inline or block formatting.
+- The coolLabs server as the origin of the warning.
+- Privacy context explaining that the sensitive value was not stored.
+
+A direct-message failure does not prevent the public warning.
+
+## Data retention
+
+The scanner stores detection metadata needed for operational statistics and investigation, such as category, source type, message context, timing, and outcome. It does not store the sensitive match itself.
+
+Historical scanner data follows the database cleanup retention policy. The dashboard can show detection trends without becoming a second copy of exposed credentials.
+
+## Temporary ignores
+
+Authorized moderators can use the scanner command to ignore:
+
+- The current post or thread.
+- A specific Discord user ID.
+
+An ignore can last one hour, one day, seven days, or indefinitely. Temporary ignores expire automatically and are removed by database maintenance after they are no longer relevant.
+
+Use ignores only when a legitimate technical conversation repeatedly triggers a known false positive. Do not use an ignore to make a public channel suitable for sharing real credentials.
+
+## Realtime processing state
+
+The dashboard reports how many scanner jobs are actively processing. This is not a permanent queue-size metric; it represents current work and updates in realtime.
+
+If active processing remains high, check attachment volume, OCR worker count, and server CPU before increasing queue capacity.
+
+## Responding to a warning
+
+1. Delete or edit the public message to remove the information.
+2. Assume a real secret may already have been copied.
+3. Revoke or rotate tokens, passwords, keys, and credentials.
+4. Confirm that logs, screenshots, and follow-up messages no longer contain the old value.
+5. Ask the appropriate product support channel for help using sanitized information.
+
+<Callout type="warning">
+Deleting the Discord message does not make a published credential safe again. Rotate or revoke any real secret that may have been exposed.
+</Callout>

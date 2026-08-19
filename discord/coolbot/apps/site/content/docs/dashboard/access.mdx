@@ -1,13 +1,105 @@
 ---
 title: Dashboard access
-description: Discord OAuth, approved users, and session management.
+description: Discord OAuth, the user allowlist, secure cookies, and session revocation.
 icon: LockKeyhole
 ---
 
 # Dashboard access
 
-Dashboard authentication uses Discord OAuth with the `identify` scope. Access is granted only when the authenticated Discord user ID appears in the committed production allowlist.
+The production dashboard uses Discord OAuth to identify the team member and an explicit Discord user-ID allowlist to authorize access. A server role is not required.
 
-Sessions use secure, HTTP-only cookies in production. Team members can view active dashboard sessions, see when they were last used, and revoke an individual session or every session belonging to an approved user.
+This is intentionally stricter than allowing everyone who temporarily holds a role. Each approved person must be listed in the committed production configuration.
 
-The dashboard never receives or stores a Discord account password.
+## OAuth flow
+
+1. The dashboard requests the current session from `/api/auth/session`.
+2. An unauthenticated visitor sees the Coolbot sign-in screen.
+3. **Continue with Discord** opens Discord OAuth with the `identify` scope.
+4. Coolbot creates a random state value and PKCE verifier.
+5. The state hash and verifier are stored temporarily in SQLite.
+6. Discord redirects to `/api/auth/callback` with an authorization code.
+7. Coolbot validates the state cookie, consumes the one-time database state, and exchanges the code.
+8. Discord's `/users/@me` response provides the user ID, display name, and avatar.
+9. Coolbot checks the user ID against `dashboard_auth.allowed_user_ids`.
+10. A hashed session is stored and the browser receives the session cookie.
+
+OAuth cancellation, expired state, reused state, missing configuration, and unauthorized users return to the dashboard with a safe error state.
+
+## Required Discord scope
+
+The dashboard requests only `identify`. It does not request guild management, messages, email, or other account scopes.
+
+The bot separately confirms that an approved account is still a member of the configured Discord server and rejects bot accounts.
+
+## Session cookie
+
+Production uses a `__Host-` prefixed cookie with:
+
+- `Secure` so it is sent only over HTTPS.
+- `HttpOnly` so browser JavaScript cannot read it.
+- `SameSite=Lax` to reduce cross-site request risk while allowing the OAuth return flow.
+- `Path=/` with no `Domain` attribute, as required by the `__Host-` prefix.
+
+Development uses a non-secure local cookie because `localhost` runs over HTTP.
+
+## Session storage
+
+The raw session token is never stored in SQLite. Coolbot hashes the token together with the configured dashboard session secret and stores the resulting session hash.
+
+Session records include:
+
+- Discord user ID.
+- Display name and avatar URL.
+- Creation time.
+- Last-seen time.
+- Maximum expiration time.
+- Revocation state.
+
+The configured maximum lifetime is long enough that moderators do not need to authenticate every day. Current production planning uses a ninety-day maximum and a long idle allowance.
+
+## Origin protection
+
+Authenticated non-GET API requests and WebSocket upgrades validate the browser `Origin` against the origin derived from the configured OAuth redirect URI.
+
+This check protects state-changing dashboard endpoints from requests initiated by unrelated websites. Traefik and Cloudflare must preserve the public host and HTTPS behavior expected by the configured URL.
+
+## Approved users
+
+`allowed_user_ids` is stored in the committed production JSON because Discord IDs are not secrets. Adding or removing access is an explicit configuration change that can be reviewed in Git.
+
+Removing a user from the allowlist prevents future authorization checks from succeeding. Existing sessions can also be revoked immediately from the Access page.
+
+## Session management
+
+The Access section contains:
+
+- **Dashboard users** — explicitly approved Discord accounts.
+- **Active sessions** — authenticated browsers and devices.
+
+A session shows whether it belongs to the current browser, when it was created, and when it was last seen. **Current** identifies the browser making the request; **Active** identifies a session that has not expired or been revoked.
+
+Approved users can revoke:
+
+- One selected session.
+- Every session belonging to one approved Discord user.
+
+Revocation takes effect on the next authenticated request or realtime reconnect.
+
+## Production configuration
+
+Production requires:
+
+- `dashboard_auth.enabled` set to `true`.
+- An exact HTTPS callback URI ending in `/api/auth/callback`.
+- Approved Discord user IDs.
+- `DISCORD_OAUTH_CLIENT_ID`.
+- `DISCORD_OAUTH_CLIENT_SECRET`.
+- A strong `DASHBOARD_SESSION_SECRET` containing at least 32 characters.
+
+The exact callback URI must also be registered in the Discord developer portal. A mismatched scheme, host, port, or path causes the OAuth exchange to fail.
+
+## Security boundaries
+
+The dashboard API performs authorization on the server for every protected endpoint. The React interface is not trusted to enforce access.
+
+Discord OAuth identifies the account but does not grant access by itself. The explicit allowlist remains the authorization decision.

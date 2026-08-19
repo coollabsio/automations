@@ -1,15 +1,90 @@
 ---
 title: Contacting moderators
-description: Use Modmail for a private conversation with the moderation team.
+description: Start and use a private Modmail conversation with the moderation team.
 icon: Mail
 ---
 
 # Contacting moderators
 
-Send a direct message to the Modmail bot when you need to contact the moderation team privately. The first message asks you to confirm that you intended to start a moderation conversation.
+Modmail provides a private way to contact the coolLabs moderation team. It runs as a separate Discord bot inside the Coolbot binary and does not require privileged gateway intents.
 
-After confirmation, your messages and attachments are delivered to a private moderator thread. Moderator replies are sent through the bot, so the identity of the responding moderator is not exposed.
+Use Modmail for moderation matters that should not be discussed publicly. Do not use it for product support, product bug reports, or questions that belong in a product support forum.
 
-Closing a ticket ends the conversation. A later direct message starts a new ticket instead of reopening the closed one.
+## Start a conversation
 
-Moderators cannot verify what happened in private direct messages outside the server and may be unable to act on claims about those conversations.
+Send a direct message to the Modmail bot. If you do not already have an open ticket, the bot does not forward the first message immediately. It explains that:
+
+- Your message appears to be an attempt to contact the moderators.
+- Product support and product bug reports must use the appropriate community forums.
+- You must confirm that you intend to start a Modmail conversation.
+
+Select the confirmation button to continue. The original button is then disabled so it cannot appear reusable after the confirmation has already been processed.
+
+## Ticket creation
+
+After confirmation, Modmail creates a new post in the configured private forum. The post receives the configured **Unanswered** tag and a reusable webhook forwards your message with your current Discord display name and avatar.
+
+Webhook execution is synchronized so two members sending messages at the same time cannot overwrite one another's username or avatar configuration.
+
+The ticket maps your Discord user ID to the open forum post in SQLite. Later direct messages continue in the same ticket until a moderator closes it.
+
+## Sending messages and attachments
+
+Text messages and supported attachments are forwarded to the private ticket. After a message reaches the moderation team, Modmail reacts to your direct message with a mail emoji so you know it was delivered.
+
+If forwarding fails, Modmail does not add the delivery reaction. The failure is logged for the team.
+
+## Moderator controls
+
+The latest inbound message is followed by a control message containing the available moderator actions. The control message behaves like a sticky footer:
+
+1. A new member message arrives.
+2. The previous control message is deleted.
+3. A fresh control message is sent beneath the latest inbound message.
+
+This keeps reply and close actions next to the content moderators are currently reviewing without editing old member messages.
+
+Only members with the configured Modmail moderator role can use the controls. Clicking a control without the role produces a normal authorization response rather than an operational error.
+
+## Moderator replies
+
+Moderators reply through the Modmail modal instead of typing directly in the forum thread. The modal supports message text and attachments.
+
+The member receives the reply from the Modmail bot and does not see which moderator submitted it. Messages typed directly into the forum post are not forwarded as replies.
+
+After a moderator response, the forum status changes to **Waiting for reply**. A later member message changes the status according to the inbound workflow.
+
+## Ticket statuses
+
+The private forum uses four configured status tags:
+
+- **Unanswered** — the team has not yet replied to the member.
+- **Waiting for reply** — a moderator replied and is waiting for the member.
+- **Solved** — the conversation was closed normally.
+- **Needs attention** — the ticket needs explicit moderator review.
+
+## Closing a ticket
+
+Closing a ticket:
+
+1. Sends the member a message that the Modmail conversation was closed.
+2. Applies the solved status.
+3. Archives the forum post without locking it.
+4. Marks the database ticket closed.
+5. Deletes the reusable webhook associated with that ticket workflow.
+
+A later direct message starts a new confirmation and ticket instead of reopening the closed post.
+
+## Blacklist
+
+Moderators can blacklist a Discord user from the dashboard. A blacklist record contains the user ID, reason, creator, and creation time.
+
+A blacklisted member cannot create a new Modmail ticket. The response is sent normally in the direct-message conversation and does not depend on ephemeral interaction behavior.
+
+Moderators can remove a blacklist entry from the dashboard when the restriction is no longer needed.
+
+## Privacy and limitations
+
+Modmail protects the identity of the responding moderator, but it does not make a Discord conversation anonymous to the bot. The system must store the member ID and ticket mapping to route later messages correctly.
+
+Moderators cannot independently verify events that happened in private direct messages outside the server. Reports about those conversations may have limited actions available to the team.

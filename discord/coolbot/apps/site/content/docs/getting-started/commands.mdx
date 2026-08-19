@@ -1,13 +1,76 @@
 ---
 title: Commands
-description: How Coolbot commands are exposed and kept current.
+description: Application commands, context commands, authorization, and synchronization.
 icon: Slash
 ---
 
 # Commands
 
-Coolbot uses Discord application commands. Prefix commands are not supported.
+Coolbot uses Discord application commands. Legacy prefix commands are intentionally unsupported, so ordinary messages cannot accidentally invoke administrative behavior.
 
-Commands are registered for the configured coolLabs server and are synchronized only when the desired command definition changes. This avoids unnecessary Discord API calls every time the bot starts.
+## Command types
 
-Some commands are available only to authorized moderators. Coolbot checks authorization when an action runs and responds clearly when a member cannot use it.
+Coolbot exposes two kinds of commands:
+
+- **Slash commands** appear when you type `/` in Discord. They are used when the moderator needs options, structured input, or a modal.
+- **Message context commands** appear under **Apps** when a moderator right-clicks a message. They are used when the selected message is the natural input to a workflow.
+
+For example, **Move to support** creates a product support post from an existing conversation, while `/move-to-community-support` moves an existing Coolify support post into the community-support forum.
+
+## Authorization
+
+Commands that change support posts, contact developers, request private details, move content, or perform moderation work require the configured authorized role. Some workflows may apply a more specific role defined by that feature.
+
+Authorization is checked when the interaction runs. Showing a command in Discord does not by itself grant permission to use it.
+
+An unauthorized attempt receives a clear response. It is treated as expected user behavior rather than an operational bot error.
+
+## Interaction acknowledgements
+
+Discord requires interactions to be acknowledged quickly. Work that may require message collection, forum creation, webhook setup, uploads, or network requests first updates the interaction with a progress state.
+
+Examples include:
+
+- Collecting a post owner's messages before moving a post.
+- Creating a support post from a conversation.
+- Sending a page through ntfy.
+- Loading eligible thread members for a developer-information request.
+
+The final interaction is edited with the result, and dashboard actions also provide a toast or confirmation state.
+
+## Modals and selections
+
+Commands use Discord modals when free-form details are required and select menus when the available choices come from configuration. Selection steps are kept stateless where Discord custom IDs contain enough information to continue after a restart.
+
+Private-detail and Modmail submissions acknowledge the interaction before forwarding content so a successful Discord action does not later appear as an **Unknown interaction** failure.
+
+## Command synchronization
+
+Coolbot does not overwrite the guild command list on every startup. It builds the desired definitions, compares them with the registered guild commands, and only sends an update when the definitions differ.
+
+This avoids unnecessary Discord REST calls and reduces the chance of command-registration rate limits during development restarts.
+
+Set `commands.sync` in the active JSON configuration to control synchronization. Production can reuse the existing commands until a real definition change needs to be published.
+
+## Context-command behavior
+
+A context command always receives the selected Discord message. Coolbot then validates the message location and workflow requirements before doing any work.
+
+**Move to support** is intentionally different from **Move to community support**:
+
+- **Move to support** collects a user's conversation and creates a new support post.
+- **Move to community support** remains a slash command for moving an existing forum post.
+
+## Troubleshooting
+
+### A new command is missing
+
+Confirm command synchronization is enabled, restart once, and check the command synchronization log. Discord clients may briefly cache the old command list.
+
+### Discord says the application did not respond
+
+Check the error-log thread and server logs. This normally means the interaction could not be acknowledged before Discord's deadline or Discord rejected the response body.
+
+### A moderator is denied
+
+Confirm they currently hold the configured authorization role in the configured guild. Cached Discord client UI does not override the server-side role check.

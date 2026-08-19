@@ -1,11 +1,77 @@
 ---
 title: Honeypot
-description: Automatic removal for accounts that message the honeypot channel.
+description: The warning message, softban action, direct message, and dashboard history.
 icon: Bug
 ---
 
 # Honeypot
 
-The honeypot is a clearly marked channel where members are told not to send messages. Sending content there triggers an automatic softban: Discord removes the member and deletes their recent server messages, while they remain able to rejoin later.
+The honeypot is one clearly marked Discord channel used to catch automated accounts, compromised accounts, and members who ignore an explicit instruction not to send messages there.
 
-Coolbot attempts to notify the member by direct message before the action. The public honeypot message maintains a live action count, and operational events appear in the dashboard.
+Only one honeypot channel is configured for each environment. The action is configured in JSON and currently uses a softban while Discord-facing copy describes the result as a kick.
+
+## Warning message
+
+Coolbot maintains a persistent Components V2 message in the honeypot channel. The message clearly says:
+
+- **STOP. DO NOT TYPE HERE.**
+- The channel exists to identify bots, hacked accounts, and people ignoring the warning.
+- Typing in the channel results in removal.
+
+The message includes the configured warning image beneath the title and a button showing the cumulative action count. The count updates automatically as members trigger the honeypot.
+
+The button is clickable for visual consistency but intentionally performs no action. The message is not pinned.
+
+## Trigger types
+
+The dashboard identifies what caused each action:
+
+- Text message.
+- Link.
+- Attachment.
+
+Any sent message is enough to trigger the workflow. Coolbot does not need to decide whether the content itself was malicious because the channel instruction is the boundary.
+
+## Direct message
+
+Before removing the member, Coolbot attempts to send a direct message explaining:
+
+- They were removed from the coolLabs community.
+- The community's automoderation system acted because they sent a message in the honeypot channel despite the clear warning.
+- The message is automated and replies are not monitored.
+- They can use **Join back coolLabs community** to return through `coollabs.io/discord`.
+
+The dashboard records whether the direct message was sent. A disabled-DM failure does not stop the removal action.
+
+## Softban behavior
+
+The configured `kick` action is implemented as a Discord softban:
+
+1. Coolbot bans the member with Discord's recent-message deletion window.
+2. Discord removes messages sent by that member during the previous six hours.
+3. Coolbot immediately removes the ban.
+
+The member is removed from the server but is not permanently banned, so the invitation button can be used to rejoin.
+
+This lets Discord handle recent-message deletion efficiently instead of making Coolbot search and delete messages channel by channel.
+
+## Permissions
+
+The bot needs permission to ban members for the softban operation, and its highest role must be above the target member's highest role. If Discord rejects the action, Coolbot records the failure rather than reporting a successful honeypot event.
+
+## Dashboard
+
+The honeypot dashboard includes:
+
+- A time range selector for one, seven, or thirty days.
+- A yellow or orange event graph.
+- Total actions for the selected period.
+- A table with user, user ID, action, DM result, trigger, and event time.
+
+The action badge says **Softban** in the dashboard. Discord messages continue to say the member was kicked because that wording is clearer to the affected member.
+
+## Operational notes
+
+Do not place legitimate discussion, bot commands, or automated integrations in the honeypot channel. Any message is treated as a trigger.
+
+Changing the honeypot channel ID requires updating the environment configuration and ensuring the warning message is created in the new channel.

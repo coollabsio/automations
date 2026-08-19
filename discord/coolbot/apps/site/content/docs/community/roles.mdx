@@ -1,13 +1,70 @@
 ---
 title: Roles and channel access
-description: Choose product access and notification roles.
+description: Choose product access and notification roles without exposing internal role names.
 icon: Users
 ---
 
 # Roles and channel access
 
-Product and community roles determine which channels, resources, and notifications are available to you. The self-role flow groups these choices by product or category so you can update one area at a time.
+The coolLabs community hosts several products in one Discord server. Self roles let you choose which product areas, channels, resources, and notifications are relevant to you.
 
-Select a category, review your current and available roles, then choose a single role to add or remove. The confirmation explains the access and notifications your updated roles provide.
+You can manage roles after verification from the configured roles channel. Coolbot does not post the role picker automatically when it starts; the team places the persistent message intentionally by mentioning the bot in the channel.
 
-You can return to the roles channel and update your choices at any time.
+## Manage your access
+
+The first screen lists the available product and community categories. Examples include Coolify, Jean, Shoutrrr, Maxio, and Community.
+
+Choose one category at a time. This keeps a large role catalog understandable and avoids one crowded multi-select menu.
+
+## Category screen
+
+After choosing a category, Coolbot shows:
+
+- **Your access** — the roles from this category you currently hold.
+- **Available roles** — roles from the category that you do not currently hold.
+- A short explanation that roles may provide channel access, resources, or notifications.
+- One select menu for adding or removing a role.
+
+If you do not hold any roles in the category, the message says so directly instead of showing a list containing `None`.
+
+## Adding and removing roles
+
+Each select-menu option changes one role. A check mark identifies a role you already have; roles you do not have use no extra icon.
+
+Selecting a role you do not have adds it. Selecting a checked role removes it. Coolbot then confirms the resulting access in one natural sentence rather than listing internal Discord operations.
+
+For example, a confirmation may explain that you now have access to Coolify Cloud and self-hosted channels and will receive Cloud-status and development-release notifications.
+
+## Role descriptions
+
+The committed JSON configuration gives each selectable role:
+
+- A stable Discord role ID.
+- A user-facing name.
+- An access-summary type used to build the confirmation sentence.
+
+User-facing names are independent from Discord's internal role names. This lets the team improve wording without exposing implementation details in the interface.
+
+## Choose another category
+
+The category screen includes **Choose another product**, which returns to the category list in the same private interaction. It does not edit the persistent message in the roles channel.
+
+This distinction keeps the shared entry point stable while every member receives their own role-management flow.
+
+## Available categories
+
+The current role system supports product access, product release notifications, social updates, polls and surveys, community updates, YouTube notifications, and stream notifications. The exact choices are driven by the active JSON configuration.
+
+## Troubleshooting
+
+### A category is missing
+
+The category is hidden when it has no configured roles or the self-role feature is disabled. Contact the team if a published product area is unexpectedly unavailable.
+
+### A role changed but channels did not appear
+
+Reload Discord and confirm the role is still listed under your access. Discord channel permissions may be configured separately from Coolbot.
+
+### Discord reports an unknown interaction
+
+Restart the flow from the persistent role message. Coolbot acknowledges changes early to minimize this case, but an expired Discord interaction cannot be resumed.

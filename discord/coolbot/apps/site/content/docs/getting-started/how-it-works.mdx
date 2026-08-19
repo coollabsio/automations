@@ -1,21 +1,89 @@
 ---
 title: How Coolbot works
-description: The role Coolbot plays in the official coolLabs Discord server.
+description: The architecture, event flow, and operating boundaries of Coolbot.
 icon: Bot
 ---
 
 # How Coolbot works
 
-Coolbot listens for Discord events in the official coolLabs server and applies workflows configured by the coolLabs team. Each feature is limited to the channels, forums, categories, roles, or users configured for it.
+Coolbot is a purpose-built Discord application for the official coolLabs community. It combines two Discord clients, a Rust HTTP server, persistent workflow storage, and a private web dashboard in one deployable binary.
 
-## Discord-first workflows
+Unlike a public bot, Coolbot does not need tenant management or per-server setup. The production configuration locks the application to one Discord server and describes the exact products, forums, roles, categories, tags, and operational channels it may use.
 
-Most Coolbot features happen directly in Discord. The bot responds to slash commands, message context commands, buttons, select menus, modals, messages, and forum activity. Persistent workflow state is stored in SQLite so restarts and gateway reconnects do not lose important work.
+## The two Discord clients
 
-## The dashboard
+The binary runs two independent Discord clients:
 
-The dashboard provides a private operational view for approved team accounts. It receives realtime updates over WebSocket and falls back to polling if a connection cannot be maintained.
+- **Coolbot** handles support workflows, moderation, verification, self roles, onboarding, commands, safety features, and community automation.
+- **Modmail** handles direct messages from members and private moderator replies. It uses a separate Discord application and token so its identity and permissions remain focused on private moderation conversations.
 
-## Product-aware support
+A reconnect does not start a second copy of event workers. Long-running background jobs and gateway state remain owned by the single application state.
 
-Coolbot understands that the community includes multiple products. Forum channels, documentation sources, developer review options, and self-role groups are configured per product instead of assuming every post is about Coolify.
+## Event processing
+
+When Discord sends an event, Coolbot follows a predictable path:
+
+1. Confirm that the event belongs to the configured server or to an expected direct-message flow.
+2. Ignore bot-generated events where processing them would create loops.
+3. Determine which configured feature owns the event.
+4. Apply authorization, channel, category, forum, product, or role restrictions.
+5. Perform the Discord action and persist any state that must survive a restart.
+6. Publish a realtime topic when a dashboard view needs to refresh.
+7. Record operational errors when the feature cannot finish.
+
+The event-processing metric measures how long this application-side work takes. Discord network latency is tracked separately.
+
+## Persistent state
+
+Coolbot uses SQLite for data that must survive a restart, including:
+
+- Support-post owners and workflow timelines.
+- Scheduled closure, recovery, incomplete-post, and solved-suggestion state.
+- Documentation indexes and synchronization history.
+- Paging requests and acknowledgements.
+- Dashboard metrics, logs, sessions, and OAuth state.
+- Modmail tickets, messages, controls, and blacklist entries.
+- Verification, contributors, honeypot, automation, and scanner activity.
+
+Database migrations are numbered sequentially and applied when the server starts. A background maintenance task removes expired operational data according to the configured retention rules.
+
+## Configuration and secrets
+
+Non-secret behavior lives in `config/dev.json` and `config/production.json`. Discord IDs are intentionally committed because they are identifiers, not credentials.
+
+Secrets remain in environment variables. These include Discord bot tokens, Discord OAuth credentials, the dashboard session secret, and ntfy credentials.
+
+The active configuration is selected by `APP_ENV`:
+
+- `dev` loads the development server and test IDs.
+- `production` loads the committed production configuration.
+
+## HTTP application
+
+The Rust server listens on one port and serves every production surface:
+
+- The landing page and legal pages.
+- Fumadocs documentation under `/docs`.
+- The React dashboard under `/dashboard`.
+- JSON APIs under `/api`.
+- The realtime WebSocket endpoint at `/api/realtime`.
+
+Traefik routes the public domain directly to the Rust server. Cloudflare may sit in front of Traefik, but the application does not require a second web server inside the container.
+
+## Dashboard updates
+
+Realtime dashboard pages subscribe to named topics over WebSocket. A relevant Discord event or database change publishes a small notification; the page then requests a fresh authoritative snapshot from the API.
+
+If WebSocket connectivity is unavailable, the dashboard starts polling. It switches back after the realtime connection is restored, so live information does not depend on one transport remaining perfect.
+
+## Operational boundaries
+
+Coolbot automates known, repeatable processes. It does not make open-ended moderation decisions, provide product support by itself, or expose the internal dashboard to the community. Moderator-only actions still require an authorized human, and sensitive workflows provide explicit feedback instead of silently failing.
+
+## Related guides
+
+<Cards>
+  <Card title="Commands" href="/docs/getting-started/commands" />
+  <Card title="Dashboard overview" href="/docs/dashboard/overview" />
+  <Card title="Dashboard access" href="/docs/dashboard/access" />
+</Cards>
