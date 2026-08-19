@@ -126,13 +126,13 @@ async fn load(state: &BotState) -> anyhow::Result<SettingsSnapshot> {
     Ok(SettingsSnapshot {
         general: GeneralSettings {
             environment: environment_name(state.environment).to_owned(),
-            presence_status: presence_name(config.presence.status).to_owned(),
+            presence_status: presence_name(config.coolbot.presence.status).to_owned(),
             activity: format!(
                 "{} {}",
-                activity_name(config.presence.activity.kind),
-                config.presence.activity.text
+                activity_name(config.coolbot.presence.activity.kind),
+                config.coolbot.presence.activity.text
             ),
-            presence_reconcile_minutes: config.presence.reconcile_minutes,
+            presence_reconcile_minutes: config.coolbot.presence.reconcile_minutes,
             command_synchronization: config.commands.sync,
             database_path: config.database.path.display().to_string(),
             foreign_keys: pragma_bool(&state.database, "foreign_keys").await?,

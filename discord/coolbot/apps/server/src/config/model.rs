@@ -7,9 +7,9 @@ use serenity::all::{ChannelId, ForumTagId, GuildId, OnlineStatus, RoleId, UserId
 #[derive(Clone, Debug, Deserialize)]
 pub struct Config {
     pub discord: DiscordConfig,
+    pub coolbot: CoolbotConfig,
     #[serde(default)]
     pub emojis: BTreeMap<String, Option<String>>,
-    pub presence: PresenceConfig,
     pub logging: LoggingConfig,
     pub commands: CommandConfig,
     pub database: DatabaseConfig,
@@ -30,6 +30,11 @@ pub struct Config {
     #[serde(default)]
     pub self_roles: SelfRolesConfig,
     pub products: BTreeMap<String, ProductConfig>,
+}
+
+#[derive(Clone, Debug, Deserialize)]
+pub struct CoolbotConfig {
+    pub presence: PresenceConfig,
 }
 
 #[derive(Clone, Debug, Deserialize)]
@@ -675,7 +680,7 @@ impl Config {
             bail!("paging.response_timeout_hours must be 12 to match ntfy.sh retention");
         }
 
-        validate_presence(&self.presence, "presence")?;
+        validate_presence(&self.coolbot.presence, "coolbot.presence")?;
         if self.products.is_empty() {
             bail!("products must contain at least one product");
         }

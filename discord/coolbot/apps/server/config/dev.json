@@ -2,13 +2,15 @@
   "discord": {
     "guild_id": "1316051128026267730"
   },
-  "presence": {
-    "status": "online",
-    "activity": {
-      "type": "watching",
-      "text": "coolLabs"
-    },
-    "reconcile_minutes": 15
+  "coolbot": {
+    "presence": {
+      "status": "online",
+      "activity": {
+        "type": "watching",
+        "text": "coolLabs"
+      },
+      "reconcile_minutes": 15
+    }
   },
   "modmail": {
     "enabled": true,

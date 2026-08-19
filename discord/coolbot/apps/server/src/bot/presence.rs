@@ -9,7 +9,7 @@ use crate::{
 };
 
 pub fn apply(ctx: &Context, state: &State) {
-    apply_config(ctx, &state.config.presence);
+    apply_config(ctx, &state.config.coolbot.presence);
 }
 
 pub fn apply_modmail(ctx: &Context, state: &State) {
@@ -58,7 +58,7 @@ pub fn start_reconciler(ctx: Context, state: Arc<State>) {
     }
 
     tokio::spawn(async move {
-        let duration = Duration::from_secs(state.config.presence.reconcile_minutes * 60);
+        let duration = Duration::from_secs(state.config.coolbot.presence.reconcile_minutes * 60);
         let mut interval = tokio::time::interval(duration);
         interval.tick().await;
 
