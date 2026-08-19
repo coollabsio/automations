@@ -10,6 +10,23 @@
     },
     "reconcile_minutes": 15
   },
+  "modmail": {
+    "enabled": true,
+    "presence": {
+      "status": "online",
+      "activity": {
+        "type": "listening",
+        "text": "your messages"
+      },
+      "reconcile_minutes": 15
+    },
+    "forum_channel_id": "1538539606000017428",
+    "authorized_role_id": "1538540167567122432",
+    "unanswered_tag_id": "1538580739329884190",
+    "waiting_for_reply_tag_id": "1538580816458809404",
+    "solved_tag_id": "1538580904459501569",
+    "needs_attention_tag_id": "1538580974118641876"
+  },
   "emojis": {},
   "commands": {
     "sync": true
@@ -139,23 +156,6 @@
     "channel_id": "1538227839873187910",
     "action": "kick",
     "dm_enabled": true
-  },
-  "modmail": {
-    "enabled": true,
-    "presence": {
-      "status": "online",
-      "activity": {
-        "type": "listening",
-        "text": "your messages"
-      },
-      "reconcile_minutes": 15
-    },
-    "forum_channel_id": "1538539606000017428",
-    "authorized_role_id": "1538540167567122432",
-    "unanswered_tag_id": "1538580739329884190",
-    "waiting_for_reply_tag_id": "1538580816458809404",
-    "solved_tag_id": "1538580904459501569",
-    "needs_attention_tag_id": "1538580974118641876"
   },
   "logging": {
     "startup_thread_id": "1342841518238732309",
