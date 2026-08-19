@@ -130,16 +130,7 @@ impl EventHandler for Handler {
         doc_search::start(ctx.clone(), Arc::clone(&self.state));
         paging::start(ctx.clone(), Arc::clone(&self.state));
         contributor_role::start(Arc::clone(&self.state));
-        if let Err(error) = honeypot::ensure_warning(&ctx, &self.state).await {
-            error!(%error, "Honeypot warning message update failed");
-        }
-        if let Err(error) = verification::ensure_panel(&ctx, &self.state).await {
-            error!(%error, "Verification panel update failed");
-        }
         support_post::validate_webhooks(&ctx, &self.state).await;
-        if let Err(error) = support_index::backfill_active(&ctx, &self.state).await {
-            error!(%error, "Active support post backfill failed");
-        }
 
         if self.state.config.commands.sync {
             match commands::sync(&ctx.http, self.state.guild_id).await {
@@ -402,6 +393,20 @@ impl EventHandler for Handler {
                     &ctx,
                     &self.state,
                     format!("Onboarding panel publishing failed: {error:#}"),
+                )
+                .await;
+                return;
+            }
+        }
+        match verification::handle_message(&ctx, &message, &self.state).await {
+            Ok(true) => return,
+            Ok(false) => {}
+            Err(error) => {
+                error!(message_id = %message.id, %error, "Verification panel publishing failed");
+                support_post::report_error(
+                    &ctx,
+                    &self.state,
+                    format!("Verification panel publishing failed: {error:#}"),
                 )
                 .await;
                 return;

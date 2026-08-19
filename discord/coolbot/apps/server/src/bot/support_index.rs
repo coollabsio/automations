@@ -1,25 +1,10 @@
 use anyhow::Result;
-use serenity::all::{Context, GuildChannel, Message, User};
+use serenity::all::{GuildChannel, Message, User};
 
 use crate::{
     bot::State,
     database::{post_owners, support_posts},
 };
-
-pub async fn backfill_active(ctx: &Context, state: &State) -> Result<()> {
-    let active = state.guild_id.get_active_threads(&ctx.http).await?;
-    let mut indexed = 0;
-    for thread in active.threads {
-        if index_thread(state, &thread, None).await? {
-            indexed += 1;
-        }
-    }
-    if indexed > 0 {
-        state.notify_post_update();
-    }
-    tracing::info!(indexed, "Backfilled active support posts");
-    Ok(())
-}
 
 pub async fn thread_changed(state: &State, thread: &GuildChannel) -> Result<()> {
     if index_thread(state, thread, None).await? {

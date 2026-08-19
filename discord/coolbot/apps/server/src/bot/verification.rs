@@ -3,7 +3,7 @@ use serenity::all::{
     ButtonStyle, ComponentInteraction, ComponentInteractionDataKind, Context, CreateActionRow,
     CreateAllowedMentions, CreateAttachment, CreateButton, CreateEmbed, CreateInteractionResponse,
     CreateInteractionResponseMessage, CreateMessage, CreateSelectMenu, CreateSelectMenuKind,
-    CreateSelectMenuOption, EditMessage, MessageId,
+    CreateSelectMenuOption, EditMessage, Message, MessageId,
 };
 
 use crate::{bot::State, database::verification};
@@ -17,6 +17,39 @@ const BRAND_COLOR: u32 = 0x91_5EF9;
 const ERROR_COLOR: u32 = 0xED_4245;
 const SUCCESS_COLOR: u32 = 0x57_F287;
 const CAPTCHA_IMAGE: &[u8] = include_bytes!("../../assets/verification/dog.jpg");
+
+pub async fn handle_message(ctx: &Context, message: &Message, state: &State) -> Result<bool> {
+    if !state.config.verification.enabled || message.author.bot {
+        return Ok(false);
+    }
+    let Some(channel_id) = state.config.verification.channel_id()? else {
+        return Ok(false);
+    };
+    if message.channel_id != channel_id {
+        return Ok(false);
+    }
+    let Some(bot_id) = state.user_id.get().copied() else {
+        return Ok(false);
+    };
+    let content = message.content.trim();
+    if content != format!("<@{bot_id}>") && content != format!("<@!{bot_id}>") {
+        return Ok(false);
+    }
+    let authorized_role = state.config.authorization.authorized_role_id()?;
+    if !message
+        .member
+        .as_ref()
+        .is_some_and(|member| member.roles.contains(&authorized_role))
+    {
+        return Ok(true);
+    }
+
+    ensure_panel(ctx, state).await?;
+    if let Err(error) = message.delete(&ctx.http).await {
+        tracing::warn!(message_id = %message.id, %error, "Verification panel trigger cleanup failed");
+    }
+    Ok(true)
+}
 
 pub async fn ensure_panel(ctx: &Context, state: &State) -> Result<()> {
     if !state.config.verification.enabled {

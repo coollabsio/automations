@@ -13,7 +13,7 @@ use serenity::all::{
 };
 
 use crate::{
-    bot::{State, post_owner},
+    bot::State,
     database::{
         post_owners,
         recovery::{self, Reason, Task},
@@ -234,30 +234,6 @@ async fn configured_thread<'a>(
         return Ok(None);
     }
     Ok(Some((thread, forum)))
-}
-
-async fn remember_active_owners(ctx: &Context, state: &State) -> Result<()> {
-    let bot_id = state
-        .user_id
-        .get()
-        .copied()
-        .context("bot user ID is unavailable")?;
-    let threads = ctx.http.get_guild_active_threads(state.guild_id).await?;
-    for thread in threads.threads {
-        let Some(parent_id) = thread.parent_id else {
-            continue;
-        };
-        let Some(forum) = state.config.forum_for_channel(parent_id) else {
-            continue;
-        };
-        if forum.ignores_post(thread.id) {
-            continue;
-        }
-        if let Err(error) = post_owner::resolve(ctx, &state.database, &thread, bot_id).await {
-            tracing::warn!(thread_id = %thread.id, %error, "Could not remember support post owner");
-        }
-    }
-    Ok(())
 }
 
 pub(crate) fn unix_timestamp() -> Result<i64> {

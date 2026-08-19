@@ -19,12 +19,22 @@ pub async fn handle_message(ctx: &Context, message: &Message, state: &State) -> 
     {
         return Ok(false);
     }
+    let bot_mention = state.user_id.get().is_some_and(|bot_id| {
+        let content = message.content.trim();
+        content == format!("<@{bot_id}>") || content == format!("<@!{bot_id}>")
+    });
     if let Ok(role) = state.config.authorization.authorized_role_id() {
         if message
             .member
             .as_ref()
             .is_some_and(|member| member.roles.contains(&role))
         {
+            if bot_mention {
+                sync_warning(ctx, state, true).await?;
+                if let Err(error) = message.delete(&ctx.http).await {
+                    warn!(message_id = %message.id, %error, "Honeypot warning trigger cleanup failed");
+                }
+            }
             return Ok(true);
         }
     }
@@ -93,7 +103,7 @@ pub async fn handle_message(ctx: &Context, message: &Message, state: &State) -> 
     .await?;
     state.notify_honeypot_update();
     if action_result.is_ok() {
-        if let Err(error) = ensure_warning(ctx, state).await {
+        if let Err(error) = sync_warning(ctx, state, false).await {
             warn!(%error, "Failed to update honeypot warning count");
         }
     }
@@ -124,7 +134,7 @@ async fn softban(ctx: &Context, state: &State, message: &Message) -> Result<()> 
     Ok(())
 }
 
-pub async fn ensure_warning(ctx: &Context, state: &State) -> Result<()> {
+async fn sync_warning(ctx: &Context, state: &State, create: bool) -> Result<()> {
     if !state.config.honeypot.enabled {
         return Ok(());
     }
@@ -155,6 +165,9 @@ pub async fn ensure_warning(ctx: &Context, state: &State) -> Result<()> {
             channel_id.unpin(&ctx.http, message_id).await?;
             return Ok(());
         }
+    }
+    if !create {
+        return Ok(());
     }
     let request = Request::new(Route::ChannelMessages { channel_id }, LightMethod::Post)
         .body(Some(serde_json::to_vec(&payload)?));

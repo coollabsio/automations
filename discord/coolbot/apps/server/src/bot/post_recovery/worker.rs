@@ -17,9 +17,6 @@ pub fn start(ctx: Context, state: Arc<State>) {
         return;
     }
     tokio::spawn(async move {
-        if let Err(error) = super::remember_active_owners(&ctx, &state).await {
-            warn!(%error, "Active support post owner backfill failed");
-        }
         loop {
             if let Err(error) = close_due(&ctx, &state).await {
                 error!(%error, "Post recovery worker failed");
