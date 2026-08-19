@@ -18,6 +18,8 @@ export default defineConfig({
         prerender: {
           enabled: true,
           crawlLinks: true,
+          retryCount: 5,
+          retryDelay: 1000,
         },
       },
 
