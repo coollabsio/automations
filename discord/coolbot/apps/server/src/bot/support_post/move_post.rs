@@ -3,7 +3,8 @@ use std::sync::Arc;
 use anyhow::{Context as _, Result, bail};
 use serenity::all::{
     Channel, ChannelId, CreateActionRow, CreateAllowedMentions, CreateAttachment, CreateButton,
-    CreateEmbed, CreateMessage, ExecuteWebhook, GetMessages, Mentionable, Message, Webhook,
+    CreateEmbed, CreateMessage, ExecuteWebhook, GetMessages, Mentionable, Message, MessageId,
+    UserId, Webhook,
 };
 use tracing::warn;
 
@@ -18,13 +19,45 @@ pub async fn run(
     let replied = super::resolve_reference(ctx, trigger)
         .await?
         .context("replied message no longer exists")?;
+    run_inner(
+        ctx,
+        state,
+        &replied,
+        trigger.id,
+        trigger.author.id,
+        Some(trigger),
+        destination,
+    )
+    .await
+}
+
+pub async fn run_from_message(
+    ctx: &serenity::all::Context,
+    state: &Arc<State>,
+    source: &Message,
+    boundary: MessageId,
+    moved_by: UserId,
+    destination: ChannelId,
+) -> Result<()> {
+    run_inner(ctx, state, source, boundary, moved_by, None, destination).await
+}
+
+async fn run_inner(
+    ctx: &serenity::all::Context,
+    state: &Arc<State>,
+    replied: &Message,
+    boundary: MessageId,
+    moved_by: UserId,
+    trigger: Option<&Message>,
+    destination: ChannelId,
+) -> Result<()> {
     let webhook = super::webhook::resolve(ctx, state, destination).await?;
     let owner = state
         .guild_id
         .member(&ctx.http, replied.author.id)
         .await
         .context("failed to resolve support post owner")?;
-    let messages = collect_messages(ctx, trigger, &replied).await?;
+    let messages = collect_messages(ctx, replied, boundary).await?;
     let content = messages
         .iter()
         .filter_map(|message| {
@@ -90,7 +123,7 @@ pub async fn run(
         "https://discord.com/channels/{}/{}/{}",
         state.guild_id, thread_id, starter.id
     );
-    let source_name = match trigger.channel_id.to_channel(&ctx.http).await {
+    let source_name = match replied.channel_id.to_channel(&ctx.http).await {
         Ok(Channel::Guild(channel)) => format!("#{}", channel.name),
         _ => "the original channel".to_string(),
     };
@@ -98,7 +131,7 @@ pub async fn run(
         .config
         .forum_label(destination)
         .unwrap_or_else(|| "the support forum".to_string());
-    let source_notification = trigger
+    let source_notification = replied
         .channel_id
         .send_message(
             &ctx.http,
@@ -116,7 +149,7 @@ pub async fn run(
             state,
             &jump,
             replied.author.id,
-            trigger.channel_id,
+            replied.channel_id,
             error,
         )
         .await;
@@ -147,7 +180,7 @@ pub async fn run(
     if let Err(error) = send_success_log(
         ctx,
         state,
-        trigger,
+        moved_by,
         &replied,
         character_count,
         attachment_count,
@@ -166,7 +199,9 @@ pub async fn run(
             cleanup_errors.push(format!("source message {}: {error}", message.id));
         }
     }
-    if let Err(error) = trigger.delete(&ctx.http).await {
+    if let Some(trigger) = trigger
+        && let Err(error) = trigger.delete(&ctx.http).await
+    {
         warn!(message_id = %trigger.id, %error, "Failed to delete support post trigger");
         cleanup_errors.push(format!("trigger {}: {error}", trigger.id));
     }
@@ -188,13 +223,13 @@ pub async fn run(
 
 async fn collect_messages(
     ctx: &serenity::all::Context,
-    trigger: &Message,
     replied: &Message,
+    boundary: MessageId,
 ) -> Result<Vec<Message>> {
     let mut messages = vec![replied.clone()];
-    let mut cursor = trigger.id;
+    let mut cursor = boundary;
     loop {
-        let page = trigger
+        let page = replied
             .channel_id
             .messages(&ctx.http, GetMessages::new().before(cursor).limit(100))
             .await
@@ -207,7 +242,7 @@ async fn collect_messages(
             page.iter()
                 .filter(|message| {
                     message.id > replied.id
-                        && message.id < trigger.id
+                        && message.id < boundary
                         && message.author.id == replied.author.id
                 })
                 .cloned(),
@@ -305,7 +340,7 @@ impl RelayIdentity {
 async fn send_success_log(
     ctx: &serenity::all::Context,
     state: &State,
-    trigger: &Message,
+    moved_by: UserId,
     replied: &Message,
     characters: usize,
     attachments: usize,
@@ -316,7 +351,7 @@ async fn send_success_log(
     let description = format!(
         "- Owner: `{}`\n- Moved by: `{}`\n- Characters: `{characters}`\n- Attachments: `{attachments}`\n- User DM: `{}`\n- Location: {jump}",
         replied.author.id,
-        trigger.author.id,
+        moved_by,
         if dm_sent { "sent" } else { "failed" }
     );
     channel_id

@@ -18,6 +18,7 @@ use tracing::info;
 use crate::bot::State;
 
 const MOVE_CONTEXT_COMMAND: &str = "Move to community support";
+const CREATE_SUPPORT_CONTEXT_COMMAND: &str = "Move to support";
 
 pub(crate) struct CommandSpec {
     pub name: &'static str,
@@ -137,6 +138,11 @@ pub async fn handle(
     if command.data.name == MOVE_CONTEXT_COMMAND && command.data.kind == CommandType::Message {
         return crate::bot::move_to_community::context_command(ctx, command, state).await;
     }
+    if command.data.name == CREATE_SUPPORT_CONTEXT_COMMAND
+        && command.data.kind == CommandType::Message
+    {
+        return crate::bot::support_post::context_command(ctx, command, state).await;
+    }
 
     match command.data.name.as_str() {
         "ping" => ping::run(ctx, command, state).await,
@@ -217,6 +223,7 @@ pub async fn sync(http: &serenity::http::Http, guild_id: GuildId) -> Result<Hash
         })
         .collect();
     commands.push(CreateCommand::new(MOVE_CONTEXT_COMMAND).kind(CommandType::Message));
+    commands.push(CreateCommand::new(CREATE_SUPPORT_CONTEXT_COMMAND).kind(CommandType::Message));
     let updated = guild_id
         .set_commands(http, commands)
         .await
@@ -248,9 +255,12 @@ async fn remove_global_commands(http: &serenity::http::Http) -> Result<()> {
 }
 
 fn commands_match(registered: &[Command]) -> bool {
-    registered.len() == COMMANDS.len() + 1
+    registered.len() == COMMANDS.len() + 2
         && registered.iter().any(|command| {
             command.kind == CommandType::Message && command.name == MOVE_CONTEXT_COMMAND
+        })
+        && registered.iter().any(|command| {
+            command.kind == CommandType::Message && command.name == CREATE_SUPPORT_CONTEXT_COMMAND
         })
         && COMMANDS.iter().all(|desired| {
             registered.iter().any(|existing| {
