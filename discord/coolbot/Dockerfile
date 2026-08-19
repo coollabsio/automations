@@ -4,7 +4,7 @@ WORKDIR /build/site
 COPY apps/site/package.json apps/site/bun.lock ./
 RUN bun install --frozen-lockfile
 COPY apps/site ./
-RUN bun run build
+RUN bun run build && cp .output/public/_shell.html .output/public/index.html
 
 WORKDIR /build/dashboard
 COPY apps/web/package.json apps/web/bun.lock ./

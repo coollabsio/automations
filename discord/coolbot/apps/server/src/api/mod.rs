@@ -115,7 +115,7 @@ pub async fn serve(state: Arc<State>) -> Result<()> {
         ));
     let dashboard =
         ServeDir::new("public/dashboard").fallback(ServeFile::new("public/dashboard/index.html"));
-    let website = ServeDir::new("public/site").fallback(ServeFile::new("public/site/_shell.html"));
+    let website = ServeDir::new("public/site").fallback(ServeFile::new("public/site/index.html"));
     let app = Router::new()
         .route(
             "/health",
