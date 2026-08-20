@@ -1,13 +1,13 @@
 {
   "discord": {
-    "guild_id": "1316051128026267730"
+    "guild_id": "459365938081431553"
   },
   "coolbot": {
     "presence": {
       "status": "online",
       "activity": {
-        "type": "watching",
-        "text": "coolLabs"
+        "type": "custom",
+        "text": "Watching coolLabs"
       },
       "reconcile_minutes": 15
     }
@@ -17,17 +17,17 @@
     "presence": {
       "status": "online",
       "activity": {
-        "type": "listening",
-        "text": "your messages"
+        "type": "custom",
+        "text": "DM me to contact mods"
       },
       "reconcile_minutes": 15
     },
-    "forum_channel_id": "1538539606000017428",
-    "authorized_role_id": "1538540167567122432",
-    "unanswered_tag_id": "1538580739329884190",
-    "waiting_for_reply_tag_id": "1538580816458809404",
-    "solved_tag_id": "1538580904459501569",
-    "needs_attention_tag_id": "1538580974118641876"
+    "forum_channel_id": "1540028838740758669",
+    "authorized_role_id": "1166718285493063722",
+    "unanswered_tag_id": "1540033344497127565",
+    "waiting_for_reply_tag_id": "1540033484641280100",
+    "solved_tag_id": "1540033522750849096",
+    "needs_attention_tag_id": "1540033573837348977"
   },
   "emojis": {},
   "commands": {
@@ -37,49 +37,49 @@
     "coolify": {
       "forums": {
         "support": {
-          "channel_id": "1334110280921251902",
-          "solved_tag_id": "1334118980725506158",
+          "channel_id": "1121768420883562526",
+          "solved_tag_id": "1273974422340108339",
           "remove_when_solved_tag_ids": [
-            "1334119023331246182",
-            "1334119143947108404",
-            "1334119553588002817",
-            "1334119085155418122"
+            "1327622286378799254",
+            "1327622346181312522",
+            "1343531772700528801",
+            "1343531972668031097"
           ],
           "tag_automation": {
-            "unanswered_tag_id": "1334119553588002817",
-            "not_solved_tag_id": "1334119023331246182",
-            "waiting_for_reply_tag_id": "1334119085155418122"
+            "unanswered_tag_id": "1343531972668031097",
+            "not_solved_tag_id": "1343531772700528801",
+            "waiting_for_reply_tag_id": "1327622346181312522"
           },
-          "ignored_post_ids": [],
-          "developer_review_tag_id": "1334119143947108404"
+          "ignored_post_ids": ["1376791448657203201"],
+          "developer_review_tag_id": "1327622286378799254"
         },
         "community_support": {
-          "channel_id": "1376071136982339634",
-          "solved_tag_id": "1376071242414817350",
+          "channel_id": "1375317597272277143",
+          "solved_tag_id": "1375317786653622344",
           "remove_when_solved_tag_ids": [
-            "1376091856571731988",
-            "1376091864960073738",
-            "1536765721504125018"
+            "1540034246301843516",
+            "1540034313448587296",
+            "1540034368242847804"
           ],
           "tag_automation": {
-            "unanswered_tag_id": "1376091856571731988",
-            "not_solved_tag_id": "1376091864960073738",
-            "waiting_for_reply_tag_id": "1536765721504125018"
+            "unanswered_tag_id": "1540034246301843516",
+            "not_solved_tag_id": "1540034313448587296",
+            "waiting_for_reply_tag_id": "1540034368242847804"
           },
-          "ignored_post_ids": [],
+          "ignored_post_ids": ["1376790023378309142"],
           "developer_review_tag_id": null
         }
       },
       "developer_review": {
-        "station_channel_id": "1451459084082479135",
+        "station_channel_id": "1451628076541673552",
         "user_types": {
           "self_hosted": {
-            "label": "Self-Hosted User",
-            "alert_role_id": "1334192794822115338"
+            "label": "Coolify Self hoster",
+            "alert_role_id": "1454165383702511817"
           },
           "cloud": {
-            "label": "Coolify Cloud User",
-            "alert_role_id": "1451459471581905069"
+            "label": "Coolify Cloud user",
+            "alert_role_id": "1343531025330081823"
           }
         }
       },
@@ -90,10 +90,10 @@
     }
   },
   "authorization": {
-    "authorized_role_id": "1334113037933613118"
+    "authorized_role_id": "1283358644737540107"
   },
   "private_details": {
-    "channel_id": "1451459250936086578"
+    "channel_id": "1451629971905839104"
   },
   "paging": {
     "enabled": true,
@@ -103,13 +103,13 @@
   },
   "verification": {
     "enabled": true,
-    "channel_id": "1538266233777168454",
-    "onboarding_channel_id": "1538520794525864007",
-    "role_id": "1334112970468491326"
+    "channel_id": "1539992081529970730",
+    "onboarding_channel_id": "1273938177471807558",
+    "role_id": "1273942451308072970"
   },
   "self_roles": {
     "enabled": true,
-    "channel_id": "1539147851844816948",
+    "channel_id": "1540035818431971471",
     "groups": {
       "community": {
         "label": "Community",
@@ -160,22 +160,22 @@
         "label": "Coolify",
         "roles": {
           "self_hosted_user": {
-            "label": "Coolify Self-Hosted User",
+            "label": "Coolify Self hoster",
             "description": "Access to channels and resources for self-hosted Coolify users.",
             "access_summary": {
               "type": "channel_access",
               "value": "self-hosted"
             },
-            "role_id": "1539147892478967838"
+            "role_id": "1273943656100925491"
           },
           "cloud_user": {
-            "label": "Coolify Cloud User",
+            "label": "Coolify Cloud user",
             "description": "Access to channels and resources for Coolify Cloud users.",
             "access_summary": {
               "type": "channel_access",
               "value": "Coolify Cloud"
             },
-            "role_id": "1539148133517365248"
+            "role_id": "1273943491306852363"
           },
           "stable_releases": {
             "label": "Stable Release Notifications",
@@ -184,7 +184,7 @@
               "type": "notifications",
               "value": "new stable releases"
             },
-            "role_id": "1539148016416723034"
+            "role_id": "1266307082341056594"
           },
           "development_releases": {
             "label": "Development Release Notifications",
@@ -193,7 +193,7 @@
               "type": "notifications",
               "value": "new development releases"
             },
-            "role_id": "1539148066815344690"
+            "role_id": "1266307153145102460"
           },
           "socials": {
             "label": "Coolify Social Notifications",
@@ -211,7 +211,7 @@
               "type": "notifications",
               "value": "Coolify Cloud status updates"
             },
-            "role_id": "1539148094258679818"
+            "role_id": "1540036360730189894"
           }
         }
       },
@@ -225,7 +225,7 @@
               "type": "channel_access",
               "value": "Jean community"
             },
-            "role_id": "1539148739304751145"
+            "role_id": "1481527560050573362"
           },
           "releases": {
             "label": "Jean Release Notifications",
@@ -234,7 +234,7 @@
               "type": "notifications",
               "value": "new Jean releases"
             },
-            "role_id": "1539148798327136406"
+            "role_id": "1524588254265872455"
           }
         }
       },
@@ -271,7 +271,7 @@
               "type": "channel_access",
               "value": "Shoutrrr community"
             },
-            "role_id": "1539148858624446564"
+            "role_id": "1524452455679656129"
           },
           "releases": {
             "label": "Shoutrrr Release Notifications",
@@ -280,7 +280,7 @@
               "type": "notifications",
               "value": "new Shoutrrr releases"
             },
-            "role_id": "1539148905873145938"
+            "role_id": "1524588509371826427"
           }
         }
       }
@@ -288,13 +288,21 @@
   },
   "contributors": {
     "enabled": true,
-    "role_id": "1451524815709274122",
+    "role_id": "1375323294365909034",
     "repositories": [
       "coollabsio/coolify",
+      "coollabsio/coolify.io",
       "coollabsio/coolify-docs",
       "coollabsio/coolify-cli",
       "coollabsio/coolify-examples",
-      "coollabsio/coolify.io"
+      "coollabsio/shoutrrr",
+      "coollabsio/jean",
+      "coollabsio/sentinel",
+      "coollabsio/openclaw",
+      "coollabsio/fonts",
+      "coollabsio/automations",
+      "coollabsio/securityhorrors.com",
+      "coollabsio/maxio"
     ],
     "sync_hours": 12,
     "verification_expiry_minutes": 5
@@ -306,8 +314,8 @@
     "enabled": true,
     "timeout_hours": 12,
     "cleanup_minutes": 5,
-    "report_channel_id": null,
-    "report_role_id": null
+    "report_channel_id": "1273972997698359377",
+    "report_role_id": "1318921664381063248"
   },
   "sensitive_scanner": {
     "enabled": true,
@@ -319,33 +327,33 @@
       "api_tokens": true,
       "assigned_secrets": true
     },
-    "category_ids": ["1334110227162992701"],
+    "category_ids": ["1273937359578337281", "1009176022081613834", "1524586149077717092", "1524450691672838285", "1273938871280865341", "1273939218070114326"],
     "ocr_workers": 2,
     "queue_capacity": 64,
-    "max_attachments_per_message": 4,
+    "max_attachments_per_message": 6,
     "max_image_bytes": 8388608,
     "max_text_file_bytes": 1048576,
     "max_image_pixels": 25000000
   },
   "honeypot": {
     "enabled": true,
-    "channel_id": "1538227839873187910",
+    "channel_id": "1517196229447122944",
     "action": "kick",
     "dm_enabled": true
   },
   "logging": {
-    "startup_thread_id": "1342841518238732309",
-    "post_create_thread_id": "1376115984192241776",
-    "info_thread_id": "1536763652714274951",
-    "error_thread_id": "1536724106467090514"
+    "startup_thread_id": "1343531311184220171",
+    "post_create_thread_id": "1343531434190704693",
+    "info_thread_id": "1540038140302205069",
+    "error_thread_id": "1540038245252071494"
   },
   "database": {
     "path": "data/coolbot.db"
   },
   "dashboard_auth": {
     "enabled": true,
-    "allowed_user_ids": ["589480400850780170"],
-    "idle_hours": 720,
-    "max_days": 90
+    "allowed_user_ids": ["589480400850780170", "136549806079344640", "1072407800812163114", "181775064302223360", "459356749011615747"],
+    "idle_hours": 168,
+    "max_days": 14
   }
 }
