@@ -115,7 +115,7 @@ jobs:
       - name: Deploy to Coolify
         env:
           COOLIFY_TOKEN: ${{ secrets.COOLIFY_TOKEN }}
-          COOLIFY_WEBHOOK: ${{ secrets.COOLIFY_WEBHOOK }}
+          COOLIFY_WEBHOOK: ${{ secrets.COOLIFY_WEBHOOK_VULNERABILITIES_POSTMAN }}
         run: |
           if [ -z "$COOLIFY_TOKEN" ] || [ -z "$COOLIFY_WEBHOOK" ]; then
             echo "Skipping Coolify deploy because COOLIFY_TOKEN or COOLIFY_WEBHOOK is not set."
