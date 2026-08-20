@@ -142,7 +142,7 @@ async fn begin_claim(ctx: &Context, component: &ComponentInteraction, state: &St
                     .embed(
                         CreateEmbed::new()
                             .description(format!(
-                                "### Verify your GitHub account\nTo claim the Contributor role, verify that the GitHub account belongs to you.\n\n**1. Add this temporary token to your GitHub profile bio:**\n```\n{token}\n```\n**2. Save your GitHub profile.**\n**3. Select Enter GitHub username below and submit your username.**\n\nCoolbot checks both the synchronized contributor list and live commits or merged pull requests across configured coolLabs repositories. You can remove the token from your bio as soon as verification finishes.\n\n*This token expires in {} minutes.*",
+                                "### Verify your GitHub account\nTo claim the Contributor role, verify that the GitHub account belongs to you.\n\n**1. Add this temporary token to your GitHub profile bio:**\n`{token}`\n\n**2. Save your GitHub profile.**\n**3. Select Enter GitHub username below and submit your username.**\n\nCoolbot checks both the synchronized contributor list and live commits or merged pull requests across configured coolLabs repositories. You can remove the token from your bio as soon as verification finishes.\n\n*This token expires in {} minutes.*",
                                 state.config.contributors.verification_expiry_minutes
                             ))
                             .color(0x91_5EF9),
@@ -161,19 +161,21 @@ async fn begin_claim(ctx: &Context, component: &ComponentInteraction, state: &St
 }
 
 fn verification_token() -> Result<String> {
-    let mut bytes = [0_u8; 18];
+    let mut bytes = [0_u8; 3];
     std::fs::File::open("/dev/urandom")
         .context("failed to open system random source")?
         .read_exact(&mut bytes)
         .context("failed to generate contributor verification token")?;
-    Ok(format!("coolbot-{}", URL_SAFE_NO_PAD.encode(bytes)))
+    Ok(URL_SAFE_NO_PAD.encode(bytes))
 }
 
 pub async fn modal(ctx: &Context, modal: &ModalInteraction, state: &State) -> Result<()> {
     if modal.data.custom_id != USERNAME_MODAL {
         return Ok(());
     }
-    modal.defer_ephemeral(&ctx.http).await?;
+    modal
+        .create_response(&ctx.http, CreateInteractionResponse::Acknowledge)
+        .await?;
     let username = modal_value(modal).context("GitHub username is missing")?;
     let Some(token) = contributors::verification_token(&state.database, modal.user.id).await?
     else {
@@ -251,7 +253,28 @@ pub async fn modal(ctx: &Context, modal: &ModalInteraction, state: &State) -> Re
     .await?;
     contributors::remove_verification(&state.database, modal.user.id).await?;
     state.notify_contributor_update();
-    edit_modal(ctx, modal, CreateEmbed::new().title("Welcome, Contributor!").description(format!("You now have the Contributor role.\n\n- GitHub account: [`@{}`](https://github.com/{})\n- Matched repositories: `{}`", profile.login, profile.login, repositories.len())).color(0x57_F287)).await
+    edit_modal_with_components(
+        ctx,
+        modal,
+        CreateEmbed::new()
+            .title("Welcome, Contributor!")
+            .description(format!(
+                "You now have the Contributor role.\n\n- GitHub account: [`@{}`](https://github.com/{})\n- Matched repositories: `{}`",
+                profile.login,
+                profile.login,
+                repositories.len()
+            ))
+            .color(0x57_F287),
+        vec![CreateActionRow::Buttons(vec![
+            CreateButton::new("self_roles:more:community")
+                .label("Manage Community access")
+                .style(ButtonStyle::Secondary),
+            CreateButton::new("self_roles:categories")
+                .label("Choose another product")
+                .style(ButtonStyle::Secondary),
+        ])],
+    )
+    .await
 }
 
 pub fn start(state: Arc<State>) {
@@ -423,12 +446,21 @@ async fn respond(
     Ok(())
 }
 async fn edit_modal(ctx: &Context, modal: &ModalInteraction, embed: CreateEmbed) -> Result<()> {
+    edit_modal_with_components(ctx, modal, embed, Vec::new()).await
+}
+
+async fn edit_modal_with_components(
+    ctx: &Context,
+    modal: &ModalInteraction,
+    embed: CreateEmbed,
+    components: Vec<CreateActionRow>,
+) -> Result<()> {
     modal
         .edit_response(
             &ctx.http,
             serenity::all::EditInteractionResponse::new()
                 .embed(embed)
-                .components(Vec::new()),
+                .components(components),
         )
         .await?;
     Ok(())

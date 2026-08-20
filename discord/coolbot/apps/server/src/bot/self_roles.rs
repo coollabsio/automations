@@ -264,8 +264,7 @@ fn group_message(
             .contributors
             .role_id()
             .is_ok_and(|id| current_roles.contains(&id));
-        let option = CreateSelectMenuOption::new(&claim.label, CONTRIBUTOR_CLAIM_VALUE)
-            .description(&claim.description);
+        let option = CreateSelectMenuOption::new(&claim.label, CONTRIBUTOR_CLAIM_VALUE);
         options.push(if assigned {
             option.emoji(ReactionType::Unicode("✅".to_owned()))
         } else {
