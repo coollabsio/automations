@@ -1,3 +1,13 @@
 # coolBot
 
-A discord bot designed for coolLabs discord community server.
+A Discord bot, Modmail bot, website, documentation, and internal dashboard built for the coolLabs community.
+
+## Development
+
+Add the required bot tokens to `apps/server/.env`, then run:
+
+```sh
+task dev
+```
+
+Deployment instructions are in [`coolify/README.md`](coolify/README.md).
