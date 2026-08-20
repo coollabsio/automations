@@ -142,7 +142,7 @@ async fn begin_claim(ctx: &Context, component: &ComponentInteraction, state: &St
                     .embed(
                         CreateEmbed::new()
                             .description(format!(
-                                "### Verify your GitHub account\nTo claim the Contributor role, verify that the GitHub account belongs to you.\n\n**1. Add this temporary token to your GitHub profile bio:**\n`{token}`\n\n**2. Save your GitHub profile.**\n**3. Select Enter GitHub username below and submit your username.**\n\nCoolbot checks both the synchronized contributor list and live commits or merged pull requests across configured coolLabs repositories. You can remove the token from your bio as soon as verification finishes.\n\n*This token expires in {} minutes.*",
+                                "### Verify your GitHub account\nTo claim the Contributor role, verify that the GitHub account belongs to you.\n\n**1. Add this temporary token to your GitHub profile bio:**\n```\n{token}\n```\n**2. Save your GitHub profile.**\n**3. Select Enter GitHub username below and submit your username.**\n\nCoolbot checks both the synchronized contributor list and live commits or merged pull requests across configured coolLabs repositories. You can remove the token from your bio as soon as verification finishes.\n\n*This token expires in {} minutes.*",
                                 state.config.contributors.verification_expiry_minutes
                             ))
                             .color(0x91_5EF9),
@@ -161,7 +161,7 @@ async fn begin_claim(ctx: &Context, component: &ComponentInteraction, state: &St
 }
 
 fn verification_token() -> Result<String> {
-    let mut bytes = [0_u8; 3];
+    let mut bytes = [0_u8; 6];
     std::fs::File::open("/dev/urandom")
         .context("failed to open system random source")?
         .read_exact(&mut bytes)
@@ -173,10 +173,23 @@ pub async fn modal(ctx: &Context, modal: &ModalInteraction, state: &State) -> Re
     if modal.data.custom_id != USERNAME_MODAL {
         return Ok(());
     }
-    modal
-        .create_response(&ctx.http, CreateInteractionResponse::Acknowledge)
-        .await?;
     let username = modal_value(modal).context("GitHub username is missing")?;
+    modal
+        .create_response(
+            &ctx.http,
+            CreateInteractionResponse::UpdateMessage(
+                CreateInteractionResponseMessage::new()
+                    .embed(
+                        CreateEmbed::new()
+                            .description(format!(
+                                "### Verifying your contribution\nChecking the GitHub account `@{username}` and its contributions to configured coolLabs repositories."
+                            ))
+                            .color(0x91_5EF9),
+                    )
+                    .components(Vec::new()),
+            ),
+        )
+        .await?;
     let Some(token) = contributors::verification_token(&state.database, modal.user.id).await?
     else {
         return edit_modal(
