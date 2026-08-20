@@ -2,15 +2,14 @@
 
 1. Create a new resource in Coolify and select **Docker Compose Empty**.
 2. Paste the contents of [`compose.yaml`](compose.yaml) into the compose editor.
-3. Set these environment variables in Coolify:
-   - `COOLBOT_DISCORD_TOKEN`
-   - `MODMAIL_DISCORD_TOKEN`
-   - `DISCORD_OAUTH_CLIENT_ID`
-   - `DISCORD_OAUTH_CLIENT_SECRET`
-   - `NTFY_TOPIC`
-   - `NTFY_RESPONSE_TOPIC`
-   - `TRUST_PROXY_HOPS` (`1` for Traefik, `2` for Cloudflare and Traefik)
-4. Assign the public domain to port `3000` and deploy.
-5. Add `https://your-domain.example/api/auth/callback` as a redirect URL in the Discord developer portal.
+3. Assign the production domain to port `3000`.
+4. Open the [coolBot OAuth2 settings](https://discord.com/developers/applications/1301743930785660958/oauth2):
+   - Add `https://<production-domain>/api/auth/callback` as a redirect URL.
+   - Set `DISCORD_OAUTH_CLIENT_ID` to the displayed client ID.
+   - Reset the client secret and set the new value as `DISCORD_OAUTH_CLIENT_SECRET`.
+5. Get `COOLBOT_DISCORD_TOKEN` from the [coolBot bot settings](https://discord.com/developers/applications/1301743930785660958/bot). Reuse the existing production token when available; otherwise reset it and update every deployment that uses the old token.
+6. Get `MODMAIL_DISCORD_TOKEN` from the [Modmail bot settings](https://discord.com/developers/applications/1539918676348764161/bot).
+7. Reuse `NTFY_TOPIC` and `NTFY_RESPONSE_TOPIC` from the old coolBot deployment, or contact ShadowArcanist for them.
+8. Set `TRUST_PROXY_HOPS` to `1` for Traefik or `2` for Cloudflare in front of Traefik, then deploy.
 
 Coolify generates the public URL and dashboard session secret used by the compose file. The `coolbot-data` volume keeps the SQLite database between deployments.
