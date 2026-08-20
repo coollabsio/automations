@@ -30,16 +30,32 @@ pub async fn snapshot(State(state): State<Arc<BotState>>) -> Result<Json<Value>,
         .groups
         .iter()
         .map(|(key, group)| {
+            let mut roles = group
+                .roles
+                .iter()
+                .map(|(role_key, role)| {
+                    json!({
+                        "key": role_key,
+                        "label": role.label,
+                        "description": role.description,
+                        "accessSummary": role.access_summary,
+                        "roleId": role.role_id().map(|id| id.to_string()).unwrap_or_default()
+                    })
+                })
+                .collect::<Vec<_>>();
+            if let Some(claim) = &group.contributor_claim {
+                roles.push(json!({
+                    "key": "contributor",
+                    "label": claim.label,
+                    "description": claim.description,
+                    "accessSummary": null,
+                    "roleId": state.config.contributors.role_id().map(|id| id.to_string()).unwrap_or_default()
+                }));
+            }
             json!({
                 "key": key,
                 "label": group.label,
-                "roles": group.roles.iter().map(|(role_key, role)| json!({
-                    "key": role_key,
-                    "label": role.label,
-                    "description": role.description,
-                    "accessSummary": role.access_summary,
-                    "roleId": role.role_id().map(|id| id.to_string()).unwrap_or_default()
-                })).collect::<Vec<_>>()
+                "roles": roles
             })
         })
         .collect::<Vec<_>>();
@@ -51,7 +67,7 @@ pub async fn snapshot(State(state): State<Arc<BotState>>) -> Result<Json<Value>,
             "removalsToday": removals_today,
             "uniqueMembers": unique_members,
             "groups": groups.len(),
-            "roles": state.config.self_roles.groups.values().map(|group| group.roles.len()).sum::<usize>()
+            "roles": state.config.self_roles.groups.values().map(|group| group.roles.len() + usize::from(group.contributor_claim.is_some())).sum::<usize>()
         },
         "history": history.into_iter().map(|(day, count)| json!({ "timestamp": day * 1000, "value": count })).collect::<Vec<_>>(),
         "events": events.into_iter().map(|event| json!({

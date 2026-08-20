@@ -6,12 +6,17 @@ use serenity::all::{
     CreateSelectMenuOption, EditInteractionResponse, Message, MessageId, ReactionType, RoleId,
 };
 
-use crate::{bot::State, config::SelfRoleAccessSummaryType, database::self_roles};
+use crate::{
+    bot::{State, contributor_role},
+    config::SelfRoleAccessSummaryType,
+    database::self_roles,
+};
 
 const PREFIX: &str = "self_roles:";
 const BRAND_COLOR: u32 = 0x91_5EF9;
 const ERROR_COLOR: u32 = 0xED_4245;
 const SUCCESS_COLOR: u32 = 0x57_F287;
+const CONTRIBUTOR_CLAIM_VALUE: &str = "__contributor_claim";
 
 pub async fn handle_message(ctx: &Context, message: &Message, state: &State) -> Result<bool> {
     if !state.config.self_roles.enabled {
@@ -145,6 +150,9 @@ async fn update_roles(
         return reply(ctx, component, "No role was selected.", ERROR_COLOR).await;
     };
     let group = &state.config.self_roles.groups[group_key];
+    if role_key == CONTRIBUTOR_CLAIM_VALUE && group.contributor_claim.is_some() {
+        return show_contributor_claim(ctx, component, state, group_key).await;
+    }
     let Some(role) = group.roles.get(role_key) else {
         return reply(
             ctx,
@@ -237,7 +245,7 @@ fn group_message(
     current_roles: &[RoleId],
 ) -> CreateInteractionResponseMessage {
     let group = &state.config.self_roles.groups[group_key];
-    let options = group
+    let mut options: Vec<CreateSelectMenuOption> = group
         .roles
         .iter()
         .map(|(key, role)| {
@@ -250,6 +258,20 @@ fn group_message(
             }
         })
         .collect();
+    if let Some(claim) = &group.contributor_claim {
+        let assigned = state
+            .config
+            .contributors
+            .role_id()
+            .is_ok_and(|id| current_roles.contains(&id));
+        let option = CreateSelectMenuOption::new(&claim.label, CONTRIBUTOR_CLAIM_VALUE)
+            .description(&claim.description);
+        options.push(if assigned {
+            option.emoji(ReactionType::Unicode("✅".to_owned()))
+        } else {
+            option
+        });
+    }
     CreateInteractionResponseMessage::new()
         .embed(
             CreateEmbed::new()
@@ -315,6 +337,15 @@ fn access_summary(state: &State, group_key: &str, current_roles: &[RoleId]) -> S
             None => other_roles.push(role.label.clone()),
         }
     }
+    if let Some(claim) = &group.contributor_claim
+        && state
+            .config
+            .contributors
+            .role_id()
+            .is_ok_and(|id| current_roles.contains(&id))
+    {
+        other_roles.push(claim.label.clone());
+    }
     if channels.is_empty() && notifications.is_empty() && other_roles.is_empty() {
         return format!("You don't currently have any {} access roles.", group.label);
     }
@@ -379,18 +410,35 @@ fn role_sections(state: &State, group_key: &str, current_roles: &[RoleId]) -> St
         .roles
         .values()
         .partition(|role| role.role_id().is_ok_and(|id| current_roles.contains(&id)));
-    let mut sections = Vec::new();
-    if !current.is_empty() {
-        sections.push(format!(
-            "**Your access:**\n{}",
-            current
-                .iter()
-                .map(|role| role_line(role))
-                .collect::<Vec<_>>()
-                .join("\n")
-        ));
+    let contributor_assigned = group.contributor_claim.is_some()
+        && state
+            .config
+            .contributors
+            .role_id()
+            .is_ok_and(|id| current_roles.contains(&id));
+    let mut current_lines = current
+        .iter()
+        .map(|role| role_line(role))
+        .collect::<Vec<_>>();
+    if contributor_assigned {
+        if let Some(claim) = &group.contributor_claim {
+            current_lines.push(format!("> - {}", claim.label));
+        }
     }
-    if available.is_empty() {
+    let mut available_lines = available
+        .iter()
+        .map(|role| role_line(role))
+        .collect::<Vec<_>>();
+    if !contributor_assigned {
+        if let Some(claim) = &group.contributor_claim {
+            available_lines.push(format!("> - **{}** — {}", claim.label, claim.description));
+        }
+    }
+    let mut sections = Vec::new();
+    if !current_lines.is_empty() {
+        sections.push(format!("**Your access:**\n{}", current_lines.join("\n")));
+    }
+    if available_lines.is_empty() {
         sections.push(format!(
             "You have every available {} access role.",
             group.label
@@ -398,11 +446,7 @@ fn role_sections(state: &State, group_key: &str, current_roles: &[RoleId]) -> St
     } else {
         sections.push(format!(
             "**Available roles:**\n{}",
-            available
-                .iter()
-                .map(|role| role_line(role))
-                .collect::<Vec<_>>()
-                .join("\n")
+            available_lines.join("\n")
         ));
     }
     sections.join("\n\n")
@@ -425,14 +469,11 @@ fn category_menu(state: &State, action: &str) -> CreateActionRow {
         .groups
         .iter()
         .map(|(key, group)| {
+            let option_count = group.roles.len() + usize::from(group.contributor_claim.is_some());
             CreateSelectMenuOption::new(&group.label, key).description(format!(
                 "Manage {} available {}",
-                group.roles.len(),
-                if group.roles.len() == 1 {
-                    "role"
-                } else {
-                    "roles"
-                }
+                option_count,
+                if option_count == 1 { "role" } else { "roles" }
             ))
         })
         .collect();
@@ -443,6 +484,57 @@ fn category_menu(state: &State, action: &str) -> CreateActionRow {
         )
         .placeholder("Choose a product or category"),
     )
+}
+
+async fn show_contributor_claim(
+    ctx: &Context,
+    component: &ComponentInteraction,
+    state: &State,
+    group_key: &str,
+) -> Result<()> {
+    let member = state.guild_id.member(&ctx.http, component.user.id).await?;
+    let already_assigned = member.roles.contains(&state.config.contributors.role_id()?);
+    let (description, color) = if already_assigned {
+        (
+            "### Contributor role\nYou already have the Contributor role. Thank you for contributing to coolLabs projects or the community.".to_owned(),
+            SUCCESS_COLOR,
+        )
+    } else {
+        (
+            "### Claim the Contributor role\nIf you have contributed code to a configured coolLabs repository, you can claim the Contributor role by verifying ownership of your GitHub account.\n\nCoolbot uses a short-lived token placed temporarily in your GitHub bio, then checks synchronized contributors, commits, and merged pull requests. Your GitHub password or private account access is never requested.\n\nSelect **Start GitHub verification** to continue.".to_owned(),
+            BRAND_COLOR,
+        )
+    };
+    let mut buttons = Vec::new();
+    if !already_assigned {
+        buttons.push(
+            CreateButton::new(contributor_role::START_CLAIM)
+                .label("Start GitHub verification")
+                .style(ButtonStyle::Success),
+        );
+    }
+    let group_label = &state.config.self_roles.groups[group_key].label;
+    buttons.push(
+        CreateButton::new(format!("{PREFIX}more:{group_key}"))
+            .label(format!("Manage {group_label} access"))
+            .style(ButtonStyle::Secondary),
+    );
+    buttons.push(
+        CreateButton::new(format!("{PREFIX}categories"))
+            .label("Choose another product")
+            .style(ButtonStyle::Secondary),
+    );
+    component
+        .create_response(
+            &ctx.http,
+            CreateInteractionResponse::UpdateMessage(
+                CreateInteractionResponseMessage::new()
+                    .embed(CreateEmbed::new().description(description).color(color))
+                    .components(vec![CreateActionRow::Buttons(buttons)]),
+            ),
+        )
+        .await?;
+    Ok(())
 }
 
 async fn update_categories(

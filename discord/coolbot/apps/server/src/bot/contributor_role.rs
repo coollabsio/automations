@@ -1,17 +1,19 @@
-use std::{sync::Arc, time::Duration};
+use std::{io::Read as _, sync::Arc, time::Duration};
 
 use anyhow::{Context as _, Result};
+use base64::{Engine as _, engine::general_purpose::URL_SAFE_NO_PAD};
 use serde::Deserialize;
 use serenity::all::{
-    ActionRowComponent, CommandInteraction, ComponentInteraction, Context, CreateActionRow,
-    CreateEmbed, CreateInputText, CreateInteractionResponse, CreateInteractionResponseMessage,
-    CreateModal, InputTextStyle, ModalInteraction,
+    ActionRowComponent, ButtonStyle, CommandInteraction, ComponentInteraction, Context,
+    CreateActionRow, CreateButton, CreateEmbed, CreateInputText, CreateInteractionResponse,
+    CreateInteractionResponseMessage, CreateModal, InputTextStyle, ModalInteraction,
 };
 use tracing::{error, info};
 
 use crate::{bot::State, database::contributors};
 
 const ENTER_USERNAME: &str = "contributors:username";
+pub const START_CLAIM: &str = "contributors:start";
 const USERNAME_MODAL: &str = "contributors:username-modal";
 const USERNAME_INPUT: &str = "github-username";
 
@@ -59,9 +61,15 @@ pub async fn sync_command(
     result.map(|_| ())
 }
 
-pub async fn component(ctx: &Context, component: &ComponentInteraction) -> Result<()> {
-    if component.data.custom_id != ENTER_USERNAME {
-        return Ok(());
+pub async fn component(
+    ctx: &Context,
+    component: &ComponentInteraction,
+    state: &State,
+) -> Result<()> {
+    match component.data.custom_id.as_str() {
+        START_CLAIM => return begin_claim(ctx, component, state).await,
+        ENTER_USERNAME => {}
+        _ => return Ok(()),
     }
     component
         .create_response(
@@ -85,6 +93,82 @@ pub async fn component(ctx: &Context, component: &ComponentInteraction) -> Resul
     Ok(())
 }
 
+async fn begin_claim(ctx: &Context, component: &ComponentInteraction, state: &State) -> Result<()> {
+    if !state.config.contributors.enabled {
+        return component
+            .create_response(
+                &ctx.http,
+                CreateInteractionResponse::UpdateMessage(
+                    CreateInteractionResponseMessage::new().embed(error_embed(
+                        "Contributor claims are unavailable",
+                        "Contributor verification is currently disabled. Please try again later.",
+                    )),
+                ),
+            )
+            .await
+            .context("failed to report disabled contributor claims");
+    }
+    let member = state.guild_id.member(&ctx.http, component.user.id).await?;
+    if member.roles.contains(&state.config.contributors.role_id()?) {
+        component
+            .create_response(
+                &ctx.http,
+                CreateInteractionResponse::UpdateMessage(
+                    CreateInteractionResponseMessage::new().embed(
+                        CreateEmbed::new()
+                            .title("You are already a Contributor")
+                            .description("Your Discord account already has the Contributor role. No verification is needed.")
+                            .color(0x57_F287),
+                    ),
+                ),
+            )
+            .await?;
+        return Ok(());
+    }
+
+    let token = verification_token()?;
+    contributors::create_verification(
+        &state.database,
+        component.user.id,
+        &token,
+        state.config.contributors.verification_expiry_minutes,
+    )
+    .await?;
+    component
+        .create_response(
+            &ctx.http,
+            CreateInteractionResponse::UpdateMessage(
+                CreateInteractionResponseMessage::new()
+                    .embed(
+                        CreateEmbed::new()
+                            .description(format!(
+                                "### Verify your GitHub account\nTo claim the Contributor role, verify that the GitHub account belongs to you.\n\n**1. Add this temporary token to your GitHub profile bio:**\n```\n{token}\n```\n**2. Save your GitHub profile.**\n**3. Select Enter GitHub username below and submit your username.**\n\nCoolbot checks both the synchronized contributor list and live commits or merged pull requests across configured coolLabs repositories. You can remove the token from your bio as soon as verification finishes.\n\n*This token expires in {} minutes.*",
+                                state.config.contributors.verification_expiry_minutes
+                            ))
+                            .color(0x91_5EF9),
+                    )
+                    .components(vec![CreateActionRow::Buttons(vec![
+                        CreateButton::new(ENTER_USERNAME)
+                            .label("Enter GitHub username")
+                            .style(ButtonStyle::Primary),
+                        CreateButton::new_link("https://github.com/settings/profile")
+                            .label("Open GitHub profile"),
+                    ])]),
+            ),
+        )
+        .await?;
+    Ok(())
+}
+
+fn verification_token() -> Result<String> {
+    let mut bytes = [0_u8; 18];
+    std::fs::File::open("/dev/urandom")
+        .context("failed to open system random source")?
+        .read_exact(&mut bytes)
+        .context("failed to generate contributor verification token")?;
+    Ok(format!("coolbot-{}", URL_SAFE_NO_PAD.encode(bytes)))
+}
+
 pub async fn modal(ctx: &Context, modal: &ModalInteraction, state: &State) -> Result<()> {
     if modal.data.custom_id != USERNAME_MODAL {
         return Ok(());
@@ -98,7 +182,7 @@ pub async fn modal(ctx: &Context, modal: &ModalInteraction, state: &State) -> Re
             modal,
             error_embed(
                 "Verification expired",
-                "Run `/claim-contributor-role` again to generate a new verification token.",
+                "Return to **Community** in the roles panel and start the Contributor claim again.",
             ),
         )
         .await;
@@ -179,13 +263,13 @@ pub fn start(state: Arc<State>) {
     }
     tokio::spawn(async move {
         loop {
-            if let Err(error) = sync(&state).await {
-                error!(%error, "Contributor synchronization failed");
-            }
             tokio::time::sleep(Duration::from_secs(
                 state.config.contributors.sync_hours * 3_600,
             ))
             .await;
+            if let Err(error) = sync(&state).await {
+                error!(%error, "Contributor synchronization failed");
+            }
         }
     });
 }
@@ -342,7 +426,9 @@ async fn edit_modal(ctx: &Context, modal: &ModalInteraction, embed: CreateEmbed)
     modal
         .edit_response(
             &ctx.http,
-            serenity::all::EditInteractionResponse::new().embed(embed),
+            serenity::all::EditInteractionResponse::new()
+                .embed(embed)
+                .components(Vec::new()),
         )
         .await?;
     Ok(())

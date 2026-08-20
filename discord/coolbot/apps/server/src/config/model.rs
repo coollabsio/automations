@@ -80,6 +80,14 @@ pub struct SelfRolesConfig {
 pub struct SelfRoleGroupConfig {
     pub label: String,
     pub roles: BTreeMap<String, SelfRoleConfig>,
+    #[serde(default)]
+    pub contributor_claim: Option<SelfRoleContributorClaimConfig>,
+}
+
+#[derive(Clone, Debug, Deserialize)]
+pub struct SelfRoleContributorClaimConfig {
+    pub label: String,
+    pub description: String,
 }
 
 #[derive(Clone, Debug, Deserialize)]
@@ -630,6 +638,16 @@ impl Config {
                 if group.roles.is_empty() || group.roles.len() > 24 {
                     bail!(
                         "self_roles.groups.{group_key}.roles must contain between 1 and 24 roles"
+                    );
+                }
+                if group.contributor_claim.as_ref().is_some_and(|claim| {
+                    claim.label.trim().is_empty()
+                        || claim.label.chars().count() > 100
+                        || claim.description.trim().is_empty()
+                        || claim.description.chars().count() > 200
+                }) {
+                    bail!(
+                        "self role contributor claim labels and descriptions must contain between 1 and 100 or 200 characters respectively"
                     );
                 }
                 for (role_key, role) in &group.roles {

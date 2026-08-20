@@ -234,8 +234,15 @@ impl EventHandler for Handler {
                     )
                     .await;
                 }
-                if let Err(error) = contributor_role::component(&ctx, &component).await {
+                if let Err(error) = contributor_role::component(&ctx, &component, &self.state).await
+                {
                     error!(%error, "Contributor role interaction failed");
+                    support_post::report_error(
+                        &ctx,
+                        &self.state,
+                        format!("Contributor role interaction failed: {error:#}"),
+                    )
+                    .await;
                 }
                 if let Err(error) = honeypot::component(&ctx, &component).await {
                     error!(%error, "Honeypot counter interaction failed");
