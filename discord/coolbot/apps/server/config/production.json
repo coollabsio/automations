@@ -17,7 +17,7 @@
     "presence": {
       "status": "online",
       "activity": {
-        "type": "listening",
+        "type": "watching",
         "text": "DM me to contact mods"
       },
       "reconcile_minutes": 15
