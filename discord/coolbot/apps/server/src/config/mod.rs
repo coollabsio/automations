@@ -135,3 +135,18 @@ fn public_url() -> Result<String> {
     }
     Ok(value)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::Config;
+
+    #[test]
+    fn bundled_configs_parse() {
+        for contents in [
+            include_str!("../../config/dev.json"),
+            include_str!("../../config/production.json"),
+        ] {
+            serde_json::from_str::<Config>(contents).expect("bundled configuration should parse");
+        }
+    }
+}

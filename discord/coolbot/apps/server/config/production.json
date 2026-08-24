@@ -6,8 +6,8 @@
     "presence": {
       "status": "online",
       "activity": {
-        "type": "custom",
-        "text": "Watching coolLabs"
+        "type": "watching",
+        "text": "coolLabs"
       },
       "reconcile_minutes": 15
     }
@@ -17,8 +17,8 @@
     "presence": {
       "status": "online",
       "activity": {
-        "type": "custom",
-        "text": "DM me to contact mods"
+        "type": "listening",
+        "text": "your messages"
       },
       "reconcile_minutes": 15
     },
