@@ -21,8 +21,7 @@ pub(crate) use sync::run as sync_documentation;
 pub use sync::start;
 
 pub async fn command(ctx: &Context, command: &CommandInteraction, state: &State) -> Result<()> {
-    let Some((product_name, _, _, _)) = configured_thread(ctx, state, command.channel_id).await?
-    else {
+    let Some(product_name) = configured_product(ctx, state, command).await? else {
         return command_reply(
             ctx,
             command,
@@ -80,9 +79,7 @@ pub async fn autocomplete(
             _ => None,
         })
         .unwrap_or_default();
-    let product = configured_thread(ctx, state, command.channel_id)
-        .await?
-        .map(|(name, _, _, _)| name);
+    let product = configured_product(ctx, state, command).await?;
     let entries = match product {
         Some(product) => documentation::entries(&state.database, product).await?,
         None => Vec::new(),
@@ -303,6 +300,35 @@ async fn configured_thread<'a>(
             })
             .map(|forum| (name.as_str(), product, forum, thread.clone()))
     }))
+}
+
+async fn configured_product<'a>(
+    ctx: &Context,
+    state: &'a State,
+    command: &CommandInteraction,
+) -> Result<Option<&'a str>> {
+    if let Some(channel) = &command.channel
+        && matches!(
+            channel.kind,
+            ChannelType::PublicThread | ChannelType::PrivateThread | ChannelType::NewsThread
+        )
+        && let Some(parent) = channel.parent_id
+    {
+        return Ok(state.config.products.iter().find_map(|(name, product)| {
+            product
+                .forums
+                .values()
+                .any(|forum| {
+                    forum.channel_id().is_ok_and(|id| id == parent)
+                        && !forum.ignores_post(channel.id)
+                        && product.documentation.is_some()
+                })
+                .then_some(name.as_str())
+        }));
+    }
+    Ok(configured_thread(ctx, state, command.channel_id)
+        .await?
+        .map(|(name, _, _, _)| name))
 }
 
 fn selected(component: &ComponentInteraction) -> Result<&str> {
