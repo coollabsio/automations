@@ -79,6 +79,7 @@ async fn run_inner(
     let first = chunks
         .next()
         .unwrap_or_else(|| "Support request".to_string());
+    let first = format!("{first}\n\n{}", replied.author.mention());
     let identity = RelayIdentity::from_member(&owner);
     let first_files = attachments.iter().take(10).cloned();
     let starter = webhook
@@ -90,7 +91,7 @@ async fn run_inner(
                 .thread_name(title)
                 .content(first)
                 .files(first_files)
-                .allowed_mentions(CreateAllowedMentions::new()),
+                .allowed_mentions(CreateAllowedMentions::new().users([replied.author.id])),
         )
         .await
         .context("failed to create destination forum post through relay webhook")?
