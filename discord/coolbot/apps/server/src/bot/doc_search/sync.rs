@@ -20,8 +20,6 @@ struct RemoteEntry {
 pub struct Outcome {
     pub updated: bool,
     pub count: usize,
-    pub status: u16,
-    pub etag: Option<String>,
 }
 
 pub fn start(ctx: Context, state: Arc<State>) {
@@ -110,8 +108,6 @@ async fn run_inner(state: &State, product: &str) -> Result<Outcome> {
             count: documentation::entries(&state.database, product)
                 .await?
                 .len(),
-            status: status.as_u16(),
-            etag: current_etag,
         });
     }
     let response = response
@@ -152,7 +148,5 @@ async fn run_inner(state: &State, product: &str) -> Result<Outcome> {
     Ok(Outcome {
         updated: true,
         count: entries.len(),
-        status: status.as_u16(),
-        etag,
     })
 }

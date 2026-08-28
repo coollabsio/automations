@@ -107,31 +107,35 @@ pub async fn sync_command(
         )
         .await;
     }
-    let Some((product, _, _, _)) = configured_thread(ctx, state, command.channel_id).await? else {
-        return command_reply(
-            ctx,
-            command,
-            error("Use this command inside a configured support post."),
-        )
-        .await;
-    };
     command.defer_ephemeral(&ctx.http).await?;
     let trigger = command.user.display_name();
-    let outcome = sync::run(state, product, trigger).await?;
-    let status = if outcome.updated {
-        "Updated"
-    } else {
-        "Unchanged"
-    };
-    command.edit_response(
-        &ctx.http,
-        EditInteractionResponse::new().embed(
-            CreateEmbed::new().title("Documentation Sync").description(format!(
-                "- Product: `{product}`\n- Status: `{status}`\n- Documents: `{}`\n- HTTP: `{}`\n- ETag: `{}`",
-                outcome.count, outcome.status, outcome.etag.as_deref().unwrap_or("None")
-            )).color(if outcome.updated { 0x57_F287 } else { 0x58_65F2 }),
-        ),
-    ).await?;
+    let products = state
+        .config
+        .products
+        .iter()
+        .filter_map(|(name, product)| product.documentation.as_ref().map(|_| name.clone()))
+        .collect::<Vec<_>>();
+    let mut updated = 0;
+    let mut documents = 0;
+    for product in &products {
+        let outcome = sync::run(state, product, trigger).await?;
+        updated += usize::from(outcome.updated);
+        documents += outcome.count;
+    }
+    command
+        .edit_response(
+            &ctx.http,
+            EditInteractionResponse::new().embed(
+                CreateEmbed::new()
+                    .title("Documentation Sync")
+                    .description(format!(
+                        "- Products: `{}`\n- Updated: `{updated}`\n- Documents: `{documents}`",
+                        products.len()
+                    ))
+                    .color(if updated > 0 { 0x57_F287 } else { 0x58_65F2 }),
+            ),
+        )
+        .await?;
     Ok(())
 }
 
