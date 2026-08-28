@@ -195,21 +195,27 @@ async fn handle_captcha(
             .await?;
             state.notify_verification_update();
             let onboarding_channel = state.config.verification.onboarding_channel_id()?;
-            let role_guidance = state.config.self_roles.channel_id()?.map_or_else(
-                String::new,
-                |channel| format!(
-                    "\n\nSome channels are gated by roles. Choose the roles you need in <#{}>; this is also covered in the onboarding guide.",
-                    channel
-                ),
-            );
+            let self_roles_channel = state.config.self_roles.channel_id()?;
             let description = match onboarding_channel {
-                Some(_) => format!(
-                    "### Verification complete!\n\nYou have passed verification, <@{}>. You now have full access to the server.{}\n\nSince you're new here, navigating the community may feel a little overwhelming at first. We've created a dedicated onboarding guide to help you get started.\n\nClick the button below to begin.",
-                    component.user.id, role_guidance
+                Some(_) => self_roles_channel.map_or_else(
+                    || format!(
+                        "### Verification complete!\n\nYou have passed verification, <@{}>. You now have full access to the server.\n\nOur onboarding guide will help you get settled in the community.\n\nClick the button below to begin.",
+                        component.user.id
+                    ),
+                    |channel| format!(
+                        "### Verification complete!\n\nYou have passed verification, <@{}>. You now have full access to the server.\n\nSome channels require additional roles. Our onboarding guide will walk you through choosing the ones you need in <#{}> and getting settled in the community.\n\nClick the button below to begin.",
+                        component.user.id, channel
+                    ),
                 ),
-                None => format!(
-                    "### Verification complete!\n\nWelcome, <@{}>! You now have full access to the server.{}",
-                    component.user.id, role_guidance
+                None => self_roles_channel.map_or_else(
+                    || format!(
+                        "### Verification complete!\n\nWelcome, <@{}>! You now have full access to the server.",
+                        component.user.id
+                    ),
+                    |channel| format!(
+                        "### Verification complete!\n\nWelcome, <@{}>! You now have full access to the server. Some channels require additional roles, which you can choose in <#{}>.",
+                        component.user.id, channel
+                    ),
                 ),
             };
             let mut response = CreateInteractionResponseMessage::new()
