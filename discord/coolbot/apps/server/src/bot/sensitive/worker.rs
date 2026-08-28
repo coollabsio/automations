@@ -187,16 +187,21 @@ async fn scoped(ctx: &Context, state: &State, channel_id: ChannelId) -> Result<b
         .category_ids()?
         .into_iter()
         .collect::<HashSet<_>>();
-    let Channel::Guild(channel) = channel_id.to_channel(&ctx.http).await? else {
-        return Ok(false);
+    let channel = match channel_id.to_channel(&ctx.http).await {
+        Ok(Channel::Guild(channel)) => channel,
+        Ok(_) => return Ok(false),
+        Err(error) => {
+            warn!(%channel_id, %error, "Sensitive scanner could not inspect channel scope");
+            return Ok(false);
+        }
     };
     let direct = channel
         .parent_id
         .is_some_and(|parent| categories.contains(&parent));
     let threaded = if !direct {
         match channel.parent_id {
-            Some(parent) => match parent.to_channel(&ctx.http).await? {
-                Channel::Guild(parent) => parent
+            Some(parent) => match parent.to_channel(&ctx.http).await {
+                Ok(Channel::Guild(parent)) => parent
                     .parent_id
                     .is_some_and(|category| categories.contains(&category)),
                 _ => false,
