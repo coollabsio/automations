@@ -195,14 +195,21 @@ async fn handle_captcha(
             .await?;
             state.notify_verification_update();
             let onboarding_channel = state.config.verification.onboarding_channel_id()?;
+            let role_guidance = state.config.self_roles.channel_id()?.map_or_else(
+                String::new,
+                |channel| format!(
+                    "\n\nSome channels are gated by roles. Choose the roles you need in <#{}>; this is also covered in the onboarding guide.",
+                    channel
+                ),
+            );
             let description = match onboarding_channel {
                 Some(_) => format!(
-                    "### Verification complete!\n\nYou have passed verification, <@{}>. You now have full access to the server.\n\nSince you're new here, navigating the community may feel a little overwhelming at first. We've created a dedicated onboarding guide to help you get started.\n\nClick the button below to begin.",
-                    component.user.id
+                    "### Verification complete!\n\nYou have passed verification, <@{}>. You now have full access to the server.{}\n\nSince you're new here, navigating the community may feel a little overwhelming at first. We've created a dedicated onboarding guide to help you get started.\n\nClick the button below to begin.",
+                    component.user.id, role_guidance
                 ),
                 None => format!(
-                    "### Verification complete!\n\nWelcome, <@{}>! You now have full access to the server.",
-                    component.user.id
+                    "### Verification complete!\n\nWelcome, <@{}>! You now have full access to the server.{}",
+                    component.user.id, role_guidance
                 ),
             };
             let mut response = CreateInteractionResponseMessage::new()
