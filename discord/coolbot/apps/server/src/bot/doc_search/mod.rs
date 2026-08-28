@@ -50,7 +50,7 @@ pub async fn command(ctx: &Context, command: &CommandInteraction, state: &State)
         )
         .await;
     };
-    let options = follower_options(ctx, state, command.channel_id).await?;
+    let options = follower_options(ctx, state, command.channel_id, &command.user).await?;
     let selection = command.id.get();
     state
         .document_selections
@@ -214,26 +214,43 @@ fn ranked(entries: &[Entry], query: &str) -> Vec<Entry> {
 async fn follower_options(
     ctx: &Context,
     state: &State,
-    thread: ChannelId,
+    channel_id: ChannelId,
+    invoking_user: &serenity::all::User,
 ) -> Result<Vec<serenity::all::CreateSelectMenuOption>> {
     let mut options = Vec::new();
-    for follower in thread.get_thread_members(&ctx.http).await? {
-        if options.len() == 24 {
-            break;
+    let channel = channel_id.to_channel(&ctx.http).await?;
+    let is_thread = matches!(
+        channel,
+        Channel::Guild(ref channel)
+            if matches!(
+                channel.kind,
+                ChannelType::PublicThread | ChannelType::PrivateThread | ChannelType::NewsThread
+            )
+    );
+    if is_thread {
+        for follower in channel_id.get_thread_members(&ctx.http).await? {
+            if options.len() == 24 {
+                break;
+            }
+            let member = match follower.member {
+                Some(member) => member,
+                None => match ctx.http.get_member(state.guild_id, follower.user_id).await {
+                    Ok(member) => member,
+                    Err(_) => continue,
+                },
+            };
+            if member.user.bot {
+                continue;
+            }
+            options.push(serenity::all::CreateSelectMenuOption::new(
+                member.nick.as_deref().unwrap_or(&member.user.name),
+                member.user.id.to_string(),
+            ));
         }
-        let member = match follower.member {
-            Some(member) => member,
-            None => match ctx.http.get_member(state.guild_id, follower.user_id).await {
-                Ok(member) => member,
-                Err(_) => continue,
-            },
-        };
-        if member.user.bot {
-            continue;
-        }
+    } else {
         options.push(serenity::all::CreateSelectMenuOption::new(
-            member.nick.as_deref().unwrap_or(&member.user.name),
-            member.user.id.to_string(),
+            invoking_user.display_name(),
+            invoking_user.id.to_string(),
         ));
     }
     options.push(
