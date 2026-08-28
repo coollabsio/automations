@@ -318,7 +318,7 @@ async fn configured_product<'a>(
         )
         && let Some(parent) = channel.parent_id
     {
-        return Ok(state.config.products.iter().find_map(|(name, product)| {
+        if let Some(product) = state.config.products.iter().find_map(|(name, product)| {
             product
                 .forums
                 .values()
@@ -328,11 +328,22 @@ async fn configured_product<'a>(
                         && product.documentation.is_some()
                 })
                 .then_some(name.as_str())
-        }));
+        }) {
+            return Ok(Some(product));
+        }
     }
-    Ok(configured_thread(ctx, state, command.channel_id)
-        .await?
-        .map(|(name, _, _, _)| name))
+    if let Some((name, _, _, _)) = configured_thread(ctx, state, command.channel_id).await? {
+        return Ok(Some(name));
+    }
+
+    let mut documented = state
+        .config
+        .products
+        .iter()
+        .filter(|(_, product)| product.documentation.is_some())
+        .map(|(name, _)| name.as_str());
+    let product = documented.next();
+    Ok(product.filter(|_| documented.next().is_none()))
 }
 
 fn selected(component: &ComponentInteraction) -> Result<&str> {
