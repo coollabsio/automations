@@ -22,7 +22,7 @@ tasks:
     env:
       APP_ENV: dev
     cmds:
-      - cargo watch -x run
+      - cargo run
 
   dev:web:
     internal: true
