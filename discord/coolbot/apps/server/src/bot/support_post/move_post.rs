@@ -99,6 +99,9 @@ async fn run_inner(
     crate::bot::post_owner::remember(&state.database, thread_id, replied.author.id)
         .await
         .context("failed to record relayed support post owner")?;
+    if let Channel::Guild(thread) = thread_id.to_channel(&ctx.http).await? {
+        crate::bot::support_index::thread_changed(ctx, state, &thread).await?;
+    }
 
     let copy_result = copy_remainder(
         ctx,

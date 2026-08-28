@@ -39,7 +39,7 @@ pub async fn backfill_recent(ctx: &Context, state: &State) -> Result<()> {
         if let Err(error) = post_owner::resolve(ctx, &state.database, &thread, bot_id).await {
             tracing::warn!(thread_id = %thread.id, %error, "Could not remember recent support post owner");
         }
-        if index_thread(state, &thread, None).await? {
+        if index_thread(ctx, state, &thread, None).await? {
             indexed += 1;
         }
     }
@@ -62,8 +62,8 @@ pub(crate) fn is_recent(thread: &GuildChannel, cutoff: i64) -> bool {
         >= cutoff
 }
 
-pub async fn thread_changed(state: &State, thread: &GuildChannel) -> Result<()> {
-    if index_thread(state, thread, None).await? {
+pub async fn thread_changed(ctx: &Context, state: &State, thread: &GuildChannel) -> Result<()> {
+    if index_thread(ctx, state, thread, None).await? {
         state.notify_post_update();
     }
     Ok(())
@@ -86,7 +86,12 @@ pub async fn message(state: &State, message: &Message) -> Result<()> {
     Ok(())
 }
 
-async fn index_thread(state: &State, thread: &GuildChannel, owner: Option<&User>) -> Result<bool> {
+async fn index_thread(
+    ctx: &Context,
+    state: &State,
+    thread: &GuildChannel,
+    owner: Option<&User>,
+) -> Result<bool> {
     let Some(parent_id) = thread.parent_id else {
         return Ok(false);
     };
@@ -98,6 +103,11 @@ async fn index_thread(state: &State, thread: &GuildChannel, owner: Option<&User>
     }
     let stored_owner = post_owners::find(&state.database, thread.id).await?;
     let owner_id = stored_owner.or(thread.owner_id).map(|id| id.get());
+    let fetched_owner = match (owner, owner_id) {
+        (None, Some(owner_id)) => ctx.http.get_user(owner_id.into()).await.ok(),
+        _ => None,
+    };
+    let owner = owner.or(fetched_owner.as_ref());
     let metadata = thread.thread_metadata.as_ref();
     let created_at = metadata
         .and_then(|metadata| metadata.create_timestamp)

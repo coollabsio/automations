@@ -526,21 +526,21 @@ impl EventHandler for Handler {
         }
     }
 
-    async fn thread_create(&self, _: Context, thread: serenity::all::GuildChannel) {
+    async fn thread_create(&self, ctx: Context, thread: serenity::all::GuildChannel) {
         metrics::record_received_event(&self.state);
-        if let Err(error) = support_index::thread_changed(&self.state, &thread).await {
+        if let Err(error) = support_index::thread_changed(&ctx, &self.state, &thread).await {
             error!(thread_id = %thread.id, %error, "Support post creation index failed");
         }
     }
 
     async fn thread_update(
         &self,
-        _: Context,
+        ctx: Context,
         _: Option<serenity::all::GuildChannel>,
         thread: serenity::all::GuildChannel,
     ) {
         metrics::record_received_event(&self.state);
-        if let Err(error) = support_index::thread_changed(&self.state, &thread).await {
+        if let Err(error) = support_index::thread_changed(&ctx, &self.state, &thread).await {
             error!(thread_id = %thread.id, %error, "Support post index refresh failed");
         }
     }

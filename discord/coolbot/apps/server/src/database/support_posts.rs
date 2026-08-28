@@ -24,7 +24,7 @@ pub async fn upsert(database: &SqlitePool, post: &SupportPost<'_>) -> Result<()>
             .bind(post.thread_id.get() as i64)
             .fetch_optional(database)
             .await?;
-    let owner_name = post.owner.map(|user| user.name.as_str());
+    let owner_name = post.owner.map(User::display_name);
     let owner_avatar = post.owner.map(User::face);
     sqlx::query("INSERT INTO support_posts (thread_id, forum_id, product, forum, title, owner_id, owner_name, owner_avatar_url, status, message_count, created_at, updated_at, archived, locked) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(thread_id) DO UPDATE SET forum_id = excluded.forum_id, product = excluded.product, forum = excluded.forum, title = excluded.title, owner_id = COALESCE(excluded.owner_id, support_posts.owner_id), owner_name = COALESCE(excluded.owner_name, support_posts.owner_name), owner_avatar_url = COALESCE(excluded.owner_avatar_url, support_posts.owner_avatar_url), status = excluded.status, message_count = MAX(excluded.message_count, support_posts.message_count), updated_at = MAX(excluded.updated_at, support_posts.updated_at), archived = excluded.archived, locked = excluded.locked")
         .bind(post.thread_id.get() as i64)
