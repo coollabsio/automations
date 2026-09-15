@@ -320,6 +320,7 @@
       "assigned_secrets": true
     },
     "category_ids": ["1334110227162992701"],
+    "ignored_user_ids": [],
     "ocr_workers": 2,
     "queue_capacity": 64,
     "max_attachments_per_message": 4,

@@ -121,6 +121,14 @@ pub async fn enqueue(ctx: &Context, state: &State, message: Message) -> Result<(
     {
         return Ok(());
     }
+    if state
+        .config
+        .sensitive_scanner
+        .ignored_user_ids()?
+        .contains(&message.author.id)
+    {
+        return Ok(());
+    }
     if !scoped(ctx, state, message.channel_id).await? {
         return Ok(());
     }

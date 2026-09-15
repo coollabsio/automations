@@ -180,6 +180,8 @@ pub struct SensitiveScannerConfig {
     pub enabled: bool,
     pub detections: SensitiveDetectionConfig,
     category_ids: Vec<String>,
+    #[serde(default)]
+    ignored_user_ids: Vec<String>,
     pub ocr_workers: usize,
     pub queue_capacity: usize,
     pub max_attachments_per_message: usize,
@@ -204,6 +206,13 @@ impl SensitiveScannerConfig {
         self.category_ids
             .iter()
             .map(|id| parse_id(id, "sensitive_scanner.category_ids").map(ChannelId::new))
+            .collect()
+    }
+
+    pub fn ignored_user_ids(&self) -> Result<Vec<UserId>> {
+        self.ignored_user_ids
+            .iter()
+            .map(|id| parse_id(id, "sensitive_scanner.ignored_user_ids").map(UserId::new))
             .collect()
     }
 }
@@ -603,6 +612,7 @@ impl Config {
         self.modmail.needs_attention_tag_id()?;
         validate_presence(&self.modmail.presence, "modmail.presence")?;
         self.sensitive_scanner.category_ids()?;
+        self.sensitive_scanner.ignored_user_ids()?;
         if self.sensitive_scanner.enabled
             && (self.sensitive_scanner.category_ids.is_empty()
                 || self.sensitive_scanner.ocr_workers == 0
