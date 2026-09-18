@@ -14,6 +14,9 @@ services:
       - DASHBOARD_SESSION_SECRET=$SERVICE_PASSWORD_SESSION
       - NTFY_TOPIC=${NTFY_TOPIC}
       - NTFY_RESPONSE_TOPIC=${NTFY_RESPONSE_TOPIC}
+      - ORBIT_API_URL=${ORBIT_API_URL}
+      - ORBIT_API_TOKEN=${ORBIT_API_TOKEN}
+      - ORBIT_PROJECT_ID=${ORBIT_PROJECT_ID}
       - RUST_LOG=${RUST_LOG:-error}
     volumes:
       - 'coolbot-data:/data'
