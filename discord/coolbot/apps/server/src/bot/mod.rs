@@ -10,6 +10,7 @@ mod metrics;
 pub(crate) mod modmail;
 mod move_to_community;
 mod onboarding;
+pub(crate) mod orbit;
 mod paging;
 mod post_owner;
 mod post_recovery;
@@ -100,6 +101,7 @@ pub struct State {
     user_id: OnceLock<UserId>,
     pub(crate) autoresponses: RwLock<Vec<automation::Autoresponse>>,
     pub(crate) moderation_rules: RwLock<Vec<automation::Moderation>>,
+    pub(crate) orbit: Option<orbit::Client>,
 }
 
 pub struct Handler {
@@ -172,6 +174,7 @@ pub async fn run(settings: Settings, database: SqlitePool) -> Result<()> {
         user_id: OnceLock::new(),
         autoresponses: RwLock::new(Vec::new()),
         moderation_rules: RwLock::new(Vec::new()),
+        orbit: settings.orbit.map(orbit::Client::new),
     });
     crate::database::cleanup::start(state.database.clone());
     let handler = Handler {

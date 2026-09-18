@@ -19,6 +19,14 @@ pub struct Settings {
     pub config: Config,
     pub paging: PagingSecrets,
     pub dashboard_auth: DashboardAuthSecrets,
+    pub orbit: Option<OrbitSecrets>,
+}
+
+#[derive(Clone)]
+pub struct OrbitSecrets {
+    pub api_url: reqwest::Url,
+    pub api_token: String,
+    pub project_id: String,
 }
 
 #[derive(Clone)]
@@ -75,6 +83,7 @@ impl Settings {
             client_secret: optional_env("DISCORD_OAUTH_CLIENT_SECRET"),
             session_secret: optional_env("DASHBOARD_SESSION_SECRET"),
         };
+        let orbit = orbit_secrets()?;
         if config.dashboard_auth.enabled
             && (dashboard_auth.client_id.is_none()
                 || dashboard_auth.client_secret.is_none()
@@ -100,12 +109,46 @@ impl Settings {
             modmail_token,
             config,
             dashboard_auth,
+            orbit,
             paging: PagingSecrets {
                 topic: optional_env("NTFY_TOPIC"),
                 response_topic: optional_env("NTFY_RESPONSE_TOPIC"),
                 access_token: optional_env("NTFY_ACCESS_TOKEN"),
             },
         })
+    }
+}
+
+fn orbit_secrets() -> Result<Option<OrbitSecrets>> {
+    match (
+        optional_env("ORBIT_API_URL"),
+        optional_env("ORBIT_API_TOKEN"),
+        optional_env("ORBIT_PROJECT_ID"),
+    ) {
+        (None, None, None) => Ok(None),
+        (Some(api_url), Some(api_token), Some(project_id)) => {
+            let api_url =
+                reqwest::Url::parse(&api_url).context("ORBIT_API_URL must be a valid URL")?;
+            if !matches!(api_url.scheme(), "http" | "https")
+                || api_url.host_str().is_none()
+                || !api_url.username().is_empty()
+                || api_url.password().is_some()
+                || api_url.query().is_some()
+                || api_url.fragment().is_some()
+            {
+                anyhow::bail!(
+                    "ORBIT_API_URL must be an HTTP(S) URL without credentials, a query, or a fragment"
+                );
+            }
+            Ok(Some(OrbitSecrets {
+                api_url,
+                api_token,
+                project_id,
+            }))
+        }
+        _ => anyhow::bail!(
+            "ORBIT_API_URL, ORBIT_API_TOKEN, and ORBIT_PROJECT_ID must be set together"
+        ),
     }
 }
 
