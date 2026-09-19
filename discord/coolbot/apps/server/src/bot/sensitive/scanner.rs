@@ -75,12 +75,12 @@ pub struct Finding {
 
 pub fn scan(text: &str, source: &str, enabled: &SensitiveDetectionConfig) -> Vec<Finding> {
     let mut findings = Vec::new();
-    add_matches(
-        &mut findings,
-        Kind::Email,
-        EMAIL.find_iter(text).map(|value| value.as_str()),
-        source,
-    );
+    for candidate in EMAIL.find_iter(text) {
+        if git_remote_or_url_host(text, candidate.start(), candidate.end()) {
+            continue;
+        }
+        findings.push(finding(Kind::Email, candidate.as_str(), source));
+    }
     for candidate in IPV4.find_iter(text) {
         if extends_dotted_number(text, candidate.start(), candidate.end()) {
             continue;
@@ -209,6 +209,17 @@ fn reference(value: &str) -> bool {
         || (value.starts_with('{') && value.ends_with('}'))
 }
 
+// A `user@host` inside an SSH/SCP git remote (`git@github.com:org/repo.git`) or a
+// URL authority (`ssh://git@github.com/...`) is a host, not an email address.
+fn git_remote_or_url_host(text: &str, start: usize, end: usize) -> bool {
+    let scp_remote = text[end..].strip_prefix(':').is_some_and(|rest| {
+        rest.chars()
+            .next()
+            .is_some_and(|character| !character.is_whitespace())
+    });
+    text[..start].ends_with("://") || scp_remote
+}
+
 // A dotted number that is part of a longer dotted sequence (for example the
 // `1.2.3.4` inside a version such as `9.1.2.3.4`) is not an IPv4 address.
 fn extends_dotted_number(text: &str, start: usize, end: usize) -> bool {
@@ -305,6 +316,13 @@ mod tests {
     fn real_emails_still_match() {
         assert!(kinds("contact me at jane.doe@example.com please").contains(&Kind::Email));
         assert!(kinds("admin@123.co.uk").contains(&Kind::Email));
+    }
+
+    #[test]
+    fn git_remotes_are_not_emails() {
+        assert!(!kinds("git clone git@github.com:HeapReaper/coolify.git").contains(&Kind::Email));
+        assert!(!kinds("git remote add origin git@gitlab.com:group/repo.git").contains(&Kind::Email));
+        assert!(!kinds("cloned from ssh://git@github.com/HeapReaper/coolify.git").contains(&Kind::Email));
     }
 
     #[test]
