@@ -10,7 +10,7 @@
 5. Get `COOLBOT_DISCORD_TOKEN` from the [coolBot bot settings](https://discord.com/developers/applications/1301743930785660958/bot). Reuse the existing production token if available.
 6. Get `MODMAIL_DISCORD_TOKEN` from the [Modmail bot settings](https://discord.com/developers/applications/1539918676348764161/bot).
 7. Reuse `NTFY_TOPIC` and `NTFY_RESPONSE_TOPIC` from the old coolBot deployment, or contact ShadowArcanist for them.
-8. Create an Orbit API token with write access. Set the Orbit origin as `ORBIT_API_URL`, the token as `ORBIT_API_TOKEN`, and the target project ID as `ORBIT_PROJECT_ID`.
+8. Create an Orbit API token with write access to each target project. Set the Orbit origin as `ORBIT_API_URL` and the token as `ORBIT_API_TOKEN`. Set `ORBIT_PROJECT_ID` for one fixed project, or set `ORBIT_PROJECTS` to a JSON object of project names and IDs (see the main README). Do not set both.
 9. Set `TRUST_PROXY_HOPS` to `1` for Traefik or `2` for Cloudflare in front of Traefik, then deploy.
 10. Add the deployment webhook URL as the `COOLIFY_WEBHOOK_COOLBOT` GitHub Actions secret, and add a Coolify API token as `COOLIFY_TOKEN`.
 

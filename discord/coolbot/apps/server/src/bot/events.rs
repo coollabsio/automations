@@ -12,7 +12,7 @@ use tracing::{error, info, warn};
 
 use crate::bot::{
     Handler, automation, commands, contributor_role, developer_review, doc_search, honeypot,
-    incomplete_post, metrics, onboarding, paging, post_recovery, presence, private_details,
+    incomplete_post, metrics, onboarding, orbit, paging, post_recovery, presence, private_details,
     self_roles, sensitive, solved_workflow, startup, suggest_solved, support_index, support_post,
     tag_automation, verification,
 };
@@ -207,6 +207,9 @@ impl EventHandler for Handler {
                 }
             }
             Interaction::Component(component) => {
+                if let Err(error) = orbit::component(&ctx, &component, &self.state).await {
+                    error!(%error, "Orbit project selection failed");
+                }
                 if let Err(error) = verification::component(&ctx, &component, &self.state).await {
                     error!(%error, "Verification interaction failed");
                     support_post::report_error(

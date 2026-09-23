@@ -17,6 +17,7 @@ services:
       - ORBIT_API_URL=${ORBIT_API_URL}
       - ORBIT_API_TOKEN=${ORBIT_API_TOKEN}
       - ORBIT_PROJECT_ID=${ORBIT_PROJECT_ID}
+      - ORBIT_PROJECTS=${ORBIT_PROJECTS}
       - RUST_LOG=${RUST_LOG:-error}
     volumes:
       - 'coolbot-data:/data'

@@ -26,7 +26,13 @@ pub struct Settings {
 pub struct OrbitSecrets {
     pub api_url: reqwest::Url,
     pub api_token: String,
-    pub project_id: String,
+    pub projects: Vec<OrbitProject>,
+}
+
+#[derive(Clone)]
+pub struct OrbitProject {
+    pub name: String,
+    pub id: String,
 }
 
 #[derive(Clone)]
@@ -124,9 +130,24 @@ fn orbit_secrets() -> Result<Option<OrbitSecrets>> {
         optional_env("ORBIT_API_URL"),
         optional_env("ORBIT_API_TOKEN"),
         optional_env("ORBIT_PROJECT_ID"),
+        optional_env("ORBIT_PROJECTS"),
     ) {
-        (None, None, None) => Ok(None),
-        (Some(api_url), Some(api_token), Some(project_id)) => {
+        (None, None, None, None) => Ok(None),
+        (Some(api_url), Some(api_token), project_id, projects)
+            if project_id.is_some() || projects.is_some() =>
+        {
+            anyhow::ensure!(
+                project_id.is_none() || projects.is_none(),
+                "Set ORBIT_PROJECT_ID or ORBIT_PROJECTS, not both"
+            );
+            let projects = if let Some(projects) = projects {
+                parse_orbit_projects(&projects)?
+            } else {
+                vec![OrbitProject {
+                    name: "Default project".to_owned(),
+                    id: project_id.expect("checked project ID"),
+                }]
+            };
             let api_url =
                 reqwest::Url::parse(&api_url).context("ORBIT_API_URL must be a valid URL")?;
             if !matches!(api_url.scheme(), "http" | "https")
@@ -143,13 +164,38 @@ fn orbit_secrets() -> Result<Option<OrbitSecrets>> {
             Ok(Some(OrbitSecrets {
                 api_url,
                 api_token,
-                project_id,
+                projects,
             }))
         }
         _ => anyhow::bail!(
-            "ORBIT_API_URL, ORBIT_API_TOKEN, and ORBIT_PROJECT_ID must be set together"
+            "ORBIT_API_URL, ORBIT_API_TOKEN, and one of ORBIT_PROJECT_ID or ORBIT_PROJECTS must be set together"
         ),
     }
+}
+
+fn parse_orbit_projects(value: &str) -> Result<Vec<OrbitProject>> {
+    let entries: std::collections::BTreeMap<String, String> = serde_json::from_str(value)
+        .context("ORBIT_PROJECTS must be a JSON object of project names and IDs")?;
+    anyhow::ensure!(
+        !entries.is_empty() && entries.len() <= 25,
+        "ORBIT_PROJECTS must contain 1 to 25 projects"
+    );
+    let mut ids = std::collections::HashSet::new();
+    entries
+        .into_iter()
+        .map(|(name, id)| {
+            anyhow::ensure!(
+                !name.trim().is_empty() && name.chars().count() <= 100,
+                "Orbit project names must contain 1 to 100 characters"
+            );
+            anyhow::ensure!(
+                !id.trim().is_empty() && id.len() <= 100,
+                "Orbit project IDs must contain 1 to 100 characters"
+            );
+            anyhow::ensure!(ids.insert(id.clone()), "Orbit project IDs must be unique");
+            Ok(OrbitProject { name, id })
+        })
+        .collect()
 }
 
 fn optional_env(name: &str) -> Option<String> {
@@ -181,7 +227,7 @@ fn public_url() -> Result<String> {
 
 #[cfg(test)]
 mod tests {
-    use super::Config;
+    use super::{Config, parse_orbit_projects};
 
     #[test]
     fn bundled_configs_parse() {
@@ -190,6 +236,38 @@ mod tests {
             include_str!("../../config/production.json"),
         ] {
             serde_json::from_str::<Config>(contents).expect("bundled configuration should parse");
+        }
+    }
+
+    #[test]
+    fn orbit_projects_are_named_and_sorted() {
+        let projects = parse_orbit_projects(r#"{"Orbit":"id-2","Coolify":"id-1"}"#).unwrap();
+        assert_eq!(
+            projects
+                .iter()
+                .map(|project| project.name.as_str())
+                .collect::<Vec<_>>(),
+            vec!["Coolify", "Orbit"]
+        );
+        assert_eq!(
+            projects
+                .iter()
+                .map(|project| project.id.as_str())
+                .collect::<Vec<_>>(),
+            vec!["id-1", "id-2"]
+        );
+    }
+
+    #[test]
+    fn orbit_projects_reject_invalid_lists() {
+        for value in [
+            "{}",
+            "[]",
+            r#"{"":"id"}"#,
+            r#"{"A":""}"#,
+            r#"{"A":"id","B":"id"}"#,
+        ] {
+            assert!(parse_orbit_projects(value).is_err(), "{value}");
         }
     }
 }
