@@ -13,7 +13,8 @@ use crate::{bot::State, config::OrbitSecrets};
 const GREEN: u32 = 0x57F287;
 const RED: u32 = 0xED4245;
 const SELECT_PREFIX: &str = "orbit:project:";
-const AUTHOR_NOTICE: &str = "Thanks! The team is now tracking this.";
+const AUTHOR_NOTICE: &str =
+    "W report. Internal ticket created, the team's got it from here, no cap";
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 enum CreateTaskResult {
