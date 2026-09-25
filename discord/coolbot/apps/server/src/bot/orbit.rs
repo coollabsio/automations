@@ -1,11 +1,11 @@
 use anyhow::{Context as _, Result, bail};
 use reqwest::{StatusCode, Url};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use serenity::all::{
     CommandInteraction, ComponentInteraction, ComponentInteractionDataKind, Context,
     CreateActionRow, CreateEmbed, CreateInteractionResponse, CreateInteractionResponseMessage,
     CreateSelectMenu, CreateSelectMenuKind, CreateSelectMenuOption, EditInteractionResponse,
-    MessageId, ResolvedTarget, UserId,
+    Message, MessageId, ResolvedTarget, UserId,
 };
 
 use crate::{bot::State, config::OrbitSecrets};
@@ -13,10 +13,19 @@ use crate::{bot::State, config::OrbitSecrets};
 const GREEN: u32 = 0x57F287;
 const RED: u32 = 0xED4245;
 const SELECT_PREFIX: &str = "orbit:project:";
+const AUTHOR_NOTICE: &str = "Thanks! The team is now tracking this.";
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+enum CreateTaskResult {
+    Created(Url),
+    Duplicate(Url),
+    RejectedProject,
+}
 
 #[derive(Clone)]
 pub(crate) struct Client {
     http: reqwest::Client,
+    origin: Url,
     endpoint: Url,
     token: String,
     projects: Vec<crate::config::OrbitProject>,
@@ -30,6 +39,17 @@ struct DiscordEvent<'a> {
     project_id: &'a str,
 }
 
+#[derive(Deserialize)]
+struct DiscordEventResponse {
+    task: TaskRef,
+}
+
+#[derive(Deserialize)]
+struct TaskRef {
+    id: String,
+    workspace_id: String,
+}
+
 impl Client {
     pub(crate) fn new(secrets: OrbitSecrets) -> Self {
         let endpoint = secrets
@@ -38,6 +58,7 @@ impl Client {
             .expect("the validated Orbit URL must accept a relative path");
         Self {
             http: reqwest::Client::new(),
+            origin: secrets.api_url,
             endpoint,
             token: secrets.api_token,
             projects: secrets.projects,
@@ -50,7 +71,11 @@ impl Client {
         content: &str,
         message_url: String,
         project_id: &str,
-    ) -> Result<bool> {
+    ) -> Result<CreateTaskResult> {
+        anyhow::ensure!(
+            !content.trim().is_empty() && content.chars().count() <= 100_000,
+            "selected Discord message must contain 1 to 100000 characters"
+        );
         let response = self
             .http
             .post(self.endpoint.clone())
@@ -65,11 +90,37 @@ impl Client {
             .await
             .context("failed to contact Orbit")?;
         let status = response.status();
+        if status == StatusCode::UNPROCESSABLE_ENTITY {
+            let body = response.text().await.unwrap_or_default();
+            tracing::warn!(project_id, response = %response_summary(&body), "Orbit rejected the selected project");
+            return Ok(CreateTaskResult::RejectedProject);
+        }
         if !matches!(status, StatusCode::OK | StatusCode::CREATED) {
             let body = response.text().await.unwrap_or_default();
             bail!("Orbit returned {status}: {}", response_summary(&body));
         }
-        Ok(status == StatusCode::OK)
+        let body: DiscordEventResponse = response
+            .json()
+            .await
+            .context("Orbit returned an unexpected response")?;
+        let task_url = self.task_url(&body.task);
+        Ok(if status == StatusCode::OK {
+            CreateTaskResult::Duplicate(task_url)
+        } else {
+            CreateTaskResult::Created(task_url)
+        })
+    }
+
+    fn task_url(&self, task: &TaskRef) -> Url {
+        let mut url = self.origin.clone();
+        url.path_segments_mut()
+            .expect("the validated Orbit URL must have a path")
+            .clear()
+            .extend(["tasks", &task.id]);
+        url.query_pairs_mut()
+            .clear()
+            .append_pair("workspace", &task.workspace_id);
+        url
     }
 }
 
@@ -136,7 +187,7 @@ pub(crate) async fn context_command(
         "https://discord.com/channels/{}/{}/{}",
         state.guild_id, message.channel_id, message.id
     );
-    let duplicate = match client
+    let result = match client
         .create_task(
             message.id.get(),
             &message.content,
@@ -145,7 +196,12 @@ pub(crate) async fn context_command(
         )
         .await
     {
-        Ok(duplicate) => duplicate,
+        Ok(result) => {
+            if matches!(result, CreateTaskResult::Created(_)) {
+                notify_author(ctx, message).await;
+            }
+            result
+        }
         Err(error) => {
             command
                 .edit_response(
@@ -161,24 +217,10 @@ pub(crate) async fn context_command(
             return Err(error);
         }
     };
-    let description = if duplicate {
-        "This Discord message already has an Orbit task."
-    } else {
-        "The Discord message was added to Orbit."
-    };
     command
         .edit_response(
             &ctx.http,
-            EditInteractionResponse::new().embed(
-                CreateEmbed::new()
-                    .title(if duplicate {
-                        "Orbit task found"
-                    } else {
-                        "Orbit task created"
-                    })
-                    .description(description)
-                    .color(GREEN),
-            ),
+            EditInteractionResponse::new().embed(result_embed(result, "Orbit")),
         )
         .await?;
     Ok(())
@@ -249,13 +291,17 @@ pub(crate) async fn component(
             "https://discord.com/channels/{}/{}/{}",
             state.guild_id, message.channel_id, message.id
         );
-        client
+        let result = client
             .create_task(message.id.get(), &message.content, message_url, &project.id)
-            .await
+            .await?;
+        if matches!(result, CreateTaskResult::Created(_)) {
+            notify_author(ctx, &message).await;
+        }
+        Ok(result)
     }
     .await;
     let embed = match &result {
-        Ok(duplicate) => result_embed(*duplicate, &project.name),
+        Ok(outcome) => result_embed(outcome.clone(), &project.name),
         Err(_) => CreateEmbed::new()
             .title("Orbit task was not created")
             .description("Orbit did not accept the message. Try again later.")
@@ -272,19 +318,34 @@ pub(crate) async fn component(
     result.map(|_| ())
 }
 
-fn result_embed(duplicate: bool, project_name: &str) -> CreateEmbed {
-    CreateEmbed::new()
-        .title(if duplicate {
-            "Orbit task found"
-        } else {
-            "Orbit task created"
-        })
-        .description(if duplicate {
-            "This Discord message already has an Orbit task.".to_owned()
-        } else {
-            format!("The Discord message was added to {project_name}.")
-        })
-        .color(GREEN)
+fn result_embed(result: CreateTaskResult, project_name: &str) -> CreateEmbed {
+    match result {
+        CreateTaskResult::Created(task_url) => CreateEmbed::new()
+            .title("Orbit task created")
+            .url(task_url.as_str())
+            .description(format!(
+                "The Discord message was added to {project_name}.\n[Open task]({task_url})"
+            ))
+            .color(GREEN),
+        CreateTaskResult::Duplicate(task_url) => CreateEmbed::new()
+            .title("Orbit task found")
+            .url(task_url.as_str())
+            .description(format!(
+                "This Discord message already has an Orbit task.\n[Open task]({task_url})"
+            ))
+            .color(GREEN),
+        CreateTaskResult::RejectedProject => CreateEmbed::new()
+            .title("Orbit task was not created")
+            .description("Orbit rejected this project. Check the configured project ID and give the API token write access to it.")
+            .color(RED),
+    }
+}
+
+/// Tells the message author in public that the team tracks their report, without internal details.
+async fn notify_author(ctx: &Context, message: &Message) {
+    if let Err(error) = message.reply_ping(ctx, AUTHOR_NOTICE).await {
+        tracing::warn!(message_id = %message.id, %error, "failed to notify the message author");
+    }
 }
 
 async fn initial_error(
@@ -315,7 +376,7 @@ fn response_summary(body: &str) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::{Client, DiscordEvent, response_summary};
+    use super::{Client, CreateTaskResult, DiscordEvent, response_summary};
 
     #[test]
     fn response_summary_is_bounded() {
@@ -357,7 +418,13 @@ mod tests {
                 let captured = Arc::clone(&captured);
                 async move {
                     *captured.lock().unwrap() = Some(body);
-                    StatusCode::CREATED
+                    (
+                        StatusCode::CREATED,
+                        Json(serde_json::json!({
+                            "task": { "id": "task-1", "workspace_id": "workspace-1" },
+                            "duplicate": false
+                        })),
+                    )
                 }
             }),
         );
@@ -371,13 +438,14 @@ mod tests {
         let server = tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
         let client = Client {
             http: reqwest::Client::new(),
+            origin: "https://orbit.example.com".parse().unwrap(),
             endpoint,
             token: "test-token".to_owned(),
             projects: Vec::new(),
         };
 
-        assert!(
-            !client
+        assert_eq!(
+            client
                 .create_task(
                     123,
                     "A task",
@@ -385,12 +453,54 @@ mod tests {
                     "selected-project"
                 )
                 .await
-                .unwrap()
+                .unwrap(),
+            CreateTaskResult::Created(
+                "https://orbit.example.com/tasks/task-1?workspace=workspace-1"
+                    .parse()
+                    .unwrap()
+            )
         );
         assert_eq!(
             received.lock().unwrap().as_ref().unwrap()["project_id"],
             "selected-project"
         );
+        server.abort();
+    }
+
+    #[tokio::test]
+    async fn explains_rejected_project() {
+        use axum::{Router, http::StatusCode, routing::post};
+
+        let app = Router::new().route(
+            "/api/v1/integrations/discord/events",
+            post(|| async { StatusCode::UNPROCESSABLE_ENTITY }),
+        );
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let endpoint = format!(
+            "http://{}/api/v1/integrations/discord/events",
+            listener.local_addr().unwrap()
+        )
+        .parse()
+        .unwrap();
+        let server = tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+        let client = Client {
+            http: reqwest::Client::new(),
+            origin: "https://orbit.example.com".parse().unwrap(),
+            endpoint,
+            token: "test-token".to_owned(),
+            projects: Vec::new(),
+        };
+
+        let result = client
+            .create_task(
+                123,
+                "A task",
+                "https://discord.com/channels/1/2/123".to_owned(),
+                "unauthorized-project",
+            )
+            .await
+            .unwrap();
+        assert_eq!(result, CreateTaskResult::RejectedProject);
         server.abort();
     }
 }
