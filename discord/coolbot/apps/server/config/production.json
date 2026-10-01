@@ -317,7 +317,7 @@
     "report_role_id": "1318921664381063248"
   },
   "sensitive_scanner": {
-    "enabled": true,
+    "enabled": false,
     "detections": {
       "email_addresses": true,
       "public_ip_addresses": true,
