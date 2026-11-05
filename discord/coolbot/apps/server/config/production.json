@@ -127,6 +127,15 @@
             },
             "role_id": "1273944236567433247"
           },
+          "advisories": {
+            "label": "Advisories",
+            "description": "Notifications for security vulnerabilities found on general self hosting softwares",
+            "access_summary": {
+              "type": "notifications",
+              "value": "security vulnerabilities announcements"
+            },
+            "role_id": "1501117533497987134"
+          },
           "updates": {
             "label": "Community Updates",
             "description": "Notifications for important coolLabs community updates.",
@@ -238,6 +247,29 @@
           }
         }
       },
+      "orbit": {
+        "label": "Orbit",
+        "roles": {
+          "users": {
+            "label": "Orbit Users",
+            "description": "Access to channels and resources for Orbit users.",
+            "access_summary": {
+              "type": "channel_access",
+              "value": "Orbit community"
+            },
+            "role_id": "1567986597889318932"
+          },
+          "releases": {
+            "label": "Orbit Release Notifications",
+            "description": "Notifications for new Orbit releases.",
+            "access_summary": {
+              "type": "notifications",
+              "value": "new Orbit releases"
+            },
+            "role_id": "1567986754903085258"
+          }
+        }
+      },
       "maxio": {
         "label": "Maxio",
         "roles": {
@@ -301,7 +333,8 @@
       "coollabsio/openclaw",
       "coollabsio/fonts",
       "coollabsio/securityhorrors.com",
-      "coollabsio/maxio"
+      "coollabsio/maxio",
+      "coollabsio/orbit"
     ],
     "sync_hours": 12,
     "verification_expiry_minutes": 5
