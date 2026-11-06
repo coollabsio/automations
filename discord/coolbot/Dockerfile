@@ -12,10 +12,19 @@ RUN bun install --frozen-lockfile
 COPY apps/web ./
 RUN bun run build
 
-FROM rust:1.96-alpine AS server-builder
+FROM lukemathwalker/cargo-chef:0.1.77-rust-1.96-alpine3.23 AS chef
 
 RUN apk add --no-cache build-base
 WORKDIR /build/server
+
+FROM chef AS server-planner
+COPY apps/server/Cargo.toml apps/server/Cargo.lock ./
+COPY apps/server/src ./src
+RUN cargo chef prepare --recipe-path recipe.json
+
+FROM chef AS server-builder
+COPY --from=server-planner /build/server/recipe.json recipe.json
+RUN cargo chef cook --release --locked --recipe-path recipe.json
 COPY apps/server/Cargo.toml apps/server/Cargo.lock ./
 COPY apps/server/migrations ./migrations
 COPY apps/server/assets ./assets
