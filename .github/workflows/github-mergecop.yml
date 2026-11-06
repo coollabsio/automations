@@ -118,7 +118,7 @@ jobs:
           COOLIFY_WEBHOOK: ${{ secrets.COOLIFY_WEBHOOK_MERGECOP }}
         run: |
           if [ -z "$COOLIFY_TOKEN" ] || [ -z "$COOLIFY_WEBHOOK" ]; then
-            echo "Skipping Coolify deploy because COOLIFY_TOKEN or COOLIFY_WEBHOOK is not set."
+            echo "Skipping Coolify deploy because secret COOLIFY_TOKEN or COOLIFY_WEBHOOK_MERGECOP is not set."
             exit 0
           fi
 
