@@ -55,7 +55,7 @@ impl Client {
     pub(crate) fn new(secrets: OrbitSecrets) -> Self {
         let endpoint = secrets
             .api_url
-            .join("/api/v1/integrations/discord/events")
+            .join("/api/public/v1/integrations/discord/events")
             .expect("the validated Orbit URL must accept a relative path");
         Self {
             http: reqwest::Client::new(),
@@ -414,7 +414,7 @@ mod tests {
         let received = Arc::new(Mutex::new(None));
         let captured = Arc::clone(&received);
         let app = Router::new().route(
-            "/api/v1/integrations/discord/events",
+            "/api/public/v1/integrations/discord/events",
             post(move |Json(body): Json<serde_json::Value>| {
                 let captured = Arc::clone(&captured);
                 async move {
@@ -431,7 +431,7 @@ mod tests {
         );
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
         let endpoint = format!(
-            "http://{}/api/v1/integrations/discord/events",
+            "http://{}/api/public/v1/integrations/discord/events",
             listener.local_addr().unwrap()
         )
         .parse()
@@ -473,12 +473,12 @@ mod tests {
         use axum::{Router, http::StatusCode, routing::post};
 
         let app = Router::new().route(
-            "/api/v1/integrations/discord/events",
+            "/api/public/v1/integrations/discord/events",
             post(|| async { StatusCode::UNPROCESSABLE_ENTITY }),
         );
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
         let endpoint = format!(
-            "http://{}/api/v1/integrations/discord/events",
+            "http://{}/api/public/v1/integrations/discord/events",
             listener.local_addr().unwrap()
         )
         .parse()
