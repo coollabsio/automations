@@ -198,8 +198,8 @@ pub(crate) async fn context_command(
         .await
     {
         Ok(result) => {
-            if matches!(result, CreateTaskResult::Created(_)) {
-                notify_author(ctx, message).await;
+            if let CreateTaskResult::Created(task_url) = &result {
+                notify_author(ctx, message, task_url).await;
             }
             result
         }
@@ -295,8 +295,8 @@ pub(crate) async fn component(
         let result = client
             .create_task(message.id.get(), &message.content, message_url, &project.id)
             .await?;
-        if matches!(result, CreateTaskResult::Created(_)) {
-            notify_author(ctx, &message).await;
+        if let CreateTaskResult::Created(task_url) = &result {
+            notify_author(ctx, &message, task_url).await;
         }
         Ok(result)
     }
@@ -342,9 +342,11 @@ fn result_embed(result: CreateTaskResult, project_name: &str) -> CreateEmbed {
     }
 }
 
-/// Tells the message author in public that the team tracks their report, without internal details.
-async fn notify_author(ctx: &Context, message: &Message) {
-    if let Err(error) = message.reply_ping(ctx, AUTHOR_NOTICE).await {
+/// Tells the message author in public that the team tracks their report, with a link to the task.
+async fn notify_author(ctx: &Context, message: &Message, task_url: &Url) {
+    // The angle brackets stop Discord from adding a link preview.
+    let content = format!("{AUTHOR_NOTICE}\n-# For reference: <{task_url}>");
+    if let Err(error) = message.reply_ping(ctx, content).await {
         tracing::warn!(message_id = %message.id, %error, "failed to notify the message author");
     }
 }
